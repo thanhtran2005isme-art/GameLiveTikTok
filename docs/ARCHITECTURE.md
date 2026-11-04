@@ -43,6 +43,7 @@ The old BroadcastChannel path is no longer used by the active frontend. The same
 | src/App.tsx | Dashboard, Game Display and Socket.IO client hooks |
 | src/types.ts | Re-export shared typed contracts |
 | shared/types.ts | GameSnapshot, ArenaPlayer, command/result and Socket.IO contracts |
+| server/src/adapters/SimulationAdapter.ts | Route simulated actions and parse typed text comments into GameAction |
 | src/game/GameCanvas.tsx | Phaser lifecycle in React |
 | src/game/BossArenaScene.ts | Render arena, Boss, avatars, HP/shield indicators and effects |
 | server/src/index.ts | Start backend and game ticker |
@@ -59,6 +60,7 @@ Client → Server:
 - game:command — submit player action (eventId, userId, displayName, action).
 - admin:start — start a battle from Lobby.
 - admin:reset — restore players/Boss and begin next Lobby round.
+- simulation:comment:send — submit text and receive the parsed action/result acknowledgement.
 
 Server → Client:
 - game:snapshot — authoritative GameSnapshot.
@@ -172,3 +174,10 @@ This is a compatibility workaround, not a clean re-export. Spine 3.8.76 fixed co
 ## 13. Phaser audio policy
 
 The current arena is visual-only and has no sound assets or playback calls. `GameCanvas` sets `audio.noAudio: true`, selecting Phaser's no-audio manager rather than creating a Web Audio context. Re-enable audio only when sound effects are implemented and lifecycle/autoplay behavior has been tested in the React-hosted game display.
+
+
+## 14. TikTok-style simulated chat input
+
+Dashboard sends raw text plus display name through simulation:comment:send. SimulationAdapter normalizes Vietnamese diacritics and punctuation, recognizes command aliases at the beginning of a comment, and maps them to the existing GameAction contract. Parsed commands are submitted to GameEngine; ordinary chat is acknowledged as IGNORED without affecting gameplay. The acknowledgement returns the original comment, parsed action, result status and message for the LIVE-like chat history.
+
+Nickname is converted to a stable local simulation identity. This is intentionally separate from TikTok platform identity; the real connector must use its own stable platform user ID when implemented.

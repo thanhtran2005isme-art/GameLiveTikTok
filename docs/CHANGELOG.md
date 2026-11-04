@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-04 — TikTok-style text comment simulator
+- Added a LIVE-like Dashboard comment input, viewer nickname and local chat history.
+- Server recognizes JOIN/A/S/H/D/GIFT and common Vietnamese/English aliases at the start of a comment.
+- Recognized commands use stable nickname-based simulation identities and pass through GameEngine; ordinary chat is shown as ignored; rejected commands display the server response.
+- Retained direct action buttons under a collapsed quick-test section.
+- Added parser, adapter and Socket.IO integration tests.
+
 ## 2026-11-04 — Disable unused Phaser Web Audio
 - Configured the Phaser game with `audio.noAudio: true` because the current arena has no sound assets or sound effects.
 - Avoids creating an unused Web Audio `AudioContext`, which can otherwise produce suspend/resume errors around browser game teardown.

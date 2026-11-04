@@ -1,5 +1,19 @@
 # Development Log
 
+## 2026-11-04 — Session 11: TikTok-style manual comment simulator
+
+**User feedback:** Simulation Mode only had action buttons and lacked a place to type a comment like a TikTok LIVE viewer.
+
+**Implemented:**
+- Added a Dashboard nickname field, text-comment composer, Enter/send behavior and chat-style history.
+- Added backend parsing for JOIN, A/ATTACK, S/SKILL, H/HEAL, D/DEF/DEFEND, GIFT and Vietnamese aliases.
+- Ordinary text comments remain visible as IGNORED; only recognized commands reach GameEngine.
+- A normalized nickname maps to one stable local commenter identity, preventing duplicate players from repeated comments.
+- Retained former action buttons under a collapsed quick-test disclosure.
+- Added parser/adapter unit tests and a Socket.IO acknowledgement integration test.
+
+**Next:** test one nickname sending JOIN, start a battle, send A/S/H/D, send a normal sentence, and confirm chat result and game state.
+
 ## 2026-11-04 — Session 10: Phaser audio lifecycle and Socket.IO 502 diagnosis
 
 **Reported browser logs:** `/socket.io` returned HTTP 502 from the Vite proxy; Phaser also reported attempts to suspend/resume a closed `AudioContext`.

@@ -22,7 +22,7 @@ Boss Battle LIVE is a browser game for TikTok streamers. The game runs on the st
 | Socket.IO 4.8.4 | Implemented | Shared typed event contracts |
 | Server-authoritative match state | Implemented | GameEngine is source of truth |
 | SimulationAdapter | Implemented | Manual controls + timed virtual viewers; all events reuse GameEngine command path |
-| Simulation Mode dashboard | Implemented | Select 3/6/9/12 viewers, auto JOIN, simulated chat commands every 2.5 s during BATTLE, start/stop controls |
+| Simulation Mode dashboard | Implemented | Select 3/6/9/12 bots and auto events; manual TikTok-style chat box parses JOIN/A/S/H/D/GIFT and shows ignored/rejected/applied comments |
 | TikTok LIVE mode | Not connected | Explicit unavailable state; no API credentials required for local simulation |
 | Serial event queue | Implemented | Maximum 500 pending events |
 | Event deduplication | Implemented | Event ID cache, 60-second TTL, capped at 10,000 |
@@ -46,6 +46,14 @@ Boss Battle LIVE is a browser game for TikTok streamers. The game runs on the st
 | Boss art | Placeholder | Boss remains Phaser Graphics art |
 | Manual Windows test | Not verified | Needs user confirmation |
 | TikTok LIVE Studio capture | Not verified | Needs user confirmation |
+
+## TikTok-style comment simulator
+
+- Dashboard includes a nickname field, text-comment composer and local chat history.
+- Backend recognizes JOIN/THAM GIA, A/ATTACK/ĐÁNH/TẤN CÔNG, S/SKILL/TUYỆT KỸ, H/HEAL/HỒI MÁU, D/DEF/DEFEND/KHIÊN/PHÒNG THỦ, and GIFT/QUÀ aliases at the beginning of a comment.
+- Recognized comments pass through the existing GameEngine command validation, cooldown, queue and rate-limit path. Ordinary comments are displayed as ignored and do not affect gameplay.
+- A normalized nickname maps to one stable local simulation identity. This is not a TikTok platform user ID.
+- Direct action buttons remain available under a collapsed quick-test section.
 
 ## Phaser audio policy
 

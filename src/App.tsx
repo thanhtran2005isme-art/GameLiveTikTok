@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import type {
   ActionResult,
@@ -190,7 +190,7 @@ function Dashboard() {
   const [commentHistory, setCommentHistory] = useState<SimulationCommentResult[]>([]);
   const [simulationViewerCount, setSimulationViewerCount] = useState(6);
 
-  const submitComment = (event: React.FormEvent<HTMLFormElement>) => {
+  const submitComment = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const text = commentText.trim();
     const name = viewerName.trim();

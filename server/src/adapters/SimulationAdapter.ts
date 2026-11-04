@@ -17,10 +17,10 @@ function normalizeComment(value: string): string {
   return value
     .normalize('NFD')
     .replace(/[đĐ]/g, 'd')
-    .replace(/\\p{Diacritic}/gu, '')
+    .replace(/\p{Diacritic}/gu, '')
     .toLowerCase()
-    .replace(/[^a-z0-9\\s]/g, ' ')
-    .replace(/\\s+/g, ' ')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
     .trim();
 }
 
@@ -37,7 +37,7 @@ function stableCommenterId(displayName: string): string {
   const identity = displayName
     .normalize('NFD')
     .replace(/[đĐ]/g, 'd')
-    .replace(/\\p{Diacritic}/gu, '')
+    .replace(/\p{Diacritic}/gu, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '_')
     .replace(/^_+|_+$/g, '')

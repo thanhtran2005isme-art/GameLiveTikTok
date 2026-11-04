@@ -51,6 +51,15 @@ The Vite development proxy forwards `/socket.io` to `http://127.0.0.1:3001`. A 5
 - The arena currently has no audio files or sound effects. `GameCanvas` therefore sets `audio: { noAudio: true }`, preventing Phaser from creating a Web Audio context it does not need.
 - After pulling the fix, fully stop and restart the dev server, then hard-refresh `/game`. If the errors persist, capture the first console stack trace and the terminal output; do not repeatedly reload while the backend is returning 502.
 
+## TikTok-style manual comment testing
+
+1. In Dashboard, open **Khung bình luận LIVE**.
+2. Enter a nickname, type a comment such as JOIN, A, S, H, D, GIFT, đánh boss or hồi máu, then press Enter or **GỬI COMMENT**.
+3. Confirm the comment appears in chat history with its parsed action and processing result.
+4. JOIN creates one stable viewer identity. After starting a battle, A/ATTACK, S/SKILL, H/HEAL, D/DEFEND and GIFT pass through GameEngine rules.
+5. An ordinary message such as hello mọi người appears as a normal comment and does not change game state.
+6. Reusing the same nickname reuses that viewer identity; a second JOIN is rejected rather than creating a duplicate player.
+
 ## P0 — Verify Simulation Mode first
 
 1. Pull latest `main` and restart `run.bat`.
