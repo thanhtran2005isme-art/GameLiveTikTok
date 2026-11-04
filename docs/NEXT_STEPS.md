@@ -13,7 +13,8 @@
 - **CI status:** Passed
 - **Real TikTok LIVE:** Not connected
 - **Manual Windows/LIVE Studio verification:** Still required
-- **Latest verified code commit:** [18c4bda](https://github.com/thanhtran2005isme-art/GameLiveTikTok/commit/18c4bda101e2c9c0ae0bd8f99f4757cfb64ebfca)
+- **Latest MVP 2 verified code commit:** [18c4bda](https://github.com/thanhtran2005isme-art/GameLiveTikTok/commit/18c4bda101e2c9c0ae0bd8f99f4757cfb64ebfca)
+- **Latest Zoro integration/fix attempt:** [3caa6c3](https://github.com/thanhtran2005isme-art/GameLiveTikTok/commit/3caa6c331848f45abe730fd098d47fb42000d529); CI and browser rendering validation pending
 - **Latest green CI:** [Run 41766473845](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/41766473845) — install, 13 tests, typecheck and production build passed on Node.js 22. The run includes the current README/docs tree.
 
 ## What exists now
@@ -38,6 +39,8 @@
 4. Use Dashboard simulation: JOIN, ATTACK, HEAL, DEFEND and GIFT. Confirm the mapped animations play and return to idling.
 5. Complete a match and confirm win/dead reactions do not alter Boss HP or server game rules.
 6. Check the 16:9 capture in TikTok LIVE Studio, including the phone preview.
+
+**Compatibility caveat:** Hero_69.json is exported with Spine 3.8.75, which the official Spine 3.8 runtime rejects due known export defects. A narrow JSON-parser bypass is applied only to this asset because it contains no IK/transform/path constraints; this is not a clean re-export and may reveal further issues.
 
 **Visual verification remains pending until these checks are confirmed.**
 
