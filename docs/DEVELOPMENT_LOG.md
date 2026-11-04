@@ -16,6 +16,10 @@ Append an entry for each meaningful work session. Do not rewrite old entries to 
 - Added session-log template and root AGENTS.md.
 - Updated MVP-1 and root README links.
 
+**Commits:**
+- [f37cb5d](https://github.com/thanhtran2005isme-art/GameLiveTikTok/commit/f37cb5db437c4e5b1a075ee39f9048df499d5aec) — handoff, project status and roadmap.
+- [df53a43](https://github.com/thanhtran2005isme-art/GameLiveTikTok/commit/df53a436ccd31da6f5b9d4528d8e278ef51827c0) — history, decisions, technical guides, MVP-1 and README links.
+
 **Runtime changes:** none. This session only changes documentation.
 
 **Next:** user verifies local MVP on Windows; then fix match lifecycle and add game-rule tests.
