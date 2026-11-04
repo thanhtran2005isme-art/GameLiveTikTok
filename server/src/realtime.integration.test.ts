@@ -8,8 +8,20 @@ import { createGameServer } from './createGameServer.js';
 
 type ClientSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
-function nextSnapshot(socket: ClientSocket): Promise<[GameSnapshot]> {
-  return once(socket, 'game:snapshot') as Promise<[GameSnapshot]>;
+function nextSnapshot(socket: ClientSocket): Promise<GameSnapshot> {
+  return new Promise((resolve) => socket.once('game:snapshot', resolve));
+}
+
+function nextActionResult(socket: ClientSocket): Promise<import('../../../shared/types.js').ActionResult> {
+  return new Promise((resolve) => socket.once('game:action-result', resolve));
+}
+
+function nextAdminResult(socket: ClientSocket): Promise<import('../../../shared/types.js').AdminResult> {
+  return new Promise((resolve) => socket.once('game:admin-result', resolve));
+}
+
+function nextConnect(socket: ClientSocket): Promise<void> {
+  return new Promise((resolve) => socket.once('connect', () => resolve()));
 }
 
 test('two Socket.IO clients receive the same authoritative match snapshot', async () => {
@@ -24,46 +36,46 @@ test('two Socket.IO clients receive the same authoritative match snapshot', asyn
   try {
     const dashboardInitial = nextSnapshot(dashboard);
     const displayInitial = nextSnapshot(display);
-    const dashboardConnected = once(dashboard, 'connect');
-    const displayConnected = once(display, 'connect');
+    const dashboardConnected = nextConnect(dashboard);
+    const displayConnected = nextConnect(display);
     dashboard.connect();
     display.connect();
     await Promise.all([dashboardConnected, displayConnected]);
     const initial = await Promise.all([dashboardInitial, displayInitial]);
-    assert.equal(initial[0][0].status, 'LOBBY');
-    assert.equal(initial[1][0].status, 'LOBBY');
+    assert.equal(initial[0].status, 'LOBBY');
+    assert.equal(initial[1].status, 'LOBBY');
 
     const displayAfterJoin = nextSnapshot(display);
-    const joinResult = once(dashboard, 'game:action-result');
+    const joinResult = nextActionResult(dashboard);
     dashboard.emit('game:command', {
       eventId: 'integration-join-1',
       userId: 'integration-user-1',
       displayName: 'Integration Viewer',
       action: 'JOIN',
     });
-    const [joinAck] = await joinResult;
-    const [joinedSnapshot] = await displayAfterJoin;
+    const joinAck = await joinResult;
+    const joinedSnapshot = await displayAfterJoin;
     assert.equal(joinAck.accepted, true);
     assert.equal(joinedSnapshot.players.length, 1);
 
-    const startResult = once(dashboard, 'game:admin-result');
+    const startResult = nextAdminResult(dashboard);
     const displayAfterStart = nextSnapshot(display);
     dashboard.emit('admin:start');
-    const [started] = await startResult;
-    const [battleSnapshot] = await displayAfterStart;
+    const started = await startResult;
+    const battleSnapshot = await displayAfterStart;
     assert.equal(started.accepted, true);
     assert.equal(battleSnapshot.status, 'BATTLE');
 
     const displayAfterAttack = nextSnapshot(display);
-    const attackResult = once(dashboard, 'game:action-result');
+    const attackResult = nextActionResult(dashboard);
     dashboard.emit('game:command', {
       eventId: 'integration-attack-1',
       userId: 'integration-user-1',
       displayName: 'Integration Viewer',
       action: 'ATTACK',
     });
-    const [attackAck] = await attackResult;
-    const [updatedDisplay] = await displayAfterAttack;
+    const attackAck = await attackResult;
+    const updatedDisplay = await displayAfterAttack;
 
     assert.equal(attackAck.accepted, true);
     assert.equal(updatedDisplay.bossHp, 25_000 - 260);
