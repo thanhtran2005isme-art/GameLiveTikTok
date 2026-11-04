@@ -457,14 +457,14 @@ Cấu trúc này là mục tiêu kiến trúc, không phải danh sách file đ�
 
 ### MVP 1 — Game chạy độc lập
 
-- [ ] Khởi tạo frontend React + Vite + TypeScript.
-- [ ] Tích hợp Phaser 3 vào React.
-- [ ] Tạo màn hình game ngang 16:9.
-- [ ] Tạo một đấu trường và một Boss.
-- [ ] Hiển thị tên Boss, HP và timer.
-- [ ] Tạo avatar chiến binh đại diện.
-- [ ] Có nút demo để giả lập JOIN / ATTACK / HEAL / DEF.
-- [ ] Boss có thể bị đánh bại và hiển thị kết quả.
+- [x] Khởi tạo frontend React + Vite + TypeScript.
+- [x] Tích hợp Phaser 3 vào React.
+- [x] Tạo màn hình game ngang 16:9.
+- [x] Tạo một đấu trường và một Boss demo.
+- [x] Hiển thị tên Boss, HP và timer.
+- [x] Tạo avatar chiến binh đại diện.
+- [x] Có nút demo để giả lập JOIN / ATTACK / HEAL / DEFEND / GIFT.
+- [x] Boss có thể bị đánh bại và hiển thị kết quả.
 
 **Tiêu chí hoàn thành:** có thể mở trình duyệt và chơi thử một trận bằng dữ liệu giả lập, chưa cần TikTok.
 
@@ -513,17 +513,18 @@ Cấu trúc này là mục tiêu kiến trúc, không phải danh sách file đ�
 
 ## 10. Chạy dự án trong tương lai
 
-Các lệnh dưới đây là mục tiêu sau khi scaffold project được tạo. Hiện repository mới có tài liệu định hướng, chưa có mã nguồn để chạy.
+MVP 1 đã có mã nguồn frontend và chế độ giả lập để chạy local. Backend và TikTok Connector sẽ được bổ sung ở các giai đoạn tiếp theo.
 
 ### Yêu cầu môi trường dự kiến
 
-- Node.js phiên bản LTS phù hợp với các dependencies được chọn.
+- Node.js 20.19+ hoặc 22.12+.
+- npm.
 - npm.
 - Google Chrome hoặc Microsoft Edge.
 - TikTok LIVE Studio.
 - Git.
 
-### Lệnh dự kiến
+### Khởi chạy
 
 ~~~bash
 git clone https://github.com/thanhtran2005isme-art/GameLiveTikTok.git
@@ -532,7 +533,10 @@ npm install
 npm run dev
 ~~~
 
-Các script npm sẽ được xác định khi khởi tạo monorepo.
+- Dashboard: `http://127.0.0.1:5173/`
+- Game Display: `http://127.0.0.1:5173/game`
+- Kiểm tra TypeScript: `npm run typecheck`
+- Build production: `npm run build`
 
 ### Kết nối TikTok LIVE
 
@@ -652,8 +656,36 @@ Không nên đồng nhất viewer count với số người chơi thực tế.
 
 ## 15. Trạng thái dự án
 
-**Trạng thái hiện tại: Planning / Documentation.**
+**Trạng thái hiện tại: MVP 1 đã được scaffold — Local Simulation.**
 
-README này mô tả ý tưởng, kiến trúc mục tiêu và phạm vi MVP. Chưa có cơ sở để tuyên bố game, connector, Dashboard hoặc chức năng livestream đã được triển khai.
+Đã có mã nguồn React + Vite + TypeScript + Phaser 3, Dashboard streamer, màn hình game riêng tại `/game`, đấu trường Boss demo, thanh HP, avatar chiến binh, timer, leaderboard và các thao tác giả lập JOIN / ATTACK / HEAL / DEFEND / GIFT. Dashboard đồng bộ với cửa sổ game qua BroadcastChannel.
 
-**Việc tiếp theo:** khởi tạo monorepo React + Vite + TypeScript + Phaser 3, dựng một màn hình Boss Battle demo ngang 16:9 và tạo Simulation Mode trước khi kết nối TikTok LIVE.
+Đây là bản demo local. Chưa có backend Node.js, Socket.IO hoặc kết nối TikTok LIVE thật. Mã nguồn đã được đẩy lên GitHub nhưng chưa được build/test trong môi trường máy phát triển của người dùng.
+
+### Chạy local
+
+Yêu cầu Node.js 20.19+ hoặc 22.12+ và npm.
+
+~~~bash
+git clone https://github.com/thanhtran2005isme-art/GameLiveTikTok.git
+cd GameLiveTikTok
+npm install
+npm run dev
+~~~
+
+Mở `http://127.0.0.1:5173/` để dùng Dashboard. Nhấn **Mở màn hình game** hoặc mở trực tiếp `http://127.0.0.1:5173/game`. Các cửa sổ phải cùng trình duyệt và cùng origin để BroadcastChannel đồng bộ.
+
+### Kiểm tra nhanh
+
+1. Nhập nickname, nhấn JOIN.
+2. Nhấn BẮT ĐẦU TRẬN.
+3. Thử ATTACK, HEAL, DEFEND và GIFT.
+4. Quan sát HP Boss, chỉ số đội, feed và bảng xếp hạng cập nhật ở `/game`.
+5. Mở cửa sổ `/game` trong TikTok LIVE Studio bằng Window Capture để kiểm tra khung ngang 16:9.
+
+### Chưa triển khai
+
+- Kết nối TikTok LIVE thật và xử lý sự kiện chat / like / gift / viewer.
+- Backend authoritative, Socket.IO và đồng bộ đa máy.
+- Lưu lịch sử người chơi và trận đấu.
+- Tài nguyên sprite, animation và nhiều Boss hoàn chỉnh.
