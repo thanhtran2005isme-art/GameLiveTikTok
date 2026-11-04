@@ -1,8 +1,49 @@
-import type { ActionResult, GameAction, GameCommandRequest, SimulationStatus } from '../../../shared/types.js';
+import type { ActionResult, GameAction, GameCommandRequest, SimulationCommentRequest, SimulationCommentResult, SimulationStatus } from '../../../shared/types.js';
 import type { GameEngine } from '../game/GameEngine.js';
 
 const MAX_SIMULATED_VIEWERS = 12;
 const DEFAULT_INTERVAL_MS = 2_500;
+
+const COMMENT_COMMANDS: ReadonlyArray<readonly [string, GameAction]> = [
+  ['tham gia', 'JOIN'], ['vao doi', 'JOIN'], ['join', 'JOIN'],
+  ['attack', 'ATTACK'], ['tan cong', 'ATTACK'], ['danh', 'ATTACK'], ['a', 'ATTACK'],
+  ['tuyet ky', 'SKILL'], ['skill', 'SKILL'], ['s', 'SKILL'],
+  ['hoi mau', 'HEAL'], ['heal', 'HEAL'], ['h', 'HEAL'],
+  ['phong thu', 'DEFEND'], ['defend', 'DEFEND'], ['def', 'DEFEND'], ['khien', 'DEFEND'], ['d', 'DEFEND'],
+  ['gift', 'GIFT'], ['qua', 'GIFT'],
+];
+
+function normalizeComment(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[đĐ]/g, 'd')
+    .replace(/\\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\\s]/g, ' ')
+    .replace(/\\s+/g, ' ')
+    .trim();
+}
+
+export function parseSimulationComment(text: string): GameAction | null {
+  const normalized = normalizeComment(text);
+  if (!normalized) return null;
+  for (const [alias, action] of COMMENT_COMMANDS) {
+    if (normalized === alias || normalized.startsWith(alias + ' ')) return action;
+  }
+  return null;
+}
+
+function stableCommenterId(displayName: string): string {
+  const identity = displayName
+    .normalize('NFD')
+    .replace(/[đĐ]/g, 'd')
+    .replace(/\\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 32) || 'viewer';
+  return 'simulation:commenter:' + identity;
+}
 
 const VIEWERS = Array.from({ length: MAX_SIMULATED_VIEWERS }, (_, index) => {
   const number = String(index + 1).padStart(2, '0');
@@ -41,6 +82,41 @@ export class SimulationAdapter {
 
   handle(request: GameCommandRequest): Promise<ActionResult> {
     return this.engine.submitCommand(request);
+  }
+
+  async handleComment(request: SimulationCommentRequest): Promise<SimulationCommentResult> {
+    const eventId = typeof request?.eventId === 'string' ? request.eventId.trim() : '';
+    const displayName = typeof request?.displayName === 'string' ? request.displayName.trim().slice(0, 24) : '';
+    const text = typeof request?.text === 'string' ? request.text.trim().slice(0, 200) : '';
+    const receivedAt = Date.now();
+
+    if (!eventId || eventId.length > 128 || !displayName || !text) {
+      return {
+        eventId: eventId || 'invalid', displayName: displayName || 'Unknown viewer', text, receivedAt,
+        status: 'REJECTED', action: null, actionAccepted: false,
+        message: 'Nickname hoặc nội dung bình luận không hợp lệ.',
+      };
+    }
+
+    const action = parseSimulationComment(text);
+    if (!action) {
+      return {
+        eventId, displayName, text, receivedAt, status: 'IGNORED', action: null, actionAccepted: null,
+        message: 'Đã nhận comment nhưng không có lệnh game hợp lệ.',
+      };
+    }
+
+    const result = await this.handle({
+      eventId,
+      userId: stableCommenterId(displayName),
+      displayName,
+      action,
+    });
+    return {
+      eventId, displayName, text, receivedAt,
+      status: result.accepted ? 'APPLIED' : 'REJECTED',
+      action, actionAccepted: result.accepted, message: result.message,
+    };
   }
 
   getStatus(): SimulationStatus {

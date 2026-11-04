@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import type { AddressInfo } from 'node:net';
 import { test } from 'node:test';
 import { io as createClient, type Socket } from 'socket.io-client';
-import type { ActionResult, AdminResult, ClientToServerEvents, GameSnapshot, ServerToClientEvents, SimulationStatus } from '../../shared/types.js';
+import type { ActionResult, AdminResult, ClientToServerEvents, GameSnapshot, ServerToClientEvents, SimulationCommentRequest, SimulationCommentResult, SimulationStatus } from '../../shared/types.js';
 import { createGameServer } from './createGameServer.js';
 
 type ClientSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
@@ -139,6 +139,42 @@ test('Dashboard can start and stop Simulation Mode through Socket.IO', async () 
     const stopped = await stoppedStatus;
     assert.equal(stopped.running, false);
     assert.equal(stopped.viewerCount, 3);
+  } finally {
+    server.simulationAdapter.stop();
+    dashboard.disconnect();
+    await new Promise<void>((resolve) => server.io.close(() => resolve()));
+  }
+});
+
+
+test('Dashboard can send TikTok-style text comments and receive parsed action results', async () => {
+  const server = createGameServer();
+  await new Promise<void>((resolve) => server.httpServer.listen(0, '127.0.0.1', resolve));
+  const address = server.httpServer.address() as AddressInfo;
+  const url = 'http://127.0.0.1:' + address.port;
+  const dashboard = createClient(url, { forceNew: true, autoConnect: false, transports: ['websocket'] }) as ClientSocket;
+  const sendComment = (request: SimulationCommentRequest): Promise<SimulationCommentResult> =>
+    new Promise((resolve) => dashboard.emit('simulation:comment:send', request, resolve));
+
+  try {
+    const connected = nextConnect(dashboard);
+    dashboard.connect();
+    await connected;
+
+    const join = await sendComment({ eventId: 'socket-chat-join', displayName: 'Chat Viewer', text: 'JOIN' });
+    assert.equal(join.status, 'APPLIED');
+    assert.equal(join.action, 'JOIN');
+    assert.equal(server.engine.getSnapshot().players.length, 1);
+
+    assert.equal(server.engine.startBattle().accepted, true);
+    const attack = await sendComment({ eventId: 'socket-chat-attack', displayName: 'Chat Viewer', text: 'A' });
+    assert.equal(attack.status, 'APPLIED');
+    assert.equal(attack.action, 'ATTACK');
+    assert.equal(server.engine.getSnapshot().bossHp, 25_000 - 260);
+
+    const ordinary = await sendComment({ eventId: 'socket-chat-normal', displayName: 'Another Viewer', text: 'xin chào mọi người' });
+    assert.equal(ordinary.status, 'IGNORED');
+    assert.equal(ordinary.action, null);
   } finally {
     server.simulationAdapter.stop();
     dashboard.disconnect();

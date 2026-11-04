@@ -65,6 +65,22 @@ export function createGameServer() {
       queueDepth: engine.queueDepth,
     });
 
+    socket.on('simulation:comment:send', (request, acknowledge) => {
+      const respond = typeof acknowledge === 'function' ? acknowledge : () => undefined;
+      void simulationAdapter.handleComment(request)
+        .then(respond)
+        .catch((error: unknown) => {
+          writeLog('error', 'simulation.comment.exception', { message: error instanceof Error ? error.message : 'unknown error' });
+          respond({
+            eventId: typeof request?.eventId === 'string' ? request.eventId : 'unknown',
+            displayName: typeof request?.displayName === 'string' ? request.displayName : 'Unknown viewer',
+            text: typeof request?.text === 'string' ? request.text.slice(0, 200) : '',
+            receivedAt: Date.now(), status: 'REJECTED', action: null, actionAccepted: false,
+            message: 'Backend không xử lý được bình luận.',
+          });
+        });
+    });
+
     socket.on('game:command', (request) => {
       void simulationAdapter.handle(request)
         .then((result) => socket.emit('game:action-result', result))

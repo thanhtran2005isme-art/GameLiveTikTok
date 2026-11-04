@@ -104,6 +104,23 @@ export interface SimulationStatus {
   intervalMs: number;
 }
 
+export interface SimulationCommentRequest {
+  eventId: string;
+  displayName: string;
+  text: string;
+}
+
+export interface SimulationCommentResult {
+  eventId: string;
+  displayName: string;
+  text: string;
+  receivedAt: number;
+  status: 'APPLIED' | 'IGNORED' | 'REJECTED';
+  action: GameAction | null;
+  actionAccepted: boolean | null;
+  message: string;
+}
+
 export interface ServerToClientEvents {
   'game:snapshot': (snapshot: GameSnapshot) => void;
   'game:action-result': (result: ActionResult) => void;
@@ -118,6 +135,7 @@ export interface ClientToServerEvents {
   'admin:reset': () => void;
   'admin:simulation:start': (viewerCount: number) => void;
   'admin:simulation:stop': () => void;
+  'simulation:comment:send': (request: SimulationCommentRequest, acknowledge: (result: SimulationCommentResult) => void) => void;
 }
 
 export interface InterServerEvents {}

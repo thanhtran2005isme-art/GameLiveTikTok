@@ -7,6 +7,7 @@ import type {
   GameAction,
   GameSnapshot,
   ServerToClientEvents,
+  SimulationCommentResult,
   SimulationStatus,
 } from './types';
 import GameCanvas from './game/GameCanvas';
@@ -120,6 +121,27 @@ function useGameConnection() {
     });
   };
 
+  const sendComment = (displayName: string, text: string): Promise<SimulationCommentResult | null> => {
+    const socket = socketRef.current;
+    const safeName = displayName.trim().slice(0, 24);
+    const safeText = text.trim().slice(0, 200);
+    if (!socket?.connected) {
+      setNotice('Backend chưa kết nối.');
+      return Promise.resolve(null);
+    }
+    if (!safeName || !safeText) {
+      setNotice('Hãy nhập nickname và nội dung bình luận.');
+      return Promise.resolve(null);
+    }
+    return new Promise((resolve) => {
+      socket.emit('simulation:comment:send', {
+        eventId: globalThis.crypto?.randomUUID?.() ?? ('comment-' + Date.now() + '-' + Math.random()),
+        displayName: safeName,
+        text: safeText,
+      }, resolve);
+    });
+  };
+
   const startBattle = () => {
     const socket = socketRef.current;
     if (!socket?.connected) {
@@ -158,13 +180,26 @@ function useGameConnection() {
     setNotice('Đã yêu cầu dừng luồng tương tác giả lập.');
   };
 
-  return { snapshot, connection, notice, simulationStatus, sendAction, startBattle, resetBattle, startSimulation, stopSimulation };
+  return { snapshot, connection, notice, simulationStatus, sendAction, sendComment, startBattle, resetBattle, startSimulation, stopSimulation };
 }
 
 function Dashboard() {
-  const { snapshot, connection, notice, simulationStatus, sendAction, startBattle, resetBattle, startSimulation, stopSimulation } = useGameConnection();
+  const { snapshot, connection, notice, simulationStatus, sendAction, sendComment, startBattle, resetBattle, startSimulation, stopSimulation } = useGameConnection();
   const [viewerName, setViewerName] = useState('Viewer_01');
+  const [commentText, setCommentText] = useState('');
+  const [commentHistory, setCommentHistory] = useState<SimulationCommentResult[]>([]);
   const [simulationViewerCount, setSimulationViewerCount] = useState(6);
+
+  const submitComment = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const text = commentText.trim();
+    const name = viewerName.trim();
+    if (!text || !name) return;
+    setCommentText('');
+    void sendComment(name, text).then((result) => {
+      if (result) setCommentHistory((current) => [...current, result].slice(-50));
+    });
+  };
   const hpPercent = snapshot.bossMaxHp > 0 ? Math.max(0, snapshot.bossHp / snapshot.bossMaxHp * 100) : 0;
   const topPlayers = [...snapshot.players].sort((a, b) => b.damage - a.damage).slice(0, 5);
   const alivePlayers = snapshot.players.filter((player) => player.hp > 0).length;
@@ -254,18 +289,40 @@ function Dashboard() {
           </article>
 
           <article className="panel">
-            <div className="panel-heading"><div><span className="panel-kicker">SIMULATION ADAPTER</span><h2>Giả lập tương tác người xem</h2></div><span className="demo-tag">LOCAL DEMO</span></div>
-            <label className="input-label" htmlFor="viewer-name">Tên người xem giả lập</label>
-            <div className="viewer-input-row"><input id="viewer-name" value={viewerName} onChange={(event) => setViewerName(event.target.value)} maxLength={24} placeholder="Nhập nickname..." /><button className="secondary-button compact-button" onClick={() => setViewerName('Viewer_' + String(snapshot.players.length + 1).padStart(2, '0'))}>Tạo tên</button></div>
-            <div className="action-grid">
-              <button className="event-button join" onClick={() => sendAction('JOIN', viewerName)} disabled={connection !== 'connected'}><span className="event-icon">＋</span><span><strong>JOIN</strong><small>Tham gia đội</small></span></button>
-              <button className="event-button attack" onClick={() => sendAction('ATTACK', viewerName)} disabled={connection !== 'connected'}><span className="event-icon">⚔</span><span><strong>ATTACK</strong><small>Gây sát thương</small></span></button>
-              <button className="event-button skill" onClick={() => sendAction('SKILL', viewerName)} disabled={connection !== 'connected'}><span className="event-icon">✦</span><span><strong>SKILL</strong><small>Tuyệt kỹ gây sát thương</small></span></button>
-              <button className="event-button heal" onClick={() => sendAction('HEAL', viewerName)} disabled={connection !== 'connected'}><span className="event-icon">✚</span><span><strong>HEAL</strong><small>Hồi người thấp HP</small></span></button>
-              <button className="event-button defend" onClick={() => sendAction('DEFEND', viewerName)} disabled={connection !== 'connected'}><span className="event-icon">⬡</span><span><strong>DEFEND</strong><small>Tạo khiên cá nhân</small></span></button>
-              <button className="event-button gift" onClick={() => sendAction('GIFT', viewerName)} disabled={connection !== 'connected'}><span className="event-icon">✦</span><span><strong>GIFT</strong><small>Cổ vũ demo</small></span></button>
+            <div className="panel-heading"><div><span className="panel-kicker">TIKTOK LIVE CHAT · SIMULATOR</span><h2>Khung bình luận LIVE</h2></div><span className="demo-tag">LOCAL CHAT</span></div>
+            <label className="input-label" htmlFor="viewer-name">Nickname người xem</label>
+            <div className="viewer-input-row"><input id="viewer-name" value={viewerName} onChange={(event) => setViewerName(event.target.value)} maxLength={24} placeholder="Nhập nickname..." /><button type="button" className="secondary-button compact-button" onClick={() => setViewerName('Viewer_' + String(snapshot.players.length + 1).padStart(2, '0'))}>Tạo tên</button></div>
+            <form className="chat-composer" onSubmit={submitComment}>
+              <input aria-label="Nội dung bình luận" value={commentText} onChange={(event) => setCommentText(event.target.value)} maxLength={200} placeholder="Nhập comment như trên TikTok... Ví dụ: JOIN, A, S, H, D" />
+              <button className="primary-button" type="submit" disabled={connection !== 'connected' || !commentText.trim() || !viewerName.trim()}>GỬI COMMENT</button>
+            </form>
+            <div className="chat-command-hint"><span>LỆNH NHẬN DIỆN</span><kbd>JOIN</kbd><kbd>A</kbd><kbd>S</kbd><kbd>H</kbd><kbd>D</kbd><kbd>GIFT</kbd></div>
+            <div className="chat-history" aria-live="polite" aria-label="Lịch sử bình luận giả lập">
+              {commentHistory.length === 0
+                ? <div className="chat-empty">Chưa có bình luận. Nhập comment ở trên để thử như TikTok LIVE.</div>
+                : commentHistory.slice().reverse().map((comment) => (
+                  <div className="chat-message" key={comment.eventId}>
+                    <div className="chat-message-top"><strong>{comment.displayName}</strong><time>{new Date(comment.receivedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</time></div>
+                    <p>{comment.text}</p>
+                    <div className="chat-message-bottom">
+                      <span className={'chat-result chat-result-' + comment.status.toLowerCase()}>{comment.action ? comment.action : 'COMMENT THƯỜNG'} · {comment.status === 'APPLIED' ? 'ĐÃ ÁP DỤNG' : comment.status === 'REJECTED' ? 'BỊ TỪ CHỐI' : 'KHÔNG CÓ LỆNH'}</span>
+                      <small>{comment.message}</small>
+                    </div>
+                  </div>
+                ))}
             </div>
-            <p className="simulator-note">Tướng tự đánh và tự dùng SKILL sau khi trận bắt đầu. Các nút ATTACK/SKILL ở đây chỉ để thử lệnh thủ công. GIFT vẫn là sự kiện demo, chưa kết nối quà TikTok thật.</p>
+            <details className="quick-actions">
+              <summary>Hiện các nút gửi lệnh nhanh (không cần gõ comment)</summary>
+              <div className="action-grid">
+                <button className="event-button join" onClick={() => sendAction('JOIN', viewerName)} disabled={connection !== 'connected'}><span className="event-icon">＋</span><span><strong>JOIN</strong><small>Tham gia đội</small></span></button>
+                <button className="event-button attack" onClick={() => sendAction('ATTACK', viewerName)} disabled={connection !== 'connected'}><span className="event-icon">⚔</span><span><strong>ATTACK</strong><small>Gây sát thương</small></span></button>
+                <button className="event-button skill" onClick={() => sendAction('SKILL', viewerName)} disabled={connection !== 'connected'}><span className="event-icon">✦</span><span><strong>SKILL</strong><small>Tuyệt kỹ gây sát thương</small></span></button>
+                <button className="event-button heal" onClick={() => sendAction('HEAL', viewerName)} disabled={connection !== 'connected'}><span className="event-icon">✚</span><span><strong>HEAL</strong><small>Hồi người thấp HP</small></span></button>
+                <button className="event-button defend" onClick={() => sendAction('DEFEND', viewerName)} disabled={connection !== 'connected'}><span className="event-icon">⬡</span><span><strong>DEFEND</strong><small>Tạo khiên cá nhân</small></span></button>
+                <button className="event-button gift" onClick={() => sendAction('GIFT', viewerName)} disabled={connection !== 'connected'}><span className="event-icon">✦</span><span><strong>GIFT</strong><small>Cổ vũ demo</small></span></button>
+              </div>
+            </details>
+            <p className="simulator-note">Bình luận JOIN/A/S/H/D/GIFT sẽ được server nhận diện rồi mới chuyển thành hành động game. Comment không chứa lệnh vẫn xuất hiện trong lịch sử nhưng không tác động gameplay. GIFT nhập chữ chỉ là demo, chưa phải quà TikTok thật.</p>
             {notice && <p className="simulator-note" role="status">{notice}</p>}
           </article>
 
