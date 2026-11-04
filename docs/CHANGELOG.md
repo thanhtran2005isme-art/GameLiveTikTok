@@ -21,6 +21,10 @@ Notable committed changes. Detailed work-session notes are in [DEVELOPMENT_LOG.m
 - Added GitHub Actions workflow for dependency install, typecheck and production build.
 - CI run [41762944990](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/41762944990) passed on Node.js 22.
 
+### Documentation commits
+- [f37cb5d](https://github.com/thanhtran2005isme-art/GameLiveTikTok/commit/f37cb5db437c4e5b1a075ee39f9048df499d5aec) — handoff, project status and roadmap.
+- [df53a43](https://github.com/thanhtran2005isme-art/GameLiveTikTok/commit/df53a436ccd31da6f5b9d4528d8e278ef51827c0) — full documentation system and README links.
+
 ### Commit references
 - [56e385a](https://github.com/thanhtran2005isme-art/GameLiveTikTok/commit/56e385ad62490cf3eb3a3c42350a27bc645dc460) — project vision README.
 - [19b361f](https://github.com/thanhtran2005isme-art/GameLiveTikTok/commit/19b361f5af84cb503127f54a708e5ee680311fa2) — MVP 1 source scaffold.
