@@ -1,38 +1,38 @@
 # Instructions for contributors and AI agents
 
-Before changing code, read these files in order:
-1. [docs/NEXT_STEPS.md](docs/NEXT_STEPS.md) — current handoff and next task.
-2. [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) — authoritative current status.
-3. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — code boundaries and data flow.
-4. [docs/DEVELOPMENT_LOG.md](docs/DEVELOPMENT_LOG.md) — previous work sessions.
-5. [docs/DECISIONS.md](docs/DECISIONS.md) — accepted product and technical decisions.
-6. Read the specialist document relevant to the task.
+Before changing code, read:
+1. docs/NEXT_STEPS.md — current handoff and next task.
+2. docs/PROJECT_STATUS.md — authoritative implementation/test status.
+3. docs/ARCHITECTURE.md — current and target architecture.
+4. docs/DEVELOPMENT_LOG.md — previous work sessions.
+5. docs/DECISIONS.md — accepted product/technical decisions.
+6. The relevant specialist document.
 
-## Rules
-- Inspect actual code before claiming a feature exists.
-- Distinguish Implemented, Verified, Planned and Not started.
-- Demo buttons are simulations, not real TikTok integration.
-- Do not claim manual Windows testing based only on CI.
-- Preserve the agreed direction: browser game, landscape 16:9, separate Game Display, TikTok LIVE Studio capture.
-- Never commit TikTok cookies, session IDs, tokens or secrets.
-- Keep TikTok payloads behind an adapter; game rules consume normalized events.
-- Use Simulation Mode when a LIVE session is unavailable.
-- Record significant product/architecture changes in DECISIONS.md.
+## Project invariants
+- Browser game runs on streamer PC; Dashboard is / and capture-only Game Display is /game.
+- Game output is landscape 16:9 and captured using TikTok LIVE Studio.
+- Backend owns match state. Do not move damage, HP, cooldown or result decisions into React/Phaser.
+- TikTok events must be normalized by an adapter before reaching GameEngine.
+- Keep SimulationAdapter operational even when a TikTok connector is unavailable.
+- Do not claim TikTok LIVE is connected. No real TikTok adapter exists yet.
+- Never commit cookies, session IDs, access tokens or other secrets.
+- Backend currently binds to 127.0.0.1 and has no admin authentication. Do not expose it to LAN/Internet without adding proper authentication and authorization.
+- Current game data is in memory; restarting backend resets the match.
 
-## End-of-session documentation
-After each meaningful session, update:
-1. PROJECT_STATUS.md — current features and test status.
-2. NEXT_STEPS.md — next actions, priorities and blockers.
-3. DEVELOPMENT_LOG.md — work performed in the session.
-4. CHANGELOG.md — notable committed changes.
-5. The relevant specialist document.
-6. Root README.md if setup or project status changed.
+## Before editing
+- Inspect current main branch and actual code.
+- Keep docs and code consistent.
+- Do not recreate already implemented MVP 1 or MVP 2 scaffolding.
+- Record significant technical/product decisions in docs/DECISIONS.md.
 
-Use docs/templates/SESSION_LOG_TEMPLATE.md.
+## End-of-session checklist
+1. Run npm test.
+2. Run npm run typecheck.
+3. Run npm run build.
+4. Perform relevant manual tests when possible.
+5. Record exact test results; CI success is not proof of manual Windows/LIVE Studio verification.
+6. Update docs/PROJECT_STATUS.md, NEXT_STEPS.md, DEVELOPMENT_LOG.md, CHANGELOG.md and relevant specialist docs.
+7. Update root README.md when setup or product status changes.
+8. Commit code and documentation with a clear message.
 
-## Before finishing
-- Run `npm run typecheck`.
-- Run `npm run build`.
-- Run relevant manual tests when possible.
-- Record tests passed, failed or not run.
-- Do not mark a checklist item complete without evidence.
+Use docs/templates/SESSION_LOG_TEMPLATE.md for new work-session entries.

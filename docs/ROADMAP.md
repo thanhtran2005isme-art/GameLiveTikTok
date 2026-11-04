@@ -1,64 +1,71 @@
 # Roadmap
 
-## MVP 1 — Local playable prototype
-**Goal:** run a demo battle in the browser and capture it.
+## MVP 1 — Local browser prototype
+
 - [x] React + Vite + TypeScript.
 - [x] Phaser 3.
-- [x] Dashboard and /game display.
+- [x] Dashboard and separate /game display.
 - [x] Boss arena and placeholder avatars.
-- [x] Simulation actions.
+- [x] Initial simulation actions and 16:9 capture surface.
 - [x] CI typecheck/build.
-- [ ] User confirms Windows local run.
-- [ ] User confirms TikTok LIVE Studio capture.
+- [x] Superseded the browser-only state transport in MVP 2.
 
-**Gate:** local run and two-window sync are verified by the user.
+## MVP 2 — Authoritative game backend and realtime
 
-## MVP 2 — Game rules and realtime backend
-- [ ] Extract game rules into testable modules.
-- [ ] Individual player HP.
-- [ ] Boss auto attack and skill cycle.
-- [ ] Role skills and cooldowns.
-- [ ] Node.js + TypeScript backend.
-- [ ] Socket.IO state/event transport.
-- [ ] Simulation Adapter through the same event pipeline.
-- [ ] Queue, dedupe, rate limit and structured logs.
+- [x] Extract game rules into server-side modules.
+- [x] Individual player HP and shield.
+- [x] Warrior, Healer and Guardian roles.
+- [x] Boss auto attack and Hắc Ám Nova cycle.
+- [x] Role actions and per-action cooldowns.
+- [x] Node.js + TypeScript backend.
+- [x] Socket.IO server and shared typed contracts.
+- [x] Dashboard and Game Display connect independently to the same server.
+- [x] SimulationAdapter uses the same GameEngine command path.
+- [x] Serial queue, duplicate event protection, global rate limit and structured logs.
+- [x] Unit tests and two-client Socket.IO integration test.
+- [x] GitHub Actions install, tests, typecheck and production build.
+- [ ] User confirms local Windows run.
+- [ ] User confirms capture in TikTok LIVE Studio.
 
-**Gate:** multiple clients receive the same server-owned match state.
+**CI gate:** passed in [run 41766084807](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/41766084807).  
+**Manual gate:** still waiting for user's local verification.
 
 ## MVP 3 — TikTok LIVE adapter
+
 - [ ] Verify connector release, protocol behavior and license.
-- [ ] Create adapter independent from game rules.
-- [ ] Map CHAT commands.
+- [ ] Create TikTok adapter independent from game rules.
+- [ ] Map CHAT commands to JOIN / ATTACK / HEAL / DEFEND.
 - [ ] Batch LIKE progress and milestones.
-- [ ] Map GIFT and handle streaks.
-- [ ] Add optional follow/member/viewer events only where payloads are verified.
-- [ ] Reconnect, event dedupe and queue overflow policy.
+- [ ] Map GIFT and handle streak completion without double counting.
+- [ ] Add follow/member/viewer only where payloads are verified.
+- [ ] Add reconnect, dedupe, queue policies and safe logs.
 - [ ] Test using a LIVE session controlled by the developer.
 
-**Gate:** real events work in a controlled test; Simulation Mode remains usable.
+**Gate:** real LIVE events are processed once, connector failure is visible, and Simulation Mode remains usable.
 
-## MVP 4 — Gameplay content and effects
-- [ ] Character sprites and animations.
-- [ ] Boss phases and skills.
+## MVP 4 — Gameplay content and livestream effects
+
+- [ ] Production character sprites and animations.
+- [ ] Boss phases and more skills.
 - [ ] Attack, hit, heal, shield and gift effects.
 - [ ] Result screen and MVP awards.
-- [ ] Multiple Bosses and arenas.
+- [ ] More Bosses and arenas.
 - [ ] Configurable gift/command presets.
 - [ ] Load and event-flood tests.
 
-**Gate:** streamer can run several rounds in one LIVE session without manual resets or confusing UI.
-
 ## MVP 5 — Operations and expansion
-- [ ] Match history.
+
+- [ ] Persistent match history.
 - [ ] Returning-player statistics.
 - [ ] Per-streamer configuration.
 - [ ] Config backup/restore.
-- [ ] Diagnostics and structured logging.
-- [ ] Performance and reconnect hardening.
+- [ ] Admin authentication/authorization before network exposure.
+- [ ] Diagnostics and performance hardening.
 - [ ] Policy/license review before commercial distribution.
 
 ## Order of work
-- Do not polish production art before core gameplay works.
-- Do not integrate TikTok before the Simulation Adapter and event pipeline are stable.
+
+- Do not polish production art before core gameplay is stable.
+- Do not integrate TikTok before the event adapter is isolated and simulation is reliable.
 - Viewer count is not player count; JOIN creates a combat profile.
-- CI build success is not a substitute for manual gameplay verification.
+- CI build success is not a substitute for manual Windows/LIVE Studio verification.

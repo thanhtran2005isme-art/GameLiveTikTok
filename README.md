@@ -10,7 +10,7 @@
 
 ## 1. Giới thiệu dự án
 
-**Boss Battle LIVE** là một web game tương tác dành cho streamer TikTok. Khi streamer bắt đầu LIVE, hệ thống kết nối với phiên TikTok LIVE để nhận các sự kiện như bình luận, lượt thích, quà tặng và người tham gia. Những sự kiện hợp lệ được chuyển thành hành động trong trận chiến: người xem tham gia đội, nhân vật tấn công, hồi máu, phòng thủ hoặc kích hoạt hiệu ứng đặc biệt.
+**Boss Battle LIVE** là một web game tương tác dành cho streamer TikTok. Ở MVP 2, game đã có backend Node.js authoritative và Simulation Mode để thử các lệnh tham gia, tấn công, hồi máu, phòng thủ và cổ vũ. Kết nối TikTok LIVE thật để đọc comment, like, gift và viewer là mục tiêu của MVP 3, chưa được triển khai.
 
 Game chạy trên máy tính của streamer bằng trình duyệt. TikTok LIVE Studio chỉ dùng để capture cửa sổ game và phát livestream. Người xem chủ yếu xem bằng điện thoại, bình luận hoặc thả tim trực tiếp trên TikTok; họ không cần cài ứng dụng hay mở website riêng.
 
@@ -33,8 +33,10 @@ Game chạy trên máy tính của streamer bằng trình duyệt. TikTok LIVE S
 | Phong cách hình ảnh | 2.5D Isometric là định hướng đề xuất |
 | Game engine | Phaser 3 |
 | Frontend | React + TypeScript + Vite |
-| TikTok connector | Node.js / TypeScript |
-| Giao tiếp thời gian thực | Socket.IO hoặc WebSocket |
+| Game backend | Node.js + TypeScript |
+| Realtime | Socket.IO 4.8.4 |
+| Simulation adapter | Đã triển khai trong backend |
+| TikTok connector | Chưa tích hợp; dự kiến MVP 3 |
 | Phần mềm phát sóng | TikTok LIVE Studio |
 | Nguồn capture | Window Capture |
 | Ngôn ngữ tài liệu | Tiếng Việt |
@@ -61,8 +63,8 @@ Người xem không cần cài game, đăng ký tài khoản game hoặc truy c�
 
 Streamer vận hành hệ thống trên một máy tính:
 
-1. Mở dịch vụ game và TikTok Connector.
-2. Kết nối với tài khoản TikTok đang LIVE.
+1. Mở Dashboard và backend game.
+2. Ở MVP 3, kết nối TikTok LIVE bằng adapter riêng.
 3. Mở trang game trong Chrome hoặc Edge.
 4. Mở TikTok LIVE Studio và capture cửa sổ game.
 5. Điều khiển trận đấu từ Dashboard riêng.
@@ -72,20 +74,16 @@ Streamer vận hành hệ thống trên một máy tính:
 
 ~~~mermaid
 flowchart TD
-    A["Người xem trên TikTok"] --> B["TikTok LIVE"]
-    B --> C["TikTok Connector"]
-    C --> D["Chuẩn hóa sự kiện"]
-    D --> E["Kiểm tra lệnh, chống spam, hàng đợi"]
-    E --> F["Game Engine"]
-    F --> G["Trạng thái trận đấu"]
-    G --> H["Socket.IO / WebSocket"]
-    H --> I["Web Game: React + Phaser"]
-    I --> J["Cửa sổ trình duyệt"]
-    J --> K["TikTok LIVE Studio"]
-    K --> L["Livestream đến người xem"]
-
-    M["Streamer Dashboard"] --> F
-    F --> M
+    A["Simulation Dashboard"] --> B["Socket.IO"]
+    B --> C["Node.js Game Backend"]
+    C --> D["GameEngine / Event Queue"]
+    D --> E["Authoritative Match State"]
+    E --> B
+    B --> F["Dashboard + Game Display"]
+    F --> G["Phaser Renderer"]
+    G --> H["TikTok LIVE Studio"]
+    H --> I["Người xem"]
+    T["TikTok LIVE Connector — MVP 3"] -.-> C
 ~~~
 
 ---
@@ -470,16 +468,16 @@ Cấu trúc này là mục tiêu kiến trúc, không phải danh sách file đ�
 
 ### MVP 2 — Realtime và luật trận đấu
 
-- [ ] Khởi tạo Node.js backend.
-- [ ] Tạo Socket.IO server.
-- [ ] Đồng bộ trạng thái trận tới web game.
-- [ ] Backend quản lý HP Boss và sát thương.
-- [ ] Thêm cooldown và rate limit.
-- [ ] Thêm hàng đợi sự kiện.
-- [ ] Xử lý người chơi trùng và sự kiện trùng.
-- [ ] Thêm bảng xếp hạng sát thương.
+- [x] Node.js + TypeScript backend.
+- [x] Socket.IO server và typed event contracts.
+- [x] Dashboard và Game Display đồng bộ snapshot từ server.
+- [x] Backend quản lý HP Boss, HP từng chiến binh và sát thương.
+- [x] Warrior / Healer / Guardian, kỹ năng và cooldown.
+- [x] Boss tự đánh và Hắc Ám Nova.
+- [x] Event queue, dedupe, global rate limit và structured logs.
+- [x] Unit tests và Socket.IO integration test.
 
-**Tiêu chí hoàn thành:** nhiều client hoặc bộ giả lập có thể gửi lệnh và nhìn thấy cùng một trạng thái trận.
+**CI:** [13 tests, typecheck và build Passed](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/41766084807). Kiểm thử thủ công trên Windows/LIVE Studio vẫn chờ xác nhận.
 
 ### MVP 3 — TikTok LIVE Connector
 
@@ -513,14 +511,13 @@ Cấu trúc này là mục tiêu kiến trúc, không phải danh sách file đ�
 
 ## 10. Chạy dự án
 
-MVP 1 đã có mã nguồn frontend và chế độ giả lập để chạy local. Backend và TikTok Connector sẽ được bổ sung ở các giai đoạn tiếp theo.
+MVP 2 đã có frontend, backend Node.js, Socket.IO và SimulationAdapter. TikTok LIVE Connector thật thuộc MVP 3, chưa được tích hợp.
 
-### Yêu cầu môi trường dự kiến
-
+### Yêu cầu môi trường
 - Node.js 20.19+ hoặc 22.12+.
 - npm.
 - Google Chrome hoặc Microsoft Edge.
-- TikTok LIVE Studio.
+- TikTok LIVE Studio (chỉ cần khi capture livestream).
 - Git.
 
 ### Khởi chạy
@@ -532,19 +529,30 @@ npm install
 npm run dev
 ~~~
 
-- Dashboard: `http://127.0.0.1:5173/`
-- Game Display: `http://127.0.0.1:5173/game`
-- Kiểm tra TypeScript: `npm run typecheck`
-- Build production: `npm run build`
+Lệnh dev khởi động đồng thời Vite frontend và Node backend.
 
-### Kết nối TikTok LIVE
+- Dashboard: http://127.0.0.1:5173/
+- Game Display: http://127.0.0.1:5173/game
+- Health qua Vite proxy: http://127.0.0.1:5173/api/health
+- Backend health trực tiếp: http://127.0.0.1:3001/api/health
+- Snapshot backend: http://127.0.0.1:3001/api/snapshot
 
-TikTok connector cần được chạy ở backend, không đặt trong frontend.
+### Kiểm tra
 
-- Không đưa cookie, session hoặc thông tin xác thực vào JavaScript phía trình duyệt.
-- Không commit file .env hoặc thông tin đăng nhập.
-- Chỉ streamer / operator được quyền điều khiển Dashboard.
-- Dùng Simulation Mode khi phát triển giao diện hoặc khi connector không khả dụng.
+~~~bash
+npm test
+npm run typecheck
+npm run build
+~~~
+
+### Lưu ý bảo mật và dữ liệu
+
+- Backend mặc định chỉ bind 127.0.0.1.
+- Dashboard chưa có đăng nhập/admin authentication. Không expose backend ra LAN hoặc Internet.
+- Match state lưu trong RAM; restart backend sẽ reset trận.
+- GIFT trong Simulation Mode chỉ cộng năng lượng demo, không phải quà TikTok thật.
+- Không đưa cookie, session hoặc token vào frontend hay Git.
+- TikTok Connector thật chưa được kết nối.
 
 ---
 
@@ -655,17 +663,22 @@ Không nên đồng nhất viewer count với số người chơi thực tế.
 
 ## 15. Trạng thái dự án
 
-**Trạng thái hiện tại: MVP 1 đã được scaffold — Local Simulation.**
+**Trạng thái hiện tại: MVP 2 — Backend + Socket.IO đã triển khai và CI Passed.**
 
-Đã có mã nguồn React + Vite + TypeScript + Phaser 3, Dashboard streamer, màn hình game riêng tại /game, đấu trường Boss demo, thanh HP, avatar chiến binh, timer, leaderboard và các thao tác giả lập JOIN / ATTACK / HEAL / DEFEND / GIFT. Dashboard đồng bộ với cửa sổ game qua BroadcastChannel.
+Đã có:
+- Node.js authoritative backend và Socket.IO.
+- Dashboard và Game Display là hai client độc lập nhận chung snapshot.
+- SimulationAdapter, event queue, event dedupe, rate limit và JSON logs.
+- Individual HP/shield, 3 role, cooldown, Boss auto attack và Hắc Ám Nova.
+- 13 unit/integration tests.
 
-Đây là bản demo local. GitHub Actions đã chạy thành công các bước cài dependency, TypeScript type-check và production build trên Node.js 22. Chưa có backend Node.js, Socket.IO hoặc kết nối TikTok LIVE thật.
+**Bằng chứng:** [GitHub Actions run 41766084807](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/41766084807) trên commit [18c4bda](https://github.com/thanhtran2005isme-art/GameLiveTikTok/commit/18c4bda101e2c9c0ae0bd8f99f4757cfb64ebfca): install, 13 tests, typecheck và production build đều Passed.
 
 ### Chưa triển khai
+- TikTok LIVE connector thật và nhận comment/like/gift/viewer.
+- Persistent database và lịch sử trận.
+- Admin authentication; hiện backend chỉ dùng local loopback.
+- Production sprites/animations, nhiều Boss và kết quả trận chi tiết.
+- Kiểm thử thủ công trên Windows và capture TikTok LIVE Studio.
 
-- Kết nối TikTok LIVE thật và xử lý sự kiện chat / like / gift / viewer.
-- Backend authoritative, Socket.IO và đồng bộ đa máy.
-- Lưu lịch sử người chơi và trận đấu.
-- Tài nguyên sprite, animation và nhiều Boss hoàn chỉnh.
-
-Bắt đầu tại [docs/README.md](docs/README.md), sau đó đọc [docs/NEXT_STEPS.md](docs/NEXT_STEPS.md) để biết việc cần làm tiếp theo. [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) là nguồn trạng thái chính; [docs/CHANGELOG.md](docs/CHANGELOG.md) và [docs/DEVELOPMENT_LOG.md](docs/DEVELOPMENT_LOG.md) lưu lịch sử thay đổi.
+Bắt đầu tại [docs/README.md](docs/README.md), sau đó đọc [docs/NEXT_STEPS.md](docs/NEXT_STEPS.md). Chi tiết MVP 2 xem [docs/MVP-2.md](docs/MVP-2.md). Trạng thái chính nằm trong [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md).

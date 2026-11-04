@@ -2,68 +2,91 @@
 
 **Updated:** 2026-11-04  
 **Branch:** main  
-**Phase:** MVP 1 — Local Simulation  
+**Phase:** MVP 2 — Backend + Socket.IO  
 **Repository:** https://github.com/thanhtran2005isme-art/GameLiveTikTok
 
 ## Summary
-Boss Battle LIVE is a browser game running on the streamer's PC. It is designed to receive TikTok LIVE interactions in a later milestone and be captured through TikTok LIVE Studio. Viewers watch on phones and participate using comments, likes and gifts.
 
-Current priority is to validate the local game loop and harden rules before adding a backend or TikTok connector.
+Boss Battle LIVE is a browser game for TikTok streamers. The game runs on the streamer's PC, uses a separate landscape 16:9 Game Display, and is captured in TikTok LIVE Studio. The current system has a Node.js authoritative game server and a SimulationAdapter. Real TikTok LIVE events are not connected yet.
 
 ## Component status
+
 | Component | Status | Notes |
 |---|---|---|
-| React + Vite + TypeScript | Implemented | Frontend scaffold |
-| Phaser 3 | Implemented | Embedded in React |
-| Dashboard / | Implemented | Demo controls |
-| Game Display /game | Implemented | Separate 16:9 capture surface |
-| Boss Arena | Implemented (demo) | Phaser Graphics placeholders |
-| Player avatars | Implemented (demo) | Up to 12 displayed |
-| JOIN / ATTACK / HEAL / DEFEND / GIFT | Implemented (simulation) | Not real TikTok events |
-| Boss/team HP, shield, energy, timer | Implemented (demo) | Frontend state |
-| Feed and leaderboard | Implemented (demo) | In-memory only |
-| Dashboard ↔ Game Display | Implemented | BroadcastChannel, same browser/origin |
-| GitHub Actions build | Verified | Typecheck and build passed |
+| React + Vite + TypeScript | Implemented | Frontend |
+| Phaser 3 | Implemented | Game renderer |
+| Dashboard / | Implemented | Sends admin and simulation commands via Socket.IO |
+| Game Display /game | Implemented | Connects separately and receives server snapshots |
+| Node.js + TypeScript backend | Implemented | Default 127.0.0.1:3001 |
+| Socket.IO 4.8.4 | Implemented | Shared typed event contracts |
+| Server-authoritative match state | Implemented | GameEngine is source of truth |
+| SimulationAdapter | Implemented | Reuses GameEngine command path |
+| Serial event queue | Implemented | Maximum 500 pending events |
+| Event deduplication | Implemented | Event ID cache, 60-second TTL, capped at 10,000 |
+| Global rate limit | Implemented | 40 commands/second |
+| Structured JSON logs | Implemented | Server match/command events |
+| Individual player HP and shield | Implemented | Per-player state |
+| Warrior / Healer / Guardian | Implemented | Auto-balanced role assignment |
+| Player cooldowns | Implemented | ATTACK, HEAL, DEFEND |
+| Boss regular attack | Implemented | Single target, every 5 seconds |
+| Boss special skill | Implemented | Hắc Ám Nova every third Boss attack |
+| Dashboard ↔ Game Display | Verified by integration test | Two Socket.IO clients receive shared server snapshot |
+| Unit/integration tests | Verified | 13 tests pass |
+| TypeScript typecheck | Verified | GitHub Actions passed |
+| Production build | Verified | GitHub Actions passed |
 | TikTok LIVE connector | Not started | No real LIVE connection |
-| Node.js backend | Not started | No server |
-| Socket.IO | Not started | No backend realtime |
-| Persistent storage | Not started | Reload resets state |
-| Boss AI / individual player HP | Not started | Gameplay work |
-| Game-rule unit tests | Not started | Not yet added |
-| Windows manual test | Not verified | Needs user confirmation |
-| TikTok LIVE Studio capture | Not verified | Needs manual test |
+| Persistent storage | Not started | Backend state is in memory |
+| Admin authentication | Not started | Loopback-only use currently |
+| Production sprites/animations | Not started | Phaser Graphics placeholders |
+| Manual Windows test | Not verified | Needs user confirmation |
+| TikTok LIVE Studio capture | Not verified | Needs user confirmation |
 
-## Verified tests
-| Test | Result | Evidence |
-|---|---|---|
-| Dependency install | Passed | [GitHub Actions run 41762944990](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/41762944990) |
-| npm run typecheck | Passed | Same CI run |
-| npm run build | Passed | Same CI run |
-| Run on user's Windows PC | Not verified | Manual confirmation required |
-| Dashboard/Game Display in browser | Not manually verified | Test locally |
-| TikTok LIVE Studio capture | Not manually verified | Test on streamer PC |
-| Real TikTok LIVE events | Not implemented | No connector |
+## Verified CI
+
+[GitHub Actions run 41766084807](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/41766084807), commit [18c4bda](https://github.com/thanhtran2005isme-art/GameLiveTikTok/commit/18c4bda101e2c9c0ae0bd8f99f4757cfb64ebfca):
+- Dependency installation: Passed.
+- Unit and integration tests: 13 passed, 0 failed.
+- TypeScript: Passed.
+- Vite production build: Passed.
 
 ## Current technology
-Implemented: React, TypeScript, Vite, Phaser 3 and BroadcastChannel.  
-Planned, not yet in runtime: Node.js backend, Socket.IO, TikTok event adapter and persistent database.
 
-## Limitations
-1. Match state lives in Dashboard React state; reload loses it.
-2. BroadcastChannel is not a backend and does not work across different computers.
-3. Dashboard is local and has no authentication.
-4. Combat is a demo ruleset; no Boss AI or individual player HP.
-5. GIFT is a fake simulation action, not a TikTok gift.
-6. Art assets are placeholders.
-7. No manual test has been confirmed on the user's PC.
+Implemented:
+- React, TypeScript, Vite, Phaser 3.
+- Node.js, Socket.IO and shared typed contracts.
+- Serial event queue, event deduplication, rate limiting and structured logs.
+
+Planned:
+- TikTok connector adapter.
+- Persistent storage / match history.
+- Admin authentication if host binding ever expands beyond loopback.
+- Production sprites and animations.
+
+## Runtime/API
+
+- Dashboard: http://127.0.0.1:5173/
+- Game Display: http://127.0.0.1:5173/game
+- Backend health via Vite proxy: http://127.0.0.1:5173/api/health
+- Backend direct health: http://127.0.0.1:3001/api/health
+- Snapshot endpoint: http://127.0.0.1:3001/api/snapshot
+
+## Limitations and security
+
+1. Match state is in memory; restarting backend resets the current match.
+2. Backend binds to 127.0.0.1 by default; no admin authentication exists. Do not expose to LAN or Internet.
+3. SimulationAdapter derives demo identity from nickname; real TikTok stable identity is not connected.
+4. GIFT is a simulation event that adds team energy; it is not a real TikTok gift.
+5. Boss and avatars are placeholders rendered through Phaser Graphics.
+6. No manual Windows/browser or TikTok LIVE Studio test has been confirmed.
 
 ## MVP checklist
-- [x] MVP 1 code scaffold, Dashboard, Game Display and Simulation Mode.
-- [ ] User verifies the app locally on Windows.
-- [ ] User verifies capture in TikTok LIVE Studio.
-- [ ] MVP 2 authoritative backend and realtime event pipeline.
-- [ ] MVP 3 TikTok LIVE connector.
-- [ ] MVP 4 full gameplay, animation and gift mapping.
-- [ ] MVP 5 operational hardening and statistics.
 
-When status changes, include the changed component, commit, test result and remaining work.
+- [x] MVP 1 — browser prototype and capture-only display.
+- [x] MVP 2 — authoritative backend, Socket.IO, combat rules, queue, dedupe, rate limit, tests and CI.
+- [ ] User verifies MVP 2 on Windows.
+- [ ] User verifies TikTok LIVE Studio capture.
+- [ ] MVP 3 — TikTok LIVE connector.
+- [ ] MVP 4 — gift mapping, production animation and more Boss content.
+- [ ] MVP 5 — persistence, analytics and production hardening.
+
+Update status with the affected component, commit, exact test result and remaining work.

@@ -40,18 +40,32 @@ Record decisions that affect product direction or architecture. Do not silently 
 - **Date:** 2026-11-04
 - **Decision:** / is the streamer Dashboard; /game is the clean capture surface.
 - **Reason:** admin controls should never appear on stream.
-- **Consequence:** BroadcastChannel is used for the local prototype; backend realtime will replace it later.
+- **Consequence:** the backend broadcasts snapshots to both clients through Socket.IO.
 - **Status:** Accepted.
 
 ## ADR-007 — Server authoritative match state
 - **Date:** 2026-11-04
-- **Decision:** when backend exists, server owns Boss HP, damage, cooldowns, roster and match results.
-- **Reason:** avoid client divergence and prepare for high-volume live events.
-- **Status:** Accepted for MVP 2.
+- **Decision:** server owns Boss HP, damage, cooldowns, roster and match results.
+- **Reason:** avoid client divergence and prepare for many incoming viewer events.
+- **Status:** Implemented in MVP 2.
 
 ## ADR-008 — TikTok adapter is replaceable
 - **Date:** 2026-11-04
 - **Decision:** game rules must not depend directly on a TikTok library payload.
 - **Reason:** community connector behavior/protocol can change.
-- **Consequence:** normalize incoming events and retain Simulation Mode.
+- **Consequence:** normalize to internal commands and retain SimulationAdapter.
 - **Status:** Accepted.
+
+## ADR-009 — Socket.IO is the MVP realtime transport
+- **Date:** 2026-11-04
+- **Decision:** Dashboard and Game Display are independent Socket.IO clients.
+- **Reason:** they must see one server-owned match state; BroadcastChannel only covered tabs in one browser.
+- **Consequence:** Vite proxies /socket.io to the Node backend in dev.
+- **Status:** Implemented.
+
+## ADR-010 — MVP 2 backend is local and in-memory
+- **Date:** 2026-11-04
+- **Decision:** bind backend to 127.0.0.1 and keep match state in process memory for MVP 2.
+- **Reason:** streamer runs one local machine; keep first backend iteration simple.
+- **Consequence:** restart resets the match; no LAN/Internet exposure until admin auth and persistence are added.
+- **Status:** Accepted for MVP 2.

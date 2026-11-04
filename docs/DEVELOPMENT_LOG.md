@@ -2,6 +2,38 @@
 
 Append an entry for each meaningful work session. Do not rewrite old entries to make history look like the current state.
 
+## 2026-11-04 — Session 03: MVP 2 authoritative backend and realtime
+
+**Goal:** move match state from the Dashboard browser into a Node.js server and synchronize all browser clients through Socket.IO.
+
+**Implemented:**
+- Added shared TypeScript contracts in shared/types.ts.
+- Added Node.js + TypeScript backend and HTTP health/snapshot endpoints.
+- Added Socket.IO server; Dashboard and Game Display connect independently.
+- Replaced active BroadcastChannel transport with server snapshots.
+- Added SimulationAdapter and routed demo commands through the same GameEngine pipeline.
+- Added server-authoritative JOIN/ATTACK/HEAL/DEFEND/GIFT logic.
+- Added individual player HP/shield, balanced roles and per-action cooldowns.
+- Added Boss single-target attack every 5 seconds and Hắc Ám Nova every third attack.
+- Added serial queue, duplicate event protection, global rate limit and structured JSON logs.
+- Added 13 unit/integration tests, including a two-client Socket.IO integration test.
+- Updated Vite proxy and concurrent dev scripts.
+
+**Verification:**
+- GitHub Actions run [41766084807](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/41766084807) on [18c4bda](https://github.com/thanhtran2005isme-art/GameLiveTikTok/commit/18c4bda101e2c9c0ae0bd8f99f4757cfb64ebfca):
+  - npm install: Passed.
+  - npm test: 13 passed, 0 failed.
+  - npm run typecheck: Passed.
+  - npm run build: Passed.
+- Manual Windows/browser and TikTok LIVE Studio capture: not yet verified.
+
+**Important limitation:**
+- Game state is in memory.
+- Backend binds to 127.0.0.1 and has no admin authentication.
+- Real TikTok events are not connected.
+
+**Next:** user runs MVP 2 locally and verifies two-window synchronization, Boss attacks and LIVE Studio capture. After that proceed to MVP 3 TikTok adapter.
+
 ## 2026-11-04 — Session 02: Documentation and handoff system
 
 **Goal:** make the repository understandable to a new developer or AI agent after a context switch.

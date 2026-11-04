@@ -3,107 +3,104 @@
 > Read this file first when continuing the project in a new session. Update it at the end of every meaningful session.
 
 ## Current handoff
+
 - **Project:** Boss Battle LIVE
 - **Repository:** https://github.com/thanhtran2005isme-art/GameLiveTikTok
 - **Branch:** main
 - **Updated:** 2026-11-04
-- **Phase:** MVP 1 — Local Simulation
-- **TikTok LIVE:** not connected
-- **Backend / Socket.IO:** not implemented
-- **Latest verified CI:** [GitHub Actions run 41762944990](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/41762944990); dependency install, TypeScript typecheck and Vite build passed on Node.js 22.
+- **Current phase:** MVP 2 — Backend + Socket.IO
+- **Code status:** Implemented
+- **CI status:** Passed
+- **Real TikTok LIVE:** Not connected
+- **Manual Windows/LIVE Studio verification:** Still required
+- **Latest verified code commit:** [18c4bda](https://github.com/thanhtran2005isme-art/GameLiveTikTok/commit/18c4bda101e2c9c0ae0bd8f99f4757cfb64ebfca)
+- **Latest CI:** [Run 41766084807](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/41766084807) — install, 13 tests, typecheck and production build passed on Node.js 22.
 
-## What already exists
-- React + Vite + TypeScript.
-- Phaser 3 embedded in React.
+## What exists now
+
+- React + Vite + TypeScript frontend and Phaser 3 Game Display.
 - Dashboard at / and capture-only Game Display at /game.
-- Landscape 16:9 game canvas; Phaser world is 1600 × 900.
-- Demo arena and Azrael Boss drawn with Phaser Graphics.
-- Up to 12 representative avatars rendered.
-- Simulation actions: JOIN, ATTACK, HEAL, DEFEND and GIFT.
-- Boss HP, team HP, shield, energy, timer, event feed and demo leaderboard.
-- LOBBY, BATTLE, VICTORY and DEFEAT states.
-- Dashboard and Game Display exchange snapshots via BroadcastChannel in the same browser/origin.
+- Node.js + TypeScript backend on 127.0.0.1:3001.
+- Socket.IO server; Dashboard and Game Display connect independently and receive the same server-owned snapshot.
+- Vite proxies /api and /socket.io to the backend during development.
+- Server-authoritative match state, start/reset commands and current snapshot endpoints.
+- Warrior, Healer and Guardian; each player has individual HP, shield, damage, healing, support and cooldowns.
+- Boss Azrael with 25,000 HP; regular single-target attack every 5 seconds and Hắc Ám Nova on every third attack.
+- JOIN / ATTACK / HEAL / DEFEND / GIFT command handling through SimulationAdapter.
+- Per-action cooldowns, event ID deduplication, serial queue (maximum 500 pending), global limit of 40 events/second and structured JSON logs.
+- 13 passing tests, including a Socket.IO integration test with two clients.
 
-## Next tasks in priority order
+## P0 — User runs MVP 2 locally (next action)
 
-### P0 — User runs the current build locally
-1. Pull branch main.
-2. Run npm install and npm run dev.
-3. Open http://127.0.0.1:5173/ for Dashboard.
-4. Open http://127.0.0.1:5173/game in the same browser.
-5. Test JOIN → Start Battle → ATTACK / HEAL / DEFEND / GIFT.
-6. Confirm Game Display updates without reload.
-7. Capture only the /game window in TikTok LIVE Studio using Window Capture.
+1. Pull the latest main branch.
+2. Confirm Node.js is 20.19+ or 22.12+.
+3. Run npm install.
+4. Run npm run dev. This starts Vite and the backend together.
+5. Open Dashboard: http://127.0.0.1:5173/
+6. Open Game Display: http://127.0.0.1:5173/game in the same browser.
+7. Check health: http://127.0.0.1:5173/api/health.
+8. JOIN a few test viewers; start battle; try ATTACK, HEAL and DEFEND.
+9. Keep the match running for at least 15 seconds to observe Boss attacks and Nova.
+10. Reset the match and confirm Boss HP and player HP restore.
+11. Capture only the /game window in TikTok LIVE Studio using Window Capture.
 
-**Done when:** the user confirms both windows work on Windows and capture is correct. If not, record browser, console error and reproduction steps.
+**Done when:** user confirms the Dashboard and Game Display stay synchronized through the backend, game actions work, Boss attacks, reset works and LIVE Studio captures the right 16:9 window. If a problem occurs, capture browser console + terminal output and exact reproduction steps.
 
-### P1 — Harden match state and rules
-- Review transition after VICTORY or DEFEAT; never restart with Boss HP at zero.
-- Ensure reset creates a clean next round.
-- Review whether GIFT simulation should implicitly create a player.
-- Ensure ATTACK / HEAL / DEFEND require JOIN.
-- Normalize usernames to avoid duplicates from case/symbol variants.
-- Add cooldowns, action limits and unit tests.
+## P1 — MVP 2 operational hardening
 
-**Done when:** transitions and invalid actions are covered by tests.
+- Add admin authentication/authorization before allowing non-loopback binding.
+- Add reconnect state/snapshot recovery tests.
+- Add queue burst/overflow tests and metrics.
+- Add persistence only when the match/history product behavior is defined.
+- Review whether GIFT simulation should remain a free energy effect or later be mapped to TikTok gift events (no real Gift mapping yet).
+- Improve player identity mapping when real TikTok user IDs are available.
 
-### P2 — Make it a real Boss battle
-- Add individual HP for each player.
-- Add Boss auto-attacks and target selection.
-- Give Warrior, Healer and Guardian meaningful skills/cooldowns.
-- Add attack, hit, heal, shield and Boss skill animations.
-- Add result summary: damage, healing, support and MVP.
-- Move balance values into configuration.
+## P2 — MVP 3 TikTok LIVE integration
 
-**Done when:** both sides act; a team can win or lose for real gameplay reasons.
+- Review connector version, protocol caveats and license.
+- Implement TikTok adapter separately from SimulationAdapter.
+- Normalize comment events into internal GameCommandRequest.
+- Start with CHAT JOIN/A/H/D commands.
+- Verify LIKE payloads and batch them into milestones.
+- Verify GIFT payloads and streak completion before mapping them.
+- Add reconnect, deduplication, rate limits and safe diagnostics.
+- Test against a LIVE controlled by the streamer.
+- Never put TikTok cookies/session credentials into frontend code or Git.
 
-### P3 — Authoritative backend
-- Add Node.js + TypeScript server.
-- Move game rules out of React components into testable modules.
-- Add Socket.IO for state/events.
-- Server owns HP, damage, cooldown, roster and match results.
-- Add event queue, rate limiting, deduplication and logs.
-- Add a Simulation Adapter using the same event pipeline as the TikTok adapter.
+**MVP 3 done when:** real LIVE events are normalized and processed once; the game continues to work in Simulation Mode if the connector disconnects.
 
-**Done when:** multiple clients receive the same server-owned match state.
+## Commands
 
-### P4 — TikTok LIVE integration
-Start only after P3 and Simulation Mode are stable:
-- Verify connector version, behavior and license.
-- Implement a separate TikTok adapter.
-- Start with CHAT commands; then add LIKE, GIFT/streak and optional events after validating payloads.
-- Add reconnect, deduplication, queue limits and safe logs.
-- Test with a LIVE session controlled by the developer.
-- Never put cookies/session credentials in frontend code or Git.
-
-**Done when:** real events are processed once, connector failure is visible, and Simulation Mode still works.
-
-## Run commands
 ~~~bash
 git clone https://github.com/thanhtran2005isme-art/GameLiveTikTok.git
 cd GameLiveTikTok
 npm install
 npm run dev
 ~~~
+
 - Dashboard: http://127.0.0.1:5173/
 - Game Display: http://127.0.0.1:5173/game
-- Typecheck: `npm run typecheck`
-- Production build: `npm run build`
-- Node.js: 20.19+ or 22.12+
+- Backend health via Vite proxy: http://127.0.0.1:5173/api/health
+- Direct backend health: http://127.0.0.1:3001/api/health
+- Tests: npm test
+- Typecheck: npm run typecheck
+- Production build: npm run build
 
 ## Known limitations
-- No manual Windows/browser verification yet.
-- No TikTok connector or real LIVE events.
-- No backend or Socket.IO; BroadcastChannel only works in same browser/origin.
-- Game state is frontend memory and resets on reload.
-- Boss and avatars are placeholders drawn with Graphics.
-- Balance values are demo values.
-- No unit tests yet.
-- No package lock file has been committed; generate and commit it after local dependency installation.
+
+- No real TikTok connector or real chat/like/gift/viewer events.
+- Game state is in backend memory; restarting the backend resets it.
+- Backend binds to loopback by default and has no admin authentication. Do not expose it to a network.
+- The current SimulationAdapter uses demo identities derived from nicknames, not TikTok stable user IDs.
+- Boss/avatars remain Phaser Graphics placeholders; production art/animation is not complete.
+- No manual Windows or TikTok LIVE Studio test has been confirmed yet.
+- No package-lock.json has been committed; use npm install rather than npm ci.
 
 ## New-session instructions
+
 1. Read this file and PROJECT_STATUS.md.
-2. Inspect latest main branch and working tree before editing.
-3. Do not recreate MVP 1 scaffolding.
-4. Pick the highest-priority unfinished task above.
-5. Update PROJECT_STATUS, NEXT_STEPS, DEVELOPMENT_LOG, CHANGELOG and specialist docs before ending.
+2. Inspect latest main branch and current CI before editing.
+3. Do not recreate MVP 1 or MVP 2.
+4. First help the user complete P0 local verification.
+5. Then choose the highest-priority unfinished task.
+6. Update PROJECT_STATUS, NEXT_STEPS, DEVELOPMENT_LOG, CHANGELOG and relevant technical docs before ending.
