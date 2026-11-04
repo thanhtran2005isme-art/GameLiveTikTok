@@ -69,18 +69,19 @@ The Vite development proxy forwards `/socket.io` to `http://127.0.0.1:3001`. A 5
 5. Press **DỪNG GIẢ LẬP**; generated chat events stop, while already joined fighters remain until round end/reset.
 6. Verify the TikTok LIVE panel remains marked not connected and no API credential is required.
 
-## P1 — Verify Zoro Spine rendering first
+## P1 — Verify Zoro Spine through the Animation Gallery
 
-1. Pull the latest main branch and run the project with run.bat or npm run dev.
-2. Open /game and confirm Zoro appears with transparent compositing and no missing body parts.
-3. In DevTools Network, check Hero_69.json, Hero_69.atlas.atlas and all four PNG texture pages return HTTP 200.
-4. Use Dashboard simulation: JOIN a few test viewers and press BẮT ĐẦU TRẬN. Do not press ATTACK/SKILL. Verify fighters automatically approach and hit the Boss, use their own role skills, show damage popups and return to formation. Manual ATTACK/SKILL buttons are optional test inputs.
-5. Complete a match and confirm win/dead reactions do not alter Boss HP or server game rules.
-6. Check the 16:9 capture in TikTok LIVE Studio, including the phone preview.
+1. Pull the latest `main` branch and start the project with `run.bat` or `npm run dev`.
+2. Open `http://127.0.0.1:5173/zoro-test` (or use **ZORO ANIMATION LAB** on the Dashboard). Wait for **SPINE PLAYER READY**.
+3. Click all 14 animation buttons. Record whether each clip renders, whether the movement matches its label and whether any texture/effect is missing.
+4. Toggle **Lặp animation** off and on, then use **Phát lại**. Confirm both one-shot and loop playback behave as expected.
+5. In DevTools Network, verify `Hero_69.json`, `Hero_69.atlas.atlas` and all four PNG texture pages return HTTP 200.
+6. Return to `/game`. Verify Zoro compositing over Phaser and the gameplay mapping: JOIN/rise, ATTACK/swipe, SKILL/skill4, HEAL/skill3, DEFEND/skill2, GIFT/skill1, team damage/damage, VICTORY/win and DEFEAT/dead.
+7. Check the 16:9 capture in TikTok LIVE Studio, including the phone preview.
 
 **Compatibility caveat:** Hero_69.json is exported with Spine 3.8.75, which the official Spine 3.8 runtime rejects due known export defects. A narrow JSON-parser bypass is applied only to this asset because it contains no IK/transform/path constraints; this is not a clean re-export and may reveal further issues.
 
-**Visual verification remains pending until these checks are confirmed.** Automatic attacks and skills are implemented and CI is green; manual browser/LIVE Studio inspection is the next step.
+**Visual verification remains pending until these checks are confirmed.** The gallery is a diagnostic page, not proof that every animation renders correctly.
 
 ## P0 — User runs MVP 2 locally (next action)
 
