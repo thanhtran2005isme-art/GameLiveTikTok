@@ -7,6 +7,7 @@ import type {
   GameAction,
   GameSnapshot,
   ServerToClientEvents,
+  SimulationStatus,
 } from './types';
 import GameCanvas from './game/GameCanvas';
 
@@ -61,6 +62,7 @@ function useGameConnection() {
   const [snapshot, setSnapshot] = useState<GameSnapshot>(EMPTY_SNAPSHOT);
   const [connection, setConnection] = useState<ConnectionState>('connecting');
   const [notice, setNotice] = useState('');
+  const [simulationStatus, setSimulationStatus] = useState<SimulationStatus>({ running: false, viewerCount: 0, intervalMs: 2_500 });
   const socketRef = useRef<GameSocket | null>(null);
 
   useEffect(() => {
@@ -84,6 +86,7 @@ function useGameConnection() {
       setConnection('disconnected');
       setNotice('Không kết nối được backend. Hãy kiểm tra npm run dev.');
     });
+    socket.on('simulation:status', (status) => setSimulationStatus(status));
     socket.on('game:snapshot', (nextSnapshot) => {
       setSnapshot(nextSnapshot);
     });
@@ -135,12 +138,33 @@ function useGameConnection() {
     socket.emit('admin:reset');
   };
 
-  return { snapshot, connection, notice, sendAction, startBattle, resetBattle };
+  const startSimulation = (viewerCount: number) => {
+    const socket = socketRef.current;
+    if (!socket?.connected) {
+      setNotice('Backend chưa kết nối.');
+      return;
+    }
+    socket.emit('admin:simulation:start', viewerCount);
+    setNotice('Đang tạo người xem ảo và khởi động luồng bình luận giả lập...');
+  };
+
+  const stopSimulation = () => {
+    const socket = socketRef.current;
+    if (!socket?.connected) {
+      setNotice('Backend chưa kết nối.');
+      return;
+    }
+    socket.emit('admin:simulation:stop');
+    setNotice('Đã yêu cầu dừng luồng tương tác giả lập.');
+  };
+
+  return { snapshot, connection, notice, simulationStatus, sendAction, startBattle, resetBattle, startSimulation, stopSimulation };
 }
 
 function Dashboard() {
-  const { snapshot, connection, notice, sendAction, startBattle, resetBattle } = useGameConnection();
+  const { snapshot, connection, notice, simulationStatus, sendAction, startBattle, resetBattle, startSimulation, stopSimulation } = useGameConnection();
   const [viewerName, setViewerName] = useState('Viewer_01');
+  const [simulationViewerCount, setSimulationViewerCount] = useState(6);
   const hpPercent = snapshot.bossMaxHp > 0 ? Math.max(0, snapshot.bossHp / snapshot.bossMaxHp * 100) : 0;
   const topPlayers = [...snapshot.players].sort((a, b) => b.damage - a.damage).slice(0, 5);
   const alivePlayers = snapshot.players.filter((player) => player.hp > 0).length;
@@ -168,6 +192,41 @@ function Dashboard() {
           <p>Sau khi bắt đầu, toàn đội tự động đánh Boss và tự dùng kỹ năng. Các nút bên dưới chỉ dùng để mô phỏng lệnh người xem khi cần.</p>
         </div>
         <button className="primary-button open-display-button" onClick={openDisplay}>▣ MỞ MÀN HÌNH GAME <span className="button-arrow">↗</span></button>
+      </section>
+
+      <section className="panel mode-panel">
+        <div className="panel-heading">
+          <div><span className="panel-kicker">INPUT SOURCE</span><h2>Chế độ kết nối người xem</h2></div>
+          <span className="demo-tag">TIKTOK API NOT CONNECTED</span>
+        </div>
+        <div className="mode-grid">
+          <div className="mode-card mode-card-active">
+            <div className="mode-card-heading"><span className="mode-indicator" /> SIMULATION MODE <span className={simulationStatus.running ? 'mode-state running' : 'mode-state'}>{simulationStatus.running ? 'ĐANG CHẠY' : 'SẴN SÀNG'}</span></div>
+            <strong>Giả lập LIVE ngay trên máy</strong>
+            <p>Tạo người xem ảo, tự gửi JOIN, bình luận lệnh và quà demo qua cùng Game Server. Không cần tài khoản hay API TikTok.</p>
+            <div className="simulation-controls">
+              <label className="simulation-count">Người xem ảo
+                <select value={simulationViewerCount} onChange={(event) => setSimulationViewerCount(Number(event.target.value))} disabled={simulationStatus.running}>
+                  <option value={3}>3 người</option>
+                  <option value={6}>6 người</option>
+                  <option value={9}>9 người</option>
+                  <option value={12}>12 người</option>
+                </select>
+              </label>
+              <button className="primary-button" onClick={() => startSimulation(simulationViewerCount)} disabled={connection !== 'connected' || simulationStatus.running}>▶ BẬT GIẢ LẬP</button>
+              <button className="secondary-button" onClick={stopSimulation} disabled={connection !== 'connected' || !simulationStatus.running}>■ DỪNG GIẢ LẬP</button>
+            </div>
+            <small className="mode-footnote">{simulationStatus.running
+              ? `${simulationStatus.viewerCount} người xem ảo đã được tạo · tương tác mỗi ${(simulationStatus.intervalMs / 1000).toLocaleString('vi-VN')} giây khi trận đang chạy.`
+              : 'Bật giả lập để tạo người xem ảo. Sau đó nhấn Bắt đầu trận; các tương tác sẽ tự phát sinh.'}</small>
+          </div>
+          <div className="mode-card mode-card-disabled">
+            <div className="mode-card-heading"><span className="mode-indicator muted" /> TIKTOK LIVE <span className="mode-state unavailable">CHƯA KẾT NỐI</span></div>
+            <strong>Chờ tích hợp TikTok API</strong>
+            <p>Chưa nhận comment, like hoặc gift từ LIVE thật. Khi có adapter TikTok, nguồn sự kiện sẽ được thay thế mà không cần sửa luật chiến đấu.</p>
+            <small className="mode-footnote">Game vẫn hoạt động bình thường bằng Simulation Mode.</small>
+          </div>
+        </div>
       </section>
 
       <section className="overview-grid">
