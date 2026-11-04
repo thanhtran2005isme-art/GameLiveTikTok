@@ -27,6 +27,10 @@ Notable committed changes. Detailed work-session notes are in [DEVELOPMENT_LOG.m
 - Added architecture/product decisions, game design, UI layout and TikTok integration notes.
 - Added session-log template and root AGENTS.md for AI coding agents.
 
+### Documentation commits
+- [43156d9](https://github.com/thanhtran2005isme-art/GameLiveTikTok/commit/43156d996a1157c203c31b92fd6b83b20ea311a4) — MVP 2 handoff, status, roadmap and technical docs.
+- [eb1b5cb](https://github.com/thanhtran2005isme-art/GameLiveTikTok/commit/eb1b5cbcaf785ea20dd61342b218f25e6b1cd9fe) — clarify implemented vs planned stack.
+
 ### Commit references
 - [18c4bda](https://github.com/thanhtran2005isme-art/GameLiveTikTok/commit/18c4bda101e2c9c0ae0bd8f99f4757cfb64ebfca) — MVP 2 test fixes; CI green.
 - [c70450e](https://github.com/thanhtran2005isme-art/GameLiveTikTok/commit/c70450e14c08ad88d04d36fc81a931fcf3d5337e) — Boss Nova and structured logs.

@@ -43,7 +43,7 @@ Boss Battle LIVE is a browser game for TikTok streamers. The game runs on the st
 
 ## Verified CI
 
-[GitHub Actions run 41766084807](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/41766084807), commit [18c4bda](https://github.com/thanhtran2005isme-art/GameLiveTikTok/commit/18c4bda101e2c9c0ae0bd8f99f4757cfb64ebfca):
+[GitHub Actions run 41766473845](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/41766473845), on the current repository tree (MVP 2 code from [18c4bda](https://github.com/thanhtran2005isme-art/GameLiveTikTok/commit/18c4bda101e2c9c0ae0bd8f99f4757cfb64ebfca)):
 - Dependency installation: Passed.
 - Unit and integration tests: 13 passed, 0 failed.
 - TypeScript: Passed.

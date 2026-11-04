@@ -42,7 +42,7 @@
 ### Tests
 - 12 unit tests for game rules and GameEngine behavior.
 - 1 Socket.IO integration test creates two independent clients and verifies both see the same server snapshot after JOIN/start/ATTACK.
-- CI run [41766084807](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/41766084807) on commit [18c4bda](https://github.com/thanhtran2005isme-art/GameLiveTikTok/commit/18c4bda101e2c9c0ae0bd8f99f4757cfb64ebfca):
+- CI run [41766473845](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/41766473845) on the current repository tree (MVP 2 code from commit [18c4bda](https://github.com/thanhtran2005isme-art/GameLiveTikTok/commit/18c4bda101e2c9c0ae0bd8f99f4757cfb64ebfca)):
   - npm install: Passed.
   - npm test: 13 passed, 0 failed.
   - npm run typecheck: Passed.

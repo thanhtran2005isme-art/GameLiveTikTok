@@ -20,12 +20,16 @@ Append an entry for each meaningful work session. Do not rewrite old entries to 
 - Updated Vite proxy and concurrent dev scripts.
 
 **Verification:**
-- GitHub Actions run [41766084807](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/41766084807) on [18c4bda](https://github.com/thanhtran2005isme-art/GameLiveTikTok/commit/18c4bda101e2c9c0ae0bd8f99f4757cfb64ebfca):
+- GitHub Actions run [41766473845](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/41766473845) on the current repository tree (MVP 2 code from [18c4bda](https://github.com/thanhtran2005isme-art/GameLiveTikTok/commit/18c4bda101e2c9c0ae0bd8f99f4757cfb64ebfca)):
   - npm install: Passed.
   - npm test: 13 passed, 0 failed.
   - npm run typecheck: Passed.
   - npm run build: Passed.
 - Manual Windows/browser and TikTok LIVE Studio capture: not yet verified.
+
+**Documentation commits:**
+- [43156d9](https://github.com/thanhtran2005isme-art/GameLiveTikTok/commit/43156d996a1157c203c31b92fd6b83b20ea311a4) — MVP 2 handoff, status, roadmap and technical docs.
+- [eb1b5cb](https://github.com/thanhtran2005isme-art/GameLiveTikTok/commit/eb1b5cbcaf785ea20dd61342b218f25e6b1cd9fe) — clarify implemented vs planned technology stack in README.
 
 **Important limitation:**
 - Game state is in memory.

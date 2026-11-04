@@ -14,7 +14,7 @@
 - **Real TikTok LIVE:** Not connected
 - **Manual Windows/LIVE Studio verification:** Still required
 - **Latest verified code commit:** [18c4bda](https://github.com/thanhtran2005isme-art/GameLiveTikTok/commit/18c4bda101e2c9c0ae0bd8f99f4757cfb64ebfca)
-- **Latest CI:** [Run 41766084807](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/41766084807) — install, 13 tests, typecheck and production build passed on Node.js 22.
+- **Latest green CI:** [Run 41766473845](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/41766473845) — install, 13 tests, typecheck and production build passed on Node.js 22. The run includes the current README/docs tree.
 
 ## What exists now
 
