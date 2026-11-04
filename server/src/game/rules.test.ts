@@ -88,17 +88,25 @@ test('players automatically attack after battle starts without manual commands',
   assert.equal(secondAttack.bossHp, 25_000 - 520);
 });
 
-test('auto-combat activates role skill on its timer without a viewer command', () => {
+test('auto-combat activates each role skill on its timer without a viewer command', () => {
   let snapshot = createInitialSnapshot(20_000);
-  snapshot = apply(snapshot, request('auto-healer', 'Auto Healer', 'JOIN'), 20_000).snapshot;
+  snapshot = apply(snapshot, request('auto-warrior', 'Auto Warrior', 'JOIN'), 20_000).snapshot;
+  snapshot = apply(snapshot, request('auto-healer', 'Auto Healer', 'JOIN'), 20_010).snapshot;
   const started = startBattle(snapshot, 20_100).snapshot;
-  const firstSkill = tickBattle(started, 25_700);
+  assert.equal(started.players[0].role, 'WARRIOR');
+  assert.equal(started.players[1].role, 'HEALER');
+
+  const firstSkill = tickBattle(started, 25_900);
   assert.equal(firstSkill.latestAction, 'SKILL');
   assert.equal(firstSkill.latestActorId, 'auto-healer');
-  assert.equal(firstSkill.players[0].damage, 780);
-  assert.equal(firstSkill.bossHp, 25_000 - 780);
+  assert.equal(firstSkill.players[0].damage, 1_100);
+  assert.equal(firstSkill.players[1].damage, 780);
+  assert.equal(firstSkill.bossHp, 25_000 - 1_100 - 780);
   assert.equal(firstSkill.combatEvents[0].action, 'SKILL');
-  assert.equal(firstSkill.players[0].nextAutoSkillAt, 33_700);
+  assert.equal(firstSkill.combatEvents[1].action, 'SKILL');
+  assert.equal(firstSkill.combatEvents[1].playerId, 'auto-healer');
+  assert.equal(firstSkill.combatEvents[1].damage, 780);
+  assert.equal(firstSkill.players[1].nextAutoSkillAt, 33_770);
 });
 
 test('multiple due fighters auto-attack in the same server tick and each combat event is preserved', () => {
