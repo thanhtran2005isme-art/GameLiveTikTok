@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-11-04 — Server-authoritative automatic combat
+- Added automatic attack and skill schedules to each joined fighter when the battle starts; new joiners during BATTLE are scheduled automatically too.
+- Role attack cadence: Warrior 2.7 s, Guardian 3.0 s, Healer 3.2 s. First skill triggers after 5.5 s, then each 8 s cooldown.
+- Auto-combat is executed by the backend ticker and does not depend on pressing ATTACK/SKILL or receiving new viewer commands.
+- Added a bounded combat event stream preserving actor/action/damage for multiple fighters attacking during one server tick; Phaser animates each event independently.
+- Dashboard displays AUTO-COMBAT status while a battle is active.
+- Added rules tests for unattended attacks, automatic skills and multiple fighters acting in one tick.
+
+
 ## 2026-11-04 — Active player combat and role skills
 - Added server-authoritative SKILL with role-based damage (Warrior 1,100; Guardian 900; Healer 780) and an 8-second player cooldown.
 - Added Dashboard SKILL simulation control and `S / SKILL` viewer guidance.

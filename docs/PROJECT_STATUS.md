@@ -2,7 +2,7 @@
 
 **Updated:** 2026-11-04  
 **Branch:** main  
-**Phase:** MVP 2.2 — player combat movement and role-specific skills  
+**Phase:** MVP 2.3 — server-authoritative auto-combat  
 **Repository:** https://github.com/thanhtran2005isme-art/GameLiveTikTok
 
 ## Summary
@@ -32,14 +32,15 @@ Boss Battle LIVE is a browser game for TikTok streamers. The game runs on the st
 | Boss regular attack | Implemented | Single target, every 5 seconds |
 | Boss special skill | Implemented | Hắc Ám Nova every third Boss attack |
 | Dashboard ↔ Game Display | Verified by integration test | Two Socket.IO clients receive shared server snapshot |
-| Unit/integration tests | Verified | 14 tests pass, including SKILL and Socket.IO command coverage |
+| Unit/integration tests | Verified | 17 tests pass, including automatic attack/skill scheduling and multi-player tick events |
 | TypeScript typecheck | Verified | GitHub Actions passed |
 | Production build | Verified | GitHub Actions passed |
 | TikTok LIVE connector | Not started | No real LIVE connection |
 | Persistent storage | Not started | Backend state is in memory |
 | Admin authentication | Not started | Loopback-only use currently |
 | Zoro Hero 69 model | Initial integration | Spine 3.8.75 JSON + atlas + four PNG pages; browser visual check pending |
-| Player combat animation | Implemented | Phaser fighter movement, role-specific ATTACK/SKILL effects, damage popups and Boss hit reaction |
+| Player combat animation | Implemented | Phaser animates each event from the authoritative combat-event stream |
+| Automatic player combat | Implemented | Players attack on a role cadence and trigger role skills automatically during BATTLE; up to 16 due actions per server tick |
 | Boss art | Placeholder | Boss remains Phaser Graphics art |
 | Manual Windows test | Not verified | Needs user confirmation |
 | TikTok LIVE Studio capture | Not verified | Needs user confirmation |

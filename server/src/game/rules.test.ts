@@ -69,6 +69,50 @@ test('SKILL deals role-specific burst damage and has its own cooldown', () => {
   assert.equal(healerSkill.snapshot.bossHp, 25_000 - 1_100 - 780);
 });
 
+test('players automatically attack after battle starts without manual commands', () => {
+  let snapshot = createInitialSnapshot(10_000);
+  snapshot = apply(snapshot, request('auto-warrior', 'Auto Warrior', 'JOIN'), 10_000).snapshot;
+  const started = startBattle(snapshot, 10_100);
+  assert.equal(started.result.accepted, true);
+  const firstAttack = tickBattle(started.snapshot, 11_050);
+  assert.equal(firstAttack.latestAction, 'ATTACK');
+  assert.equal(firstAttack.latestActorId, 'auto-warrior');
+  assert.equal(firstAttack.bossHp, 25_000 - 260);
+  assert.equal(firstAttack.players[0].damage, 260);
+  assert.equal(firstAttack.combatEvents.length, 1);
+  assert.equal(firstAttack.combatEvents[0].action, 'ATTACK');
+
+  const secondAttack = tickBattle(firstAttack, 13_850);
+  assert.equal(secondAttack.latestAction, 'ATTACK');
+  assert.equal(secondAttack.players[0].damage, 520);
+  assert.equal(secondAttack.bossHp, 25_000 - 520);
+});
+
+test('auto-combat activates role skill on its timer without a viewer command', () => {
+  let snapshot = createInitialSnapshot(20_000);
+  snapshot = apply(snapshot, request('auto-healer', 'Auto Healer', 'JOIN'), 20_000).snapshot;
+  const started = startBattle(snapshot, 20_100).snapshot;
+  const firstSkill = tickBattle(started, 25_700);
+  assert.equal(firstSkill.latestAction, 'SKILL');
+  assert.equal(firstSkill.latestActorId, 'auto-healer');
+  assert.equal(firstSkill.players[0].damage, 780);
+  assert.equal(firstSkill.bossHp, 25_000 - 780);
+  assert.equal(firstSkill.combatEvents[0].action, 'SKILL');
+  assert.equal(firstSkill.players[0].nextAutoSkillAt, 33_700);
+});
+
+test('multiple due fighters auto-attack in the same server tick and each combat event is preserved', () => {
+  let snapshot = createInitialSnapshot(30_000);
+  snapshot = apply(snapshot, request('auto-one', 'Auto One', 'JOIN'), 30_000).snapshot;
+  snapshot = apply(snapshot, request('auto-two', 'Auto Two', 'JOIN'), 30_010).snapshot;
+  const started = startBattle(snapshot, 30_100).snapshot;
+  const ticked = tickBattle(started, 31_200);
+  assert.equal(ticked.combatEvents.length, 2);
+  assert.deepEqual(ticked.combatEvents.map((event) => event.playerId), ['auto-one', 'auto-two']);
+  assert.equal(ticked.totalDamage, 260 + 150);
+  assert.equal(ticked.bossHp, 25_000 - 410);
+});
+
 test('per-action cooldown rejects rapid repeated actions', () => {
   let snapshot = createInitialSnapshot(1_000);
   snapshot = apply(snapshot, request('user-1', 'Thanh', 'JOIN'), 1_000).snapshot;

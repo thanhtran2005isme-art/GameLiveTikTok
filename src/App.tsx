@@ -28,6 +28,8 @@ const EMPTY_SNAPSHOT: GameSnapshot = {
   feed: [],
   actionSequence: 0,
   latestAction: null,
+  latestActorId: null,
+  combatEvents: [],
   totalDamage: 0,
   lastTickAt: 0,
   nextBossAttackAt: 0,
@@ -163,7 +165,7 @@ function Dashboard() {
         <div>
           <div className="eyebrow"><span className="eyebrow-line" /> CREATOR CONSOLE / BACKEND AUTHORITATIVE</div>
           <h1>Điều khiển <span>trận chiến.</span></h1>
-          <p>Dashboard gửi lệnh tới Game Server. Backend quản lý HP, cooldown, lượt Boss và kết quả; màn hình game chỉ nhận snapshot để hiển thị.</p>
+          <p>Sau khi bắt đầu, toàn đội tự động đánh Boss và tự dùng kỹ năng. Các nút bên dưới chỉ dùng để mô phỏng lệnh người xem khi cần.</p>
         </div>
         <button className="primary-button open-display-button" onClick={openDisplay}>▣ MỞ MÀN HÌNH GAME <span className="button-arrow">↗</span></button>
       </section>
@@ -185,6 +187,7 @@ function Dashboard() {
               <div className="team-bar-row"><span>◈ Khiên trung bình</span><div className="thin-track"><i className="shield-fill" style={{ width: snapshot.teamShield + '%' }} /></div><b>{snapshot.teamShield}%</b></div>
               <div className="team-bar-row"><span>✦ Năng lượng</span><div className="thin-track"><i className="energy-fill" style={{ width: snapshot.teamEnergy + '%' }} /></div><b>{snapshot.teamEnergy}%</b></div>
             </div>
+            {snapshot.status === 'BATTLE' && <p className="auto-combat-status">⚔ AUTO-COMBAT ĐANG CHẠY · Tướng tự đánh mỗi 2,7–3,2 giây · Tuyệt kỹ tự kích hoạt khi hồi chiêu xong.</p>}
             <div className="match-actions">
               <button className="primary-button" onClick={startBattle} disabled={connection !== 'connected' || snapshot.status !== 'LOBBY' || snapshot.players.length === 0}>▶ BẮT ĐẦU TRẬN</button>
               <button className="secondary-button" onClick={resetBattle} disabled={connection !== 'connected'}>↻ RESET / VÒNG MỚI</button>
@@ -203,7 +206,7 @@ function Dashboard() {
               <button className="event-button defend" onClick={() => sendAction('DEFEND', viewerName)} disabled={connection !== 'connected'}><span className="event-icon">⬡</span><span><strong>DEFEND</strong><small>Tạo khiên cá nhân</small></span></button>
               <button className="event-button gift" onClick={() => sendAction('GIFT', viewerName)} disabled={connection !== 'connected'}><span className="event-icon">✦</span><span><strong>GIFT</strong><small>Cổ vũ demo</small></span></button>
             </div>
-            <p className="simulator-note">Các nút gửi lệnh qua Socket.IO tới backend. GIFT vẫn chỉ là sự kiện mô phỏng, chưa liên quan tới quà TikTok thật.</p>
+            <p className="simulator-note">Tướng tự đánh và tự dùng SKILL sau khi trận bắt đầu. Các nút ATTACK/SKILL ở đây chỉ để thử lệnh thủ công. GIFT vẫn là sự kiện demo, chưa kết nối quà TikTok thật.</p>
             {notice && <p className="simulator-note" role="status">{notice}</p>}
           </article>
 

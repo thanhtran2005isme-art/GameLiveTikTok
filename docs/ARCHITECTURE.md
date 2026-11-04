@@ -145,3 +145,14 @@ This is a compatibility workaround, not a clean re-export. Spine 3.8.76 fixed co
 - Phaser detects which player's damage changed, animates that fighter moving from formation to the Boss and back, and renders role-specific hit/skill effects, Boss hit reaction and floating damage numbers.
 - The Zoro Spine overlay is positioned on the left so it does not cover the central Boss combat area.
 - Dashboard Simulation Mode exposes SKILL. Real TikTok comment parsing and connector integration remain future work.
+
+
+## 11. Server-authoritative auto-combat
+
+- When a battle starts, each joined living fighter receives staggered `nextAutoAttackAt` and `nextAutoSkillAt` timestamps.
+- The server ticker runs auto-combat on every tick, independently from the one-second match countdown and independently from viewer commands.
+- Role attack cadence: Warrior 2.7 seconds, Guardian 3.0 seconds, Healer 3.2 seconds. The first role skill triggers after 5.5 seconds; subsequent skills use the 8-second cooldown.
+- Auto skills use the same role abilities/damage as manual SKILL: Warrior 1,100, Guardian 900 and Healer 780. Boss HP reaching zero ends the battle immediately.
+- Each tick processes up to 16 due player actions. `combatEvents` carries individual actor/action/damage/sequence details so Phaser does not lose simultaneous actions when several fighters attack in one server update.
+- Players joining during an active battle are scheduled into the same automatic combat loop. Reset clears their auto schedules; starting the next battle schedules them again.
+- Manual ATTACK/SKILL remains available as an optional simulation/test input, not a requirement for continuous combat.

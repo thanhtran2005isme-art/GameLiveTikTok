@@ -16,6 +16,8 @@ export interface ArenaPlayer {
   joinedAt: number;
   color: number;
   cooldowns: Partial<Record<GameAction, number>>;
+  nextAutoAttackAt: number;
+  nextAutoSkillAt: number;
 }
 
 export interface FeedItem {
@@ -24,6 +26,14 @@ export interface FeedItem {
   user: string;
   message: string;
   kind: FeedKind;
+}
+
+export interface CombatEvent {
+  sequence: number;
+  playerId: string;
+  action: 'ATTACK' | 'SKILL';
+  damage: number;
+  at: number;
 }
 
 export interface GameSnapshot {
@@ -41,6 +51,8 @@ export interface GameSnapshot {
   feed: FeedItem[];
   actionSequence: number;
   latestAction: GameAction | null;
+  latestActorId: string | null;
+  combatEvents: CombatEvent[];
   totalDamage: number;
   lastTickAt: number;
   nextBossAttackAt: number;

@@ -8,8 +8,8 @@
 - **Repository:** https://github.com/thanhtran2005isme-art/GameLiveTikTok
 - **Branch:** main
 - **Updated:** 2026-11-04
-- **Current phase:** MVP 2.2 — active player combat and role-specific skills
-- **Code status:** Server-authoritative ATTACK + SKILL and player-by-player Phaser combat animations added; Zoro Spine overlay retained
+- **Current phase:** MVP 2.3 — server-authoritative auto-combat
+- **Code status:** Joined fighters automatically attack and use role skills on server timers after battle starts; Phaser renders individual combat events
 - **CI status:** Passed — 14 tests, typecheck and production build
 - **Real TikTok LIVE:** Not connected
 - **Manual Windows/LIVE Studio verification:** Still required
@@ -28,6 +28,7 @@
 - Warrior, Healer and Guardian; each player has individual HP, shield, damage, healing, support and cooldowns.
 - Boss Azrael with 25,000 HP; regular single-target attack every 5 seconds and Hắc Ám Nova on every third attack.
 - JOIN / ATTACK / SKILL / HEAL / DEFEND / GIFT command handling through SimulationAdapter.
+- Auto-combat runs without repeated viewer commands: role-based attack cadence, first skill after 5.5 seconds, then skill cooldown every 8 seconds. New joiners enter the same auto loop.
 - Per-action cooldowns, event ID deduplication, serial queue (maximum 500 pending), global limit of 40 events/second and structured JSON logs.
 - 13 passing tests, including a Socket.IO integration test with two clients.
 
@@ -36,7 +37,7 @@
 1. Pull the latest main branch and run the project with run.bat or npm run dev.
 2. Open /game and confirm Zoro appears with transparent compositing and no missing body parts.
 3. In DevTools Network, check Hero_69.json, Hero_69.atlas.atlas and all four PNG texture pages return HTTP 200.
-4. Use Dashboard simulation: JOIN, ATTACK and SKILL. Confirm the actual attacking fighter runs toward the Boss, uses the role skill, shows floating damage, triggers Boss hit feedback and returns to formation. Also test HEAL, DEFEND and GIFT.
+4. Use Dashboard simulation: JOIN a few test viewers and press BẮT ĐẦU TRẬN. Do not press ATTACK/SKILL. Verify fighters automatically approach and hit the Boss, use their own role skills, show damage popups and return to formation. Manual ATTACK/SKILL buttons are optional test inputs.
 5. Complete a match and confirm win/dead reactions do not alter Boss HP or server game rules.
 6. Check the 16:9 capture in TikTok LIVE Studio, including the phone preview.
 
@@ -115,7 +116,7 @@ npm run dev
 - Game state is in backend memory; restarting the backend resets it.
 - Backend binds to loopback by default and has no admin authentication. Do not expose it to a network.
 - The current SimulationAdapter uses demo identities derived from nicknames, not TikTok stable user IDs.
-- Zoro Hero 69 has an initial Spine 3.8 WebGL integration above Phaser; manual visual validation is pending. Other player fighters now animate using Phaser graphics/VFX; Boss art remains a Graphics placeholder.
+- Zoro Hero 69 has an initial Spine 3.8 WebGL integration above Phaser; manual visual validation is pending. Other player fighters now animate from server combat events; automatic attacks and skills run without viewer input. Boss art remains a Graphics placeholder.
 - No manual Windows or TikTok LIVE Studio test has been confirmed yet.
 - No package-lock.json has been committed; use npm install rather than npm ci.
 

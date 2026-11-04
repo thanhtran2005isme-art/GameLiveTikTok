@@ -6,6 +6,7 @@ const EMPTY: GameSnapshot = {
   status: 'LOBBY', round: 1, bossName: 'AZRAEL', bossSubtitle: 'RỒNG HẮC ÁM',
   bossHp: 25000, bossMaxHp: 25000, teamHp: 72, teamShield: 0, teamEnergy: 18,
   remainingSeconds: 180, players: [], feed: [], actionSequence: 0, latestAction: null, totalDamage: 0,
+  latestActorId: null, combatEvents: [],
   lastTickAt: 0, nextBossAttackAt: 0, bossAttackCount: 0, bossTargetCursor: 0,
 };
 
@@ -29,7 +30,7 @@ export class BossArenaScene extends Phaser.Scene {
   private graphics!: Phaser.GameObjects.Graphics;
   private snapshot: GameSnapshot = EMPTY;
   private labels = new Map<string, Phaser.GameObjects.Text>();
-  private damageByPlayer = new Map<string, number>();
+  private lastCombatEventSequence = 0;
   private motions = new Map<string, PlayerMotion>();
   private damagePopups: DamagePopup[] = [];
   private hasSnapshot = false;
@@ -48,29 +49,34 @@ export class BossArenaScene extends Phaser.Scene {
 
   setSnapshot(snapshot: GameSnapshot): void {
     const now = Date.now();
-    if (this.hasSnapshot) {
-      for (const player of snapshot.players) {
-        const previousDamage = this.damageByPlayer.get(player.id) ?? 0;
-        if (player.damage > previousDamage && (snapshot.latestAction === 'ATTACK' || snapshot.latestAction === 'SKILL')) {
-          this.motions.set(player.id, { startedAt: now, action: snapshot.latestAction });
-          this.bossHitAt = now;
-          const skill = snapshot.latestAction === 'SKILL';
-          const color = skill ? SKILL_COLORS[player.role] : 0x9cecff;
-          const popup = this.add.text(
-            800 + (this.damagePopups.length % 5 - 2) * 24, 488,
-            '-' + (player.damage - previousDamage).toLocaleString('vi-VN'),
-            {
-              fontFamily: 'Arial, sans-serif', fontSize: skill ? '29px' : '24px',
-              fontStyle: 'bold', color: '#' + color.toString(16).padStart(6, '0'),
-              stroke: '#09111f', strokeThickness: 6,
-              shadow: { color: '#000000', blur: 8, fill: true },
-            },
-          ).setOrigin(0.5);
-          this.damagePopups.push({ object: popup, startedAt: now, x: popup.x, y: popup.y });
+    if (!this.hasSnapshot) {
+      this.lastCombatEventSequence = snapshot.combatEvents.at(-1)?.sequence ?? 0;
+    } else {
+      for (const event of snapshot.combatEvents) {
+        if (event.sequence <= this.lastCombatEventSequence) continue;
+        const playerIndex = snapshot.players.findIndex((player) => player.id === event.playerId);
+        const player = snapshot.players[playerIndex];
+        if (!player) continue;
+        if (playerIndex < MAX_VISIBLE_PLAYERS) {
+          this.motions.set(player.id, { startedAt: now, action: event.action });
         }
+        this.bossHitAt = now;
+        const skill = event.action === 'SKILL';
+        const color = skill ? SKILL_COLORS[player.role] : 0x9cecff;
+        const lane = Math.max(0, playerIndex);
+        const popupX = 800 + ((lane % 6) - 2.5) * 42;
+        const popupY = 488 - Math.floor(lane / 6) * 24;
+        const popup = this.add.text(popupX, popupY, '-' + event.damage.toLocaleString('vi-VN'), {
+          fontFamily: 'Arial, sans-serif', fontSize: skill ? '29px' : '24px',
+          fontStyle: 'bold', color: '#' + color.toString(16).padStart(6, '0'),
+          stroke: '#09111f', strokeThickness: 6,
+          shadow: { color: '#000000', blur: 8, fill: true },
+        }).setOrigin(0.5);
+        this.damagePopups.push({ object: popup, startedAt: now, x: popup.x, y: popup.y });
       }
     }
-    this.damageByPlayer = new Map(snapshot.players.map((player) => [player.id, player.damage]));
+    const latestEvent = snapshot.combatEvents.at(-1);
+    if (latestEvent) this.lastCombatEventSequence = Math.max(this.lastCombatEventSequence, latestEvent.sequence);
     this.hasSnapshot = true;
     this.snapshot = snapshot;
     if (snapshot.actionSequence !== this.lastSequence) {

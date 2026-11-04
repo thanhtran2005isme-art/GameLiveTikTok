@@ -78,6 +78,8 @@ test('two Socket.IO clients receive the same authoritative match snapshot', asyn
 
     assert.equal(attackAck.accepted, true);
     assert.equal(updatedDisplay.bossHp, 25_000 - 260);
+    assert.equal(updatedDisplay.latestActorId, 'integration-user-1');
+    assert.equal(updatedDisplay.combatEvents.at(-1)?.playerId, 'integration-user-1');
     assert.equal(server.engine.getSnapshot().bossHp, updatedDisplay.bossHp);
 
     const displayAfterSkill = nextSnapshot(display);

@@ -1,5 +1,23 @@
 # Development Log
 
+## 2026-11-04 — Session 08: Automatic combat without manual buttons
+
+**Problem:** the previous combat build only acted after a viewer/dashboard ATTACK or SKILL command. Starting a battle did not schedule player actions, so the party stood idle unless commands were pressed.
+
+**Implemented:**
+- Battle start schedules each joined fighter for automatic attacks and role skills; staggered start times prevent every fighter hitting on the same frame.
+- Warrior attacks every 2.7 s, Guardian every 3.0 s, Healer every 3.2 s. First role skill occurs after 5.5 s and subsequent role skills follow the 8 s cooldown.
+- The backend tick processes automatic actions even on sub-second ticks, independently from the countdown timer. Up to 16 due actions are processed per tick.
+- Players who JOIN during an active battle are included. Manual ATTACK/SKILL remain optional simulation inputs.
+- Added a bounded `combatEvents` stream so simultaneous events carry actor, action, damage and sequence details to the renderer.
+- Phaser consumes each combat event, animates the corresponding visible fighter, and displays its damage number.
+- Dashboard explicitly indicates AUTO-COMBAT while a match is active.
+
+**Verification:** automated test/build status is pending for this commit. Browser visual behavior and LIVE Studio capture remain unverified.
+
+**Next:** run one battle with several JOINed test viewers. Start the match and do not touch ATTACK/SKILL; observe automatic basic attacks and skill rotations, Boss HP decreasing, and the battle ending on Boss defeat or timeout.
+
+
 ## 2026-11-04 — Session 07: Make fighters attack the Boss
 
 **Problem:** the server already reduced Boss HP after ATTACK, but Phaser kept every fighter static in formation. The old global flash did not identify the attacking player and offered no distinct skill attack.
