@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-11-04 — Zoro Spine Animation Test Gallery
+- Added standalone `/zoro-test` route plus a Dashboard shortcut.
+- Added direct browser controls for all 14 Hero 69 animations, grouped by basic, combat and skill clips.
+- Added loop / play-once toggle, replay, current animation metadata and loading/error states.
+- Reused the existing Spine 3.8 player and Vite asset routes; no gameplay logic or original source assets changed.
+- Manual visual validation of the legacy Spine 3.8.75 export remains pending.
+
+
 ## 2026-11-04 — TikTok-style text comment simulator
 - Added a LIVE-like Dashboard comment input, viewer nickname and local chat history.
 - Server recognizes JOIN/A/S/H/D/GIFT and common Vietnamese/English aliases at the start of a comment.
