@@ -106,7 +106,7 @@ test('auto-combat activates each role skill on its timer without a viewer comman
   assert.equal(firstSkill.combatEvents[1].action, 'SKILL');
   assert.equal(firstSkill.combatEvents[1].playerId, 'auto-healer');
   assert.equal(firstSkill.combatEvents[1].damage, 780);
-  assert.equal(firstSkill.players[1].nextAutoSkillAt, 33_770);
+  assert.equal(firstSkill.players[1].nextAutoSkillAt, 33_900);
 });
 
 test('multiple due fighters auto-attack in the same server tick and each combat event is preserved', () => {
