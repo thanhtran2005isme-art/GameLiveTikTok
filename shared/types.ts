@@ -1,0 +1,104 @@
+export type GameStatus = 'LOBBY' | 'BATTLE' | 'VICTORY' | 'DEFEAT';
+export type PlayerRole = 'WARRIOR' | 'HEALER' | 'GUARDIAN';
+export type GameAction = 'JOIN' | 'ATTACK' | 'HEAL' | 'DEFEND' | 'GIFT';
+export type FeedKind = 'join' | 'attack' | 'heal' | 'defend' | 'gift' | 'boss' | 'system' | 'error';
+
+export interface ArenaPlayer {
+  id: string;
+  displayName: string;
+  role: PlayerRole;
+  hp: number;
+  maxHp: number;
+  shield: number;
+  damage: number;
+  healing: number;
+  support: number;
+  joinedAt: number;
+  color: number;
+  cooldowns: Partial<Record<GameAction, number>>;
+}
+
+export interface FeedItem {
+  id: string;
+  time: string;
+  user: string;
+  message: string;
+  kind: FeedKind;
+}
+
+export interface GameSnapshot {
+  status: GameStatus;
+  round: number;
+  bossName: string;
+  bossSubtitle: string;
+  bossHp: number;
+  bossMaxHp: number;
+  teamHp: number;
+  teamShield: number;
+  teamEnergy: number;
+  remainingSeconds: number;
+  players: ArenaPlayer[];
+  feed: FeedItem[];
+  actionSequence: number;
+  latestAction: GameAction | null;
+  totalDamage: number;
+  lastTickAt: number;
+  nextBossAttackAt: number;
+  bossAttackCount: number;
+  bossTargetCursor: number;
+}
+
+export interface GameCommandRequest {
+  eventId: string;
+  userId: string;
+  displayName: string;
+  action: GameAction;
+}
+
+export type ActionResultCode =
+  | 'ACCEPTED'
+  | 'INVALID_REQUEST'
+  | 'INVALID_ACTION'
+  | 'DUPLICATE_EVENT'
+  | 'QUEUE_FULL'
+  | 'RATE_LIMITED'
+  | 'ALREADY_JOINED'
+  | 'PLAYER_LIMIT_REACHED'
+  | 'NOT_IN_BATTLE'
+  | 'NOT_JOINED'
+  | 'PLAYER_DEFEATED'
+  | 'COOLDOWN'
+  | 'TEAM_FULL'
+  | 'NO_SHIELD_NEEDED';
+
+export interface ActionResult {
+  eventId: string;
+  accepted: boolean;
+  code: ActionResultCode;
+  message: string;
+  action?: GameAction;
+  retryAfterMs?: number;
+}
+
+export interface AdminResult {
+  accepted: boolean;
+  code: 'ACCEPTED' | 'INVALID_STATE' | 'NO_PLAYERS';
+  message: string;
+}
+
+export interface ServerToClientEvents {
+  'game:snapshot': (snapshot: GameSnapshot) => void;
+  'game:action-result': (result: ActionResult) => void;
+  'game:admin-result': (result: AdminResult) => void;
+  'server:status': (status: { state: 'online'; phase: 'mvp2'; queueDepth: number }) => void;
+}
+
+export interface ClientToServerEvents {
+  'game:command': (request: GameCommandRequest) => void;
+  'admin:start': () => void;
+  'admin:reset': () => void;
+}
+
+export interface InterServerEvents {}
+
+export interface SocketData {}
