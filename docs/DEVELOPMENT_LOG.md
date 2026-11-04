@@ -12,7 +12,7 @@
 - Moved Zoro's Spine overlay left to keep the Boss hit area visible.
 - Added unit and Socket.IO integration tests for SKILL.
 
-**Verification:** CI is pending after push. Browser runtime, animation readability and TikTok LIVE Studio capture have not been manually verified.
+**Verification:** CI run [41788323754](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/41788323754) passed dependency installation, 14 unit/integration tests, TypeScript typecheck and production build. Browser runtime, animation readability and TikTok LIVE Studio capture have not been manually verified.
 
 **Next:** test Warrior, Healer and Guardian attacks using Dashboard simulation; tune animation scale/timing for the 16:9 output and phone preview.
 

@@ -8,14 +8,14 @@
 - **Repository:** https://github.com/thanhtran2005isme-art/GameLiveTikTok
 - **Branch:** main
 - **Updated:** 2026-11-04
-- **Current phase:** MVP 2.2 — active player combat and role skills
+- **Current phase:** MVP 2.2 — active player combat and role-specific skills
 - **Code status:** Server-authoritative ATTACK + SKILL and player-by-player Phaser combat animations added; Zoro Spine overlay retained
-- **CI status:** Pending validation for the combat/skill update
+- **CI status:** Passed — 14 tests, typecheck and production build
 - **Real TikTok LIVE:** Not connected
 - **Manual Windows/LIVE Studio verification:** Still required
 - **Latest MVP 2 verified code commit:** [18c4bda](https://github.com/thanhtran2005isme-art/GameLiveTikTok/commit/18c4bda101e2c9c0ae0bd8f99f4757cfb64ebfca)
-- **Latest Zoro integration/fix attempt:** [3caa6c3](https://github.com/thanhtran2005isme-art/GameLiveTikTok/commit/3caa6c331848f45abe730fd098d47fb42000d529); CI and browser rendering validation pending
-- **Latest green CI:** [Run 41766473845](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/41766473845) — install, 13 tests, typecheck and production build passed on Node.js 22. The run includes the current README/docs tree.
+- **Latest combat implementation:** [f9590ed](https://github.com/thanhtran2005isme-art/GameLiveTikTok/commit/f9590ed05aed9dbf0159ef50cb8b01367ccc01fb) — player run-in/attack/skill VFX and server-side SKILL
+- **Latest green CI:** [Run 41788323754](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/41788323754) — install, 14 tests, TypeScript typecheck and Vite production build all passed.
 
 ## What exists now
 
@@ -42,7 +42,7 @@
 
 **Compatibility caveat:** Hero_69.json is exported with Spine 3.8.75, which the official Spine 3.8 runtime rejects due known export defects. A narrow JSON-parser bypass is applied only to this asset because it contains no IK/transform/path constraints; this is not a clean re-export and may reveal further issues.
 
-**Visual verification remains pending until these checks are confirmed.**
+**Visual verification remains pending until these checks are confirmed.** The combat implementation and automated validation are complete; manual browser inspection is the next step.
 
 ## P0 — User runs MVP 2 locally (next action)
 

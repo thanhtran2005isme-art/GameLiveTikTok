@@ -6,7 +6,7 @@
 - Phaser now detects the player whose damage increased, moves that fighter from formation to the Boss, plays role-specific ATTACK/SKILL effects and returns the fighter to formation.
 - Added Boss hit flash/shake, impact sparks and floating damage numbers.
 - Moved the Zoro Spine overlay left to avoid covering the Boss combat area.
-- Added rules and Socket.IO integration coverage for SKILL. CI and browser visual validation are pending.
+- Added rules and Socket.IO integration coverage for SKILL. CI run [41788323754](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/41788323754) passed tests, typecheck and production build; browser visual validation is still pending.
 
 
 Notable committed changes. Detailed work-session notes are in [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md).

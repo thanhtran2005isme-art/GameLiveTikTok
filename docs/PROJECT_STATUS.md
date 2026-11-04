@@ -2,7 +2,7 @@
 
 **Updated:** 2026-11-04  
 **Branch:** main  
-**Phase:** MVP 2.1 — first Zoro Spine 3.8 integration  
+**Phase:** MVP 2.2 — player combat movement and role-specific skills  
 **Repository:** https://github.com/thanhtran2005isme-art/GameLiveTikTok
 
 ## Summary
@@ -32,7 +32,7 @@ Boss Battle LIVE is a browser game for TikTok streamers. The game runs on the st
 | Boss regular attack | Implemented | Single target, every 5 seconds |
 | Boss special skill | Implemented | Hắc Ám Nova every third Boss attack |
 | Dashboard ↔ Game Display | Verified by integration test | Two Socket.IO clients receive shared server snapshot |
-| Unit/integration tests | Verified | 13 tests pass |
+| Unit/integration tests | Verified | 14 tests pass, including SKILL and Socket.IO command coverage |
 | TypeScript typecheck | Verified | GitHub Actions passed |
 | Production build | Verified | GitHub Actions passed |
 | TikTok LIVE connector | Not started | No real LIVE connection |
@@ -65,7 +65,7 @@ Boss Battle LIVE is a browser game for TikTok streamers. The game runs on the st
 
 ## Current combat update validation
 
-The player-attack/role-skill changes are committed separately from the previous green CI baseline. CI for this update is pending; browser animation and LIVE Studio visuals still require manual confirmation.
+[CI run 41788323754](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/41788323754) on commit [f9590ed](https://github.com/thanhtran2005isme-art/GameLiveTikTok/commit/f9590ed05aed9dbf0159ef50cb8b01367ccc01fb) passed dependency installation, 14 unit/integration tests, TypeScript typecheck and production build. Browser animation and LIVE Studio visuals still require manual confirmation.
 
 ## Current technology
 
