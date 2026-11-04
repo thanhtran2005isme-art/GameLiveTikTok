@@ -81,3 +81,12 @@ Boss values are MVP balance values, not final tuning.
 - Dedicated result screen and session statistics.
 - Production sprites/animations and effects.
 - Configurable command and gift mapping after TikTok integration.
+
+
+## Zoro character asset — first integration
+
+The existing Hero 69 export is a Spine 3.8.75 skeletal character, not a grid sprite sheet. The first implementation uses it as the team's representative character in the arena while other viewer slots and the Boss continue to use lightweight placeholders.
+
+Available animations: beat, damage, dead, idling, rise, run, skill1, skill2, skill3, skill4, skill5, standby, swipe and win. Initial game-event mapping is documented in `ARCHITECTURE.md` and should be tuned after visual testing.
+
+The character is decorative feedback only in this iteration. Damage, HP, cooldowns, command validation and match outcomes remain server-authoritative in GameEngine.

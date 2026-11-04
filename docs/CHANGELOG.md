@@ -4,6 +4,14 @@ Notable committed changes. Detailed work-session notes are in [DEVELOPMENT_LOG.m
 
 ## 2026-11-04
 
+### Zoro Hero 69 — first Spine asset integration
+- Reused the existing Spine 3.8.75 skeleton JSON, atlas and all four atlas-page PNGs from the repository's 69/ source folder without modifying the Unity exports.
+- Added the official Spine 3.8 WebGL Player runtime and its license notice. It renders on a transparent WebGL canvas above the Phaser arena because the official 3.8 runtime branch does not include a Phaser backend.
+- Added development asset serving and production asset emission under assets/zoro/.
+- Mapped JOIN, ATTACK, HEAL, DEFEND, GIFT, team damage, VICTORY and DEFEAT to existing model animations.
+- Build/CI and browser visual checks remain pending; the character is not yet visually verified.
+
+
 ### Windows developer launcher
 - Added root `run.bat` for one-click startup of Vite frontend and Node.js backend.
 - Launcher checks supported Node.js versions, installs dependencies when required, and runs the existing `npm run dev` orchestration.

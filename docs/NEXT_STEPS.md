@@ -8,8 +8,8 @@
 - **Repository:** https://github.com/thanhtran2005isme-art/GameLiveTikTok
 - **Branch:** main
 - **Updated:** 2026-11-04
-- **Current phase:** MVP 2 — Backend + Socket.IO
-- **Code status:** Implemented
+- **Current phase:** MVP 2.1 — first Zoro Spine 3.8 integration
+- **Code status:** MVP 2 complete; initial Zoro Spine integration added
 - **CI status:** Passed
 - **Real TikTok LIVE:** Not connected
 - **Manual Windows/LIVE Studio verification:** Still required
@@ -29,6 +29,17 @@
 - JOIN / ATTACK / HEAL / DEFEND / GIFT command handling through SimulationAdapter.
 - Per-action cooldowns, event ID deduplication, serial queue (maximum 500 pending), global limit of 40 events/second and structured JSON logs.
 - 13 passing tests, including a Socket.IO integration test with two clients.
+
+## P0 — Verify Zoro Spine rendering first
+
+1. Pull the latest main branch and run the project with run.bat or npm run dev.
+2. Open /game and confirm Zoro appears with transparent compositing and no missing body parts.
+3. In DevTools Network, check Hero_69.json, Hero_69.atlas.atlas and all four PNG texture pages return HTTP 200.
+4. Use Dashboard simulation: JOIN, ATTACK, HEAL, DEFEND and GIFT. Confirm the mapped animations play and return to idling.
+5. Complete a match and confirm win/dead reactions do not alter Boss HP or server game rules.
+6. Check the 16:9 capture in TikTok LIVE Studio, including the phone preview.
+
+**Visual verification remains pending until these checks are confirmed.**
 
 ## P0 — User runs MVP 2 locally (next action)
 
@@ -69,6 +80,13 @@
 
 **MVP 3 done when:** real LIVE events are normalized and processed once; the game continues to work in Simulation Mode if the connector disconnects.
 
+## Asset integration notes
+
+- Original exports stay under 69/.
+- Vite serves six files under /assets/zoro/ in development and emits them to dist/assets/zoro/ for production.
+- Runtime: official spine-ts Player/WebGL from Spine Runtimes 3.8; see THIRD_PARTY_NOTICES.md for licensing.
+- The Spine canvas is a separate transparent WebGL layer over Phaser 3 because the official 3.8 branch has no Phaser backend.
+
 ## Commands
 
 ~~~bash
@@ -94,7 +112,7 @@ npm run dev
 - Game state is in backend memory; restarting the backend resets it.
 - Backend binds to loopback by default and has no admin authentication. Do not expose it to a network.
 - The current SimulationAdapter uses demo identities derived from nicknames, not TikTok stable user IDs.
-- Boss/avatars remain Phaser Graphics placeholders; production art/animation is not complete.
+- Zoro Hero 69 has an initial Spine 3.8 WebGL integration above Phaser; manual visual validation is pending. Other viewer avatars and the Boss remain Graphics placeholders.
 - No manual Windows or TikTok LIVE Studio test has been confirmed yet.
 - No package-lock.json has been committed; use npm install rather than npm ci.
 

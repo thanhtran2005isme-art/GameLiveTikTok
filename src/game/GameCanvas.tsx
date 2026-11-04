@@ -2,11 +2,9 @@ import { useEffect, useRef } from 'react';
 import Phaser from 'phaser';
 import type { GameSnapshot } from '../types';
 import { BossArenaScene } from './BossArenaScene';
+import Hero69Character from './Hero69Character';
 
-interface GameCanvasProps {
-  snapshot: GameSnapshot;
-  className?: string;
-}
+interface GameCanvasProps { snapshot: GameSnapshot; className?: string }
 
 export default function GameCanvas({ snapshot, className = '' }: GameCanvasProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
@@ -22,29 +20,24 @@ export default function GameCanvas({ snapshot, className = '' }: GameCanvasProps
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
-
     const game = new Phaser.Game({
-      type: Phaser.AUTO,
-      parent: host,
-      width: 1600,
-      height: 900,
-      backgroundColor: '#090f1c',
-      antialias: true,
+      type: Phaser.AUTO, parent: host, width: 1600, height: 900,
+      backgroundColor: '#090f1c', antialias: true,
       scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
       scene: [BossArenaScene],
     });
     gameRef.current = game;
-
     game.events.once('ready', () => {
       const scene = game.scene.getScene('BossArena') as BossArenaScene | undefined;
       scene?.setSnapshot(snapshotRef.current);
     });
-
-    return () => {
-      game.destroy(true);
-      gameRef.current = null;
-    };
+    return () => { game.destroy(true); gameRef.current = null; };
   }, []);
 
-  return <div ref={hostRef} className={'game-canvas-host ' + className} aria-label="Đấu trường Boss Battle" />;
+  return (
+    <div className={'game-canvas-host ' + className} aria-label="Đấu trường Boss Battle">
+      <div ref={hostRef} className="game-phaser-host" />
+      <Hero69Character snapshot={snapshot} />
+    </div>
+  );
 }

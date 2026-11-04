@@ -105,3 +105,26 @@ TikTok payload parsing must stay outside game rules. The connector remains repla
 - There is no admin authentication; do not expose the server to LAN/Internet.
 - No persistent database or match history yet.
 - No TikTok adapter or real LIVE event source yet.
+
+
+## 8. Zoro Hero 69 Spine rendering
+
+The original Unity/Spine exports remain in folder `69/` and are not modified. The Vite plugin allowlists six source files under `/assets/zoro/` during development and emits them unchanged to `dist/assets/zoro/` during production builds: `Hero_69.json`, `Hero_69.atlas.atlas`, and the four atlas pages `Hero_69.png`, `Hero_692.png`, `Hero_693.png`, `Hero_694.png`.
+
+The skeleton is Spine 3.8.75 (35 bones, 33 slots, one default skin). The multi-page atlas must be loaded in full; loading only its first texture would omit some frames and effects.
+
+Runtime: official `spine-ts` WebGL Player from EsotericSoftware/spine-runtimes branch commit `8b4844bd4b193ba9e54487ed397a777993cbad56`. The matching 3.8 branch contains Player/WebGL but no Phaser backend. Therefore Spine renders to a transparent DOM WebGL canvas layered over the Phaser 3 arena; Phaser continues to own the arena/background.
+
+| Game event/state | Zoro animation |
+|---|---|
+| Idle / Lobby | `idling` |
+| JOIN | `rise`, then `idling` |
+| ATTACK | `swipe`, then `idling` |
+| HEAL | `skill3`, then `idling` |
+| DEFEND | `skill2`, then `idling` |
+| GIFT | `skill1`, then `idling` |
+| Team HP decreases | `damage`, then `idling` |
+| VICTORY | `win` |
+| DEFEAT | `dead` |
+
+These first-pass visual mappings do not change game rules, server state or action values. Tune after visual testing. Manual Chrome/Edge and TikTok LIVE Studio checks are still required: transparent compositing, all four texture pages, mapped animations and readability at 16:9. Runtime distribution conditions are recorded in `THIRD_PARTY_NOTICES.md`.

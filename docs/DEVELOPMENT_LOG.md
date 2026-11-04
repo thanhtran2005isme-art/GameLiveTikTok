@@ -1,5 +1,30 @@
 # Development Log
 
+## 2026-11-04 — Session 05: Integrate existing Zoro Spine 2D assets
+
+**Goal:** use the model already committed in folder 69/ without re-exporting or changing the Unity source files.
+
+**Asset inspection:**
+- Confirmed Hero_69.json exports Spine 3.8.75 with 35 bones, 33 slots and one default skin.
+- Found 14 animations: beat, damage, dead, idling, rise, run, skill1–skill5, standby, swipe and win.
+- Confirmed the atlas references four textures: Hero_69.png, Hero_692.png, Hero_693.png and Hero_694.png.
+- Kept the original exports unchanged; no texture slicing or lossy conversion.
+
+**Implementation:**
+- Added the official Spine 3.8 WebGL Player from upstream branch commit 8b4844bd4b193ba9e54487ed397a777993cbad56.
+- The official 3.8 branch includes spine-ts Player/WebGL but no Phaser backend. The character is rendered on a transparent player canvas above the Phaser arena rather than installing a mismatched Spine 4.x package.
+- Added Vite dev serving and production emission for the six required source files.
+- Added Hero69Character with first-pass mappings for game actions and match outcomes.
+- Added runtime license notice and updated project documentation.
+
+**Verification:**
+- Implementation added; CI and production build are pending for this commit.
+- No browser screenshot, Windows manual run or LIVE Studio visual confirmation has been performed.
+- Animation mapping is provisional and needs visual inspection.
+
+**Next:** run /game; confirm all four texture pages load and verify each mapped animation. Then tune Zoro placement/scale and decide how to visualize multiple viewer roles.
+
+
 Append an entry for each meaningful work session. Do not rewrite old entries to make history look like the current state.
 
 ## 2026-11-04 — Session 04: Windows one-click launcher

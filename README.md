@@ -685,3 +685,12 @@ Không nên đồng nhất viewer count với số người chơi thực tế.
 - Kiểm thử thủ công trên Windows và capture TikTok LIVE Studio.
 
 Bắt đầu tại [docs/README.md](docs/README.md), sau đó đọc [docs/NEXT_STEPS.md](docs/NEXT_STEPS.md). Chi tiết MVP 2 xem [docs/MVP-2.md](docs/MVP-2.md). Trạng thái chính nằm trong [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md).
+
+
+## Zoro Hero 69 model
+
+The repository contains an existing Spine 3.8.75 2D character export in folder `69/`. The game loads its original skeleton JSON, atlas and four texture pages without converting the model into a sprite sheet.
+
+Initial mapping: JOIN → rise, ATTACK → swipe, HEAL → skill3, DEFEND → skill2, GIFT → skill1, team damage → damage, VICTORY → win and DEFEAT → dead. Other viewer avatars and the Boss remain placeholders.
+
+The official Spine 3.8 WebGL Player is rendered on a transparent layer over Phaser 3. See `docs/ARCHITECTURE.md` and `docs/THIRD_PARTY_NOTICES.md`. Open `/game` to verify the model locally; browser and LIVE Studio visual validation is still pending.

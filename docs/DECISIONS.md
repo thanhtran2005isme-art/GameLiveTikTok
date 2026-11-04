@@ -69,3 +69,12 @@ Record decisions that affect product direction or architecture. Do not silently 
 - **Reason:** streamer runs one local machine; keep first backend iteration simple.
 - **Consequence:** restart resets the match; no LAN/Internet exposure until admin auth and persistence are added.
 - **Status:** Accepted for MVP 2.
+
+
+## ADR-011 — Reuse Zoro Hero 69 with the matching Spine 3.8 runtime
+- **Date:** 2026-11-04
+- **Decision:** keep the existing exports in 69/ and load the JSON, atlas and all four texture pages directly in the web game.
+- **Reason:** the skeleton is exported from Spine 3.8.75. Use a matching 3.8 runtime rather than an unsupported major/minor conversion.
+- **Implementation:** official spine-ts 3.8 WebGL Player on a transparent DOM canvas over the Phaser 3 canvas; the official 3.8 branch has no Phaser backend.
+- **Consequence:** Phaser still renders the arena; Spine renders Zoro separately above it. Vite serves the source assets in development and emits them for production.
+- **Status:** initial integration added; visual validation pending.

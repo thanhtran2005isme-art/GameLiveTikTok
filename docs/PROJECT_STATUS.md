@@ -2,7 +2,7 @@
 
 **Updated:** 2026-11-04  
 **Branch:** main  
-**Phase:** MVP 2 — Backend + Socket.IO  
+**Phase:** MVP 2.1 — first Zoro Spine 3.8 integration  
 **Repository:** https://github.com/thanhtran2005isme-art/GameLiveTikTok
 
 ## Summary
@@ -15,7 +15,7 @@ Boss Battle LIVE is a browser game for TikTok streamers. The game runs on the st
 |---|---|---|
 | React + Vite + TypeScript | Implemented | Frontend |
 | Windows launcher | Implemented | Root `run.bat` checks Node.js/dependencies and starts `npm run dev` |
-| Phaser 3 | Implemented | Game renderer |
+| Phaser 3 | Implemented | Arena renderer; Zoro Spine canvas is layered above it |
 | Dashboard / | Implemented | Sends admin and simulation commands via Socket.IO |
 | Game Display /game | Implemented | Connects separately and receives server snapshots |
 | Node.js + TypeScript backend | Implemented | Default 127.0.0.1:3001 |
@@ -38,9 +38,19 @@ Boss Battle LIVE is a browser game for TikTok streamers. The game runs on the st
 | TikTok LIVE connector | Not started | No real LIVE connection |
 | Persistent storage | Not started | Backend state is in memory |
 | Admin authentication | Not started | Loopback-only use currently |
-| Production sprites/animations | Not started | Phaser Graphics placeholders |
+| Zoro Hero 69 model | Initial integration | Spine 3.8.75 JSON + atlas + four PNG pages; browser visual check pending |
+| Boss and other viewer art | Not started | Phaser Graphics placeholders |
 | Manual Windows test | Not verified | Needs user confirmation |
 | TikTok LIVE Studio capture | Not verified | Needs user confirmation |
+
+## Zoro asset integration status
+
+- Source folder: 69/ (kept unchanged).
+- Runtime: official Spine 3.8 Player/WebGL, pinned to upstream branch commit 8b4844bd4b193ba9e54487ed397a777993cbad56.
+- Vite serves the skeleton JSON, atlas and four texture pages in development and emits them into production output.
+- Animation mapping: JOIN → rise, ATTACK → swipe, HEAL → skill3, DEFEND → skill2, GIFT → skill1, team damage → damage, VICTORY → win, DEFEAT → dead.
+- The Spine Player uses a separate transparent canvas layered over Phaser 3; the official 3.8 branch does not include a Phaser backend.
+- Browser visual validation and LIVE Studio capture: pending.
 
 ## Verified CI
 
