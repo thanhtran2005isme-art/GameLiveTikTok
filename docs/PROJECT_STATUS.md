@@ -41,11 +41,21 @@ Boss Battle LIVE is a browser game for TikTok streamers. The game runs on the st
 | Persistent storage | Not started | Backend state is in memory |
 | Admin authentication | Not started | Loopback-only use currently |
 | Zoro Hero 69 model | Initial integration | Spine 3.8.75 JSON + atlas + four PNG pages; browser visual check pending |
+| Zoro Animation Gallery `/zoro-test` | Implemented | Separate React route, one Spine 3.8 player, 14 animation controls, loop/play-once toggle and replay; manual browser inspection pending |
 | Player combat animation | Implemented | Phaser animates each event from the authoritative combat-event stream |
 | Automatic player combat | Implemented | Players attack on a role cadence and trigger role skills automatically during BATTLE; up to 16 due actions per server tick |
 | Boss art | Placeholder | Boss remains Phaser Graphics art |
 | Manual Windows test | Not verified | Needs user confirmation |
 | TikTok LIVE Studio capture | Not verified | Needs user confirmation |
+
+## Zoro Animation Gallery
+
+- Standalone route: `/zoro-test`; Dashboard includes a link named **ZORO ANIMATION LAB**.
+- Uses the same official Spine 3.8 WebGL Player and the existing Vite-served `/assets/zoro/` source files; the original `69/` exports are not modified or duplicated.
+- Exposes all 14 JSON animations: `idling`, `standby`, `run`, `beat`, `rise`, `swipe`, `damage`, `dead`, `win`, and `skill1`–`skill5`.
+- Supports looping, one-shot playback and replay of the selected animation. Loading failures are shown in the preview panel.
+- This page is isolated from Socket.IO, Phaser and GameEngine. It does not send gameplay actions or modify match state.
+- Visual correctness is not yet verified; manually inspect each clip in a browser, especially the five skills and the legacy 3.8.75 compatibility workaround.
 
 ## TikTok-style comment simulator
 
