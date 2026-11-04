@@ -22,6 +22,3 @@
 .hero69-character-layer .spine-player{width:100%;height:100%;background:transparent!important}
 .hero69-character-layer .spine-player canvas{display:block;width:100%;height:100%;border-radius:0;background:transparent!important}
 .hero69-character-layer .spine-player-error{background:rgba(9,15,28,.86);color:#ffd18c}
-
-/* Keep the livestream HUD above the transparent Spine character layer. */
-.game-overlay{z-index:2}

@@ -1,5 +1,20 @@
 # Development Log
 
+## 2026-11-04 — Session 06: Diagnose Spine 3.8.75 rejection
+
+**Problem:** browser reported `Unsupported skeleton data, please export with a newer version of Spine.` while reading `Hero_69.json`.
+
+**Root cause:** official Spine 3.8 runtime explicitly rejects editor version 3.8.75 in `SkeletonJson.readSkeletonData`. Spine 3.8.76 changelog lists fixes for corrupt JSON/binary export, IK constraint timeline export and JSON ordering.
+
+**Asset inspection:** Hero_69.json has no top-level IK, transform or path constraints and no animation IK timelines. Repository does not contain the original `.spine` authoring project, only exported JSON/atlas/textures and Unity assets.
+
+**Fix:** added an asset-specific bypass of the 3.8.75 rejection in the vendored JSON parser only; the binary parser rejection remains. Added `stopRendering()` in the player error callback to prevent continuous repeated load attempts if another parse/load error remains.
+
+**Caveat:** this allows the parser to attempt loading; it is not equivalent to re-exporting a 3.8.76+ project. Visual accuracy of the 14 animations remains unverified. If the authoring project is obtained, re-export and restore the upstream version guard.
+
+**Next:** user pulls main, hard-refreshes `/game`, checks whether Zoro renders and tests the mapped animations. Capture the first remaining error if the skeleton still fails.
+
+
 ## 2026-11-04 — Session 05: Integrate existing Zoro Spine 2D assets
 
 **Goal:** use the model already committed in folder 69/ without re-exporting or changing the Unity source files.

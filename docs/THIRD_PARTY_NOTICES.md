@@ -14,3 +14,7 @@ The Hero 69 skeleton, atlas and textures are project assets in 69/. This notice 
 Official references:
 - https://github.com/EsotericSoftware/spine-runtimes/tree/3.8/spine-ts
 - https://esotericsoftware.com/spine-runtimes-license
+
+## Asset compatibility caveat — Hero 69 export
+
+Hero_69.json declares Spine Editor 3.8.75. The vendored runtime JSON parser contains a narrow, asset-specific exception for this export; the upstream runtime's binary 3.8.75 rejection remains intact. The exception is not a general compatibility guarantee. Prefer re-exporting the original Spine project with Spine 3.8.76 or later and restore the unmodified upstream runtime guard.

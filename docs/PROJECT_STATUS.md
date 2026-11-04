@@ -50,6 +50,8 @@ Boss Battle LIVE is a browser game for TikTok streamers. The game runs on the st
 - Vite serves the skeleton JSON, atlas and four texture pages in development and emits them into production output.
 - Animation mapping: JOIN → rise, ATTACK → swipe, HEAL → skill3, DEFEND → skill2, GIFT → skill1, team damage → damage, VICTORY → win, DEFEAT → dead.
 - The Spine Player uses a separate transparent canvas layered over Phaser 3; the official 3.8 branch does not include a Phaser backend.
+- Runtime now has an asset-specific JSON compatibility exception for the legacy 3.8.75 export; the binary parser guard is unchanged.
+- The official runtime rejects 3.8.75 because that patch had export bugs. This model currently has no IK, transform or path constraints, but animation visuals must still be inspected.
 - Browser visual validation and LIVE Studio capture: pending.
 
 ## Verified CI

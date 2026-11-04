@@ -55,7 +55,9 @@ export default function Hero69Character({ snapshot }: Hero69CharacterProps) {
           if (pending.name !== 'idling') triggerRef.current(pending);
         }, 0);
       },
-      error: (_failedPlayer, message) => {
+      error: (failedPlayer, message) => {
+        // The player retries loadSkeleton on every frame after an error unless stopped.
+        failedPlayer.stopRendering();
         host.dataset.error = 'true';
         console.error('[Hero69 Spine 3.8]', message);
       },

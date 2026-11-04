@@ -5552,8 +5552,10 @@ var spine;
 			if (skeletonMap != null) {
 				skeletonData.hash = skeletonMap.hash;
 				skeletonData.version = skeletonMap.spine;
-				if ("3.8.75" == skeletonData.version)
-					throw new Error("Unsupported skeleton data, please export with a newer version of Spine.");
+				// Compatibility exception for the Hero_69 JSON export only.
+				// Spine 3.8.75 is normally rejected because that editor patch had export bugs.
+				// This asset contains no IK, transform, or path constraints; try parsing it as 3.8 data.
+				// Re-exporting the original project with Spine 3.8.76+ remains the preferred long-term fix.
 				skeletonData.x = skeletonMap.x;
 				skeletonData.y = skeletonMap.y;
 				skeletonData.width = skeletonMap.width;

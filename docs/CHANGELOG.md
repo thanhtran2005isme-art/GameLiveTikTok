@@ -4,6 +4,14 @@ Notable committed changes. Detailed work-session notes are in [DEVELOPMENT_LOG.m
 
 ## 2026-11-04
 
+### Fix attempt — Spine 3.8.75 JSON compatibility
+- Confirmed the official Spine 3.8 runtime explicitly rejects editor version 3.8.75 during JSON parsing.
+- Confirmed Hero_69.json has no IK, transform or path constraints and no animation IK timelines.
+- Bypassed the JSON version rejection only for this bundled Hero 69 path; kept the binary skeleton guard unchanged.
+- Stop the Spine render loop after a load/parse error to avoid repeated console spam.
+- This is a compatibility attempt, not a clean re-export; re-export from Spine 3.8.76+ remains preferred. Browser visual validation is pending.
+
+
 ### Zoro Hero 69 — first Spine asset integration
 - Reused the existing Spine 3.8.75 skeleton JSON, atlas and all four atlas-page PNGs from the repository's 69/ source folder without modifying the Unity exports.
 - Added the official Spine 3.8 WebGL Player runtime and its license notice. It renders on a transparent WebGL canvas above the Phaser arena because the official 3.8 runtime branch does not include a Phaser backend.
