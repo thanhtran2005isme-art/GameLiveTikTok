@@ -1,0 +1,57 @@
+# Product and Architecture Decisions
+
+Record decisions that affect product direction or architecture. Do not silently reverse an accepted decision.
+
+## ADR-001 — Web game, not native app
+- **Date:** 2026-11-04
+- **Decision:** develop a browser game running locally on the streamer's PC.
+- **Reason:** quick iteration, easy capture through TikTok LIVE Studio, no install required for viewers.
+- **Status:** Accepted.
+
+## ADR-002 — LIVE Studio is the broadcast layer
+- **Date:** 2026-11-04
+- **Decision:** browser runs the game; TikTok LIVE Studio captures and streams the Game Display.
+- **Reason:** keep gameplay independent from streaming software.
+- **Consequence:** separate /game from the admin Dashboard.
+- **Status:** Accepted.
+
+## ADR-003 — Landscape 16:9
+- **Date:** 2026-11-04
+- **Decision:** game display uses landscape 16:9.
+- **Reason:** wider arena, large Boss, multiple avatars and effects.
+- **Consequence:** validate readability when landscape video is viewed on a phone in portrait orientation.
+- **Status:** Accepted.
+
+## ADR-004 — Phaser 3 for the first game renderer
+- **Date:** 2026-11-04
+- **Decision:** integrate Phaser 3 into React.
+- **Reason:** browser-based 2D/2.5D prototype with scenes and game loop.
+- **Consequence:** React handles Dashboard/state presentation; Phaser renders arena and effects.
+- **Status:** Accepted for MVP.
+
+## ADR-005 — Simulation before TikTok integration
+- **Date:** 2026-11-04
+- **Decision:** implement and test gameplay using simulated events first.
+- **Reason:** avoid tying early development to an unofficial, changeable connector.
+- **Consequence:** event normalization and Simulation Adapter are required.
+- **Status:** Accepted.
+
+## ADR-006 — Separate Dashboard and Game Display
+- **Date:** 2026-11-04
+- **Decision:** / is the streamer Dashboard; /game is the clean capture surface.
+- **Reason:** admin controls should never appear on stream.
+- **Consequence:** BroadcastChannel is used for the local prototype; backend realtime will replace it later.
+- **Status:** Accepted.
+
+## ADR-007 — Server authoritative match state
+- **Date:** 2026-11-04
+- **Decision:** when backend exists, server owns Boss HP, damage, cooldowns, roster and match results.
+- **Reason:** avoid client divergence and prepare for high-volume live events.
+- **Status:** Accepted for MVP 2.
+
+## ADR-008 — TikTok adapter is replaceable
+- **Date:** 2026-11-04
+- **Decision:** game rules must not depend directly on a TikTok library payload.
+- **Reason:** community connector behavior/protocol can change.
+- **Consequence:** normalize incoming events and retain Simulation Mode.
+- **Status:** Accepted.

@@ -668,4 +668,4 @@ Không nên đồng nhất viewer count với số người chơi thực tế.
 - Lưu lịch sử người chơi và trận đấu.
 - Tài nguyên sprite, animation và nhiều Boss hoàn chỉnh.
 
-Xem docs/MVP-1.md để biết cách kiểm tra thủ công và tiêu chí hoàn thành MVP 1.
+Bắt đầu tại [docs/README.md](docs/README.md), sau đó đọc [docs/NEXT_STEPS.md](docs/NEXT_STEPS.md) để biết việc cần làm tiếp theo. [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) là nguồn trạng thái chính; [docs/CHANGELOG.md](docs/CHANGELOG.md) và [docs/DEVELOPMENT_LOG.md](docs/DEVELOPMENT_LOG.md) lưu lịch sử thay đổi.
