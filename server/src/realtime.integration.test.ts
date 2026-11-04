@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import type { AddressInfo } from 'node:net';
 import { test } from 'node:test';
 import { io as createClient, type Socket } from 'socket.io-client';
-import type { ClientToServerEvents, GameSnapshot, ServerToClientEvents } from '../../../shared/types.js';
+import type { ActionResult, AdminResult, ClientToServerEvents, GameSnapshot, ServerToClientEvents } from '../../shared/types.js';
 import { createGameServer } from './createGameServer.js';
 
 type ClientSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
@@ -11,11 +11,11 @@ function nextSnapshot(socket: ClientSocket): Promise<GameSnapshot> {
   return new Promise((resolve) => socket.once('game:snapshot', resolve));
 }
 
-function nextActionResult(socket: ClientSocket): Promise<import('../../../shared/types.js').ActionResult> {
+function nextActionResult(socket: ClientSocket): Promise<ActionResult> {
   return new Promise((resolve) => socket.once('game:action-result', resolve));
 }
 
-function nextAdminResult(socket: ClientSocket): Promise<import('../../../shared/types.js').AdminResult> {
+function nextAdminResult(socket: ClientSocket): Promise<AdminResult> {
   return new Promise((resolve) => socket.once('game:admin-result', resolve));
 }
 
