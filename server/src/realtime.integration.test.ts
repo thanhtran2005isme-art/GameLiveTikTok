@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { test } from 'node:test';
 import { io as createClient, type Socket } from 'socket.io-client';
 import type { ClientToServerEvents, GameSnapshot, ServerToClientEvents } from '../../../shared/types.js';
-import { createGameServer } from '../createGameServer.js';
+import { createGameServer } from './createGameServer.js';
 
 type ClientSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
@@ -18,12 +18,18 @@ test('two Socket.IO clients receive the same authoritative match snapshot', asyn
   const address = server.httpServer.address() as AddressInfo;
   const url = `http://127.0.0.1:${address.port}`;
 
-  const dashboard = createClient(url, { forceNew: true, transports: ['websocket'] }) as ClientSocket;
-  const display = createClient(url, { forceNew: true, transports: ['websocket'] }) as ClientSocket;
+  const dashboard = createClient(url, { forceNew: true, autoConnect: false, transports: ['websocket'] }) as ClientSocket;
+  const display = createClient(url, { forceNew: true, autoConnect: false, transports: ['websocket'] }) as ClientSocket;
 
   try {
-    await Promise.all([once(dashboard, 'connect'), once(display, 'connect')]);
-    const initial = await Promise.all([nextSnapshot(dashboard), nextSnapshot(display)]);
+    const dashboardInitial = nextSnapshot(dashboard);
+    const displayInitial = nextSnapshot(display);
+    const dashboardConnected = once(dashboard, 'connect');
+    const displayConnected = once(display, 'connect');
+    dashboard.connect();
+    display.connect();
+    await Promise.all([dashboardConnected, displayConnected]);
+    const initial = await Promise.all([dashboardInitial, displayInitial]);
     assert.equal(initial[0][0].status, 'LOBBY');
     assert.equal(initial[1][0].status, 'LOBBY');
 
