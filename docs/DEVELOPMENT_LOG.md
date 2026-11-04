@@ -1,5 +1,25 @@
 # Development Log
 
+
+## 2026-11-04 — Session 07: Add Zoro Animation Test Gallery
+
+**Goal:** inspect every existing Hero 69 Spine animation in browser before finalizing gameplay mappings.
+
+**Implemented:**
+- Added a separate React route at `/zoro-test` and a Dashboard shortcut named **ZORO ANIMATION LAB**.
+- Reused the current Spine 3.8 WebGL Player and Vite asset URLs; kept the original `69/` source exports unchanged.
+- Added one preview player with 14 animation buttons, grouped into basic, combat and skill clips.
+- Added loop / play-once selection, replay control, selected clip metadata, loading status and visible load-error output.
+- Kept the gallery isolated from Socket.IO, Phaser and GameEngine; it does not change gameplay state.
+- Updated README, architecture, project status, decisions, changelog and handoff notes.
+
+**Verification:**
+- Source and route integration committed to `main`.
+- TypeScript, unit tests and production build still require CI verification after these commits.
+- No browser render or manual inspection has been performed in this environment. In particular, the Spine 3.8.75 JSON compatibility exception still needs visual validation.
+
+**Next:** open `/zoro-test`, inspect all 14 clips, report any blank or incorrect animations, then adjust gameplay mappings based on what the model actually shows.
+
 ## 2026-11-04 — Session 11: TikTok-style manual comment simulator
 
 **User feedback:** Simulation Mode only had action buttons and lacked a place to type a comment like a TikTok LIVE viewer.
