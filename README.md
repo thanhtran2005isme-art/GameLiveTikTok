@@ -312,22 +312,23 @@ Chức năng dự kiến:
 
 ## 6. Công nghệ và kiến trúc
 
-### 6.1. Stack đề xuất
+### 6.1. Stack hiện tại và định hướng
 
-| Thành phần | Công nghệ | Vai trò |
+| Thành phần | Công nghệ | Trạng thái / vai trò |
 |---|---|---|
-| Game renderer | Phaser 3 | Scene, sprite, animation, physics nhẹ |
-| UI | React + TypeScript | Dashboard và các panel giao diện |
-| Build tool | Vite | Chạy dev server và build frontend |
-| Runtime | Node.js + TypeScript | Dịch vụ backend và connector |
-| TikTok adapter | TikTok-Live-Connector hoặc adapter tương đương | Nhận sự kiện LIVE |
-| Realtime | Socket.IO | Phát trạng thái game tới trình duyệt |
-| Validation | Zod hoặc thư viện tương đương | Kiểm tra dữ liệu đầu vào |
-| Storage MVP | SQLite hoặc file cấu hình có kiểm soát | Cấu hình và dữ liệu cần lưu |
-| Storage mở rộng | PostgreSQL | Người chơi, lịch sử trận và thống kê |
-| Livestream | TikTok LIVE Studio | Capture và phát video |
+| Game renderer | Phaser 3 | Đã tích hợp; render đấu trường |
+| UI | React + TypeScript | Đã triển khai Dashboard và Game Display |
+| Build tool | Vite | Đã triển khai frontend dev/build |
+| Backend | Node.js + TypeScript | Đã triển khai authoritative game server |
+| Realtime | Socket.IO 4.8.4 | Đã triển khai giữa backend và hai browser clients |
+| Simulation adapter | SimulationAdapter | Đã triển khai, dùng để test không cần TikTok |
+| Game rules | GameEngine + EventQueue | Đã triển khai; queue, dedupe, cooldown và rate limit |
+| TikTok adapter | TikTok-Live-Connector hoặc adapter phù hợp | Chưa triển khai; mục tiêu MVP 3 |
+| Validation | Runtime validation trong GameEngine | Đã triển khai cho command contract |
+| Persistence | Chưa có database | Match state đang lưu trong RAM |
+| Livestream | TikTok LIVE Studio | Dùng Window Capture cửa sổ /game |
 
-Không cần dùng tất cả công nghệ ngay trong bản đầu tiên. Ưu tiên một luồng chạy được từ sự kiện giả lập đến nhân vật xuất hiện và tấn công Boss.
+MVP 2 hoàn tất phần backend và simulation. Không được nhầm SimulationAdapter với kết nối TikTok LIVE thật. Database, admin authentication và TikTok connector vẫn là các phần mở rộng.
 
 ### 6.2. Phân chia module
 
