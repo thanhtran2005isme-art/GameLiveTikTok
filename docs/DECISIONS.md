@@ -78,3 +78,12 @@ Record decisions that affect product direction or architecture. Do not silently 
 - **Implementation:** official spine-ts 3.8 WebGL Player on a transparent DOM canvas over the Phaser 3 canvas; the official 3.8 branch has no Phaser backend.
 - **Consequence:** Phaser still renders the arena; Spine renders Zoro separately above it. Vite serves the source assets in development and emits them for production.
 - **Status:** initial integration added; visual validation pending.
+
+
+## ADR-012 — Keep animation inspection in a separate browser gallery
+- **Date:** 2026-11-04
+- **Decision:** provide a standalone `/zoro-test` route for testing Hero 69 animation clips before changing gameplay mappings.
+- **Reason:** inspect the legacy Spine 3.8.75 model independently from match events, Phaser scene state and backend commands.
+- **Implementation:** reuse the same Spine 3.8 WebGL Player, existing Vite asset URLs and one model instance; expose all 14 clips with loop / one-shot and replay controls.
+- **Consequence:** visual defects can be isolated from gameplay bugs. The gallery does not send Socket.IO messages or alter GameEngine state.
+- **Status:** implemented; manual browser visual validation pending.
