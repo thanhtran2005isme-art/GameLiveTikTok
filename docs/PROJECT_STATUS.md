@@ -15,7 +15,7 @@ Boss Battle LIVE is a browser game for TikTok streamers. The game runs on the st
 |---|---|---|
 | React + Vite + TypeScript | Implemented | Frontend |
 | Windows launcher | Implemented | Root `run.bat` checks Node.js/dependencies and starts `npm run dev` |
-| Phaser 3 | Implemented | Arena renderer; Zoro Spine canvas is layered above it |
+| Phaser 3 | Implemented | Arena renderer; Zoro Spine canvas is layered above it; audio disabled until game sound effects are added |
 | Dashboard / | Implemented | Sends admin and simulation commands via Socket.IO |
 | Game Display /game | Implemented | Connects separately and receives server snapshots |
 | Node.js + TypeScript backend | Implemented | Default 127.0.0.1:3001 |
@@ -46,6 +46,12 @@ Boss Battle LIVE is a browser game for TikTok streamers. The game runs on the st
 | Boss art | Placeholder | Boss remains Phaser Graphics art |
 | Manual Windows test | Not verified | Needs user confirmation |
 | TikTok LIVE Studio capture | Not verified | Needs user confirmation |
+
+## Phaser audio policy
+
+- `src/game/GameCanvas.tsx` sets `audio.noAudio: true` because the current game has no sound assets or sound effects.
+- This selects Phaser's no-audio sound manager and avoids creating a Web Audio `AudioContext` that the game does not use.
+- When sound effects are introduced, remove this setting deliberately and test browser autoplay, focus/blur, and React mount/unmount behavior.
 
 ## Zoro asset integration status
 

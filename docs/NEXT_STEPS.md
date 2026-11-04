@@ -34,6 +34,23 @@
 - Per-action cooldowns, event ID deduplication, serial queue (maximum 500 pending), global limit of 40 events/second and structured JSON logs.
 - 20 passing tests, including virtual viewer creation, simulated command sequence, Socket.IO simulation start/stop, auto-combat and multi-client snapshot synchronization.
 
+## Troubleshooting — Socket.IO 502 and Phaser AudioContext
+
+### Socket.IO `502 Bad Gateway`
+
+The Vite development proxy forwards `/socket.io` to `http://127.0.0.1:3001`. A 502 means the proxy cannot get a successful response from that backend target; it is not a Phaser rendering error.
+
+1. Open `http://127.0.0.1:5173/api/health`. A healthy response is JSON with `status: "ok"`.
+2. Open `http://127.0.0.1:3001/api/health` directly. If this direct URL also fails, the backend is not listening on port 3001 or it exited during startup.
+3. Check the terminal running `run.bat` / `npm run dev` for a backend startup exception, especially `EADDRINUSE` (port 3001 already occupied), Node.js version errors, or TypeScript runtime errors.
+4. On Windows, inspect the listener with `netstat -ano | findstr :3001`. If an old GameLiveTikTok process owns the port, stop that process before starting one fresh `run.bat` instance. Do not start multiple copies of the app.
+5. If the direct health URL works but the Vite-proxied health URL fails, stop and restart the combined dev process so Vite reloads its proxy configuration.
+
+### Phaser `AudioContext` closed errors
+
+- The arena currently has no audio files or sound effects. `GameCanvas` therefore sets `audio: { noAudio: true }`, preventing Phaser from creating a Web Audio context it does not need.
+- After pulling the fix, fully stop and restart the dev server, then hard-refresh `/game`. If the errors persist, capture the first console stack trace and the terminal output; do not repeatedly reload while the backend is returning 502.
+
 ## P0 — Verify Simulation Mode first
 
 1. Pull latest `main` and restart `run.bat`.

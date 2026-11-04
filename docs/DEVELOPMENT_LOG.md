@@ -1,5 +1,23 @@
 # Development Log
 
+## 2026-11-04 — Session 10: Phaser audio lifecycle and Socket.IO 502 diagnosis
+
+**Reported browser logs:** `/socket.io` returned HTTP 502 from the Vite proxy; Phaser also reported attempts to suspend/resume a closed `AudioContext`.
+
+**Inspection:**
+- Vite proxies `/socket.io` to `http://127.0.0.1:3001`, matching the backend's default host and port.
+- The Windows launcher starts Vite and the backend together via `npm run dev`.
+- `GameCanvas` instantiated Phaser with default Web Audio even though the current scene has no sound assets or playback calls.
+
+**Change:**
+- Set `audio: { noAudio: true }` on the Phaser game config so Phaser uses its no-audio manager and does not create an unused Web Audio context.
+- Added operational steps to test both proxied and direct `/api/health` endpoints and diagnose a port-3001 startup/bind failure.
+
+**Verification caveat:** repository source was inspected and the patch was prepared, but browser runtime behavior and the user's local backend process cannot be observed from GitHub. A green CI run can verify types/build, not prove that their local port 3001 is healthy.
+
+**Next:** pull the commit, restart one `run.bat` instance, verify both health URLs return `status: ok`, then open `/game` and check whether the AudioContext errors disappear.
+
+
 ## 2026-11-04 — Session 09: Explicit local Simulation Mode
 
 **Goal:** keep the game testable before TikTok LIVE API integration, with realistic virtual viewers and chat-like inputs.

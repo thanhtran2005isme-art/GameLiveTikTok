@@ -22,6 +22,8 @@ export default function GameCanvas({ snapshot, className = '' }: GameCanvasProps
     if (!host) return;
     const game = new Phaser.Game({
       type: Phaser.AUTO, parent: host, width: 1600, height: 900,
+      // The current arena has no sound assets or effects; avoid creating Web Audio.
+      audio: { noAudio: true },
       backgroundColor: '#090f1c', antialias: true,
       scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
       scene: [BossArenaScene],

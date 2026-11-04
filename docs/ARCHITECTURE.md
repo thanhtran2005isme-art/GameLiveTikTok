@@ -167,3 +167,8 @@ This is a compatibility workaround, not a clean re-export. Spine 3.8.76 fixed co
 - The simulation status is broadcast to all connected clients. GET /api/health exposes simulation status and an explicit tiktokLive.connected=false marker.
 - Stopping simulated chat does not remove already joined fighters from the current round; their server-side auto-combat continues until the round ends or is reset.
 - TikTok LIVE remains a separate future adapter. It must normalize platform events into the same internal command contract and must never be required for local game startup or Simulation Mode.
+
+
+## 13. Phaser audio policy
+
+The current arena is visual-only and has no sound assets or playback calls. `GameCanvas` sets `audio.noAudio: true`, selecting Phaser's no-audio manager rather than creating a Web Audio context. Re-enable audio only when sound effects are implemented and lifecycle/autoplay behavior has been tested in the React-hosted game display.

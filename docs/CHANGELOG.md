@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-04 — Disable unused Phaser Web Audio
+- Configured the Phaser game with `audio.noAudio: true` because the current arena has no sound assets or sound effects.
+- Avoids creating an unused Web Audio `AudioContext`, which can otherwise produce suspend/resume errors around browser game teardown.
+- Added runtime troubleshooting notes for Socket.IO 502, direct backend health checks and Windows port 3001 inspection.
+- Socket.IO 502 still requires the backend to be running; this code change does not mask or bypass a failed backend process.
+
+
 ## 2026-11-04 — Explicit Simulation Mode for local LIVE testing
 - Added a dedicated Dashboard mode panel: Simulation Mode is usable now; TikTok LIVE is clearly marked not connected.
 - Added a configurable pool of 3/6/9/12 stable virtual viewers. Enabling simulation creates viewers through JOIN.
