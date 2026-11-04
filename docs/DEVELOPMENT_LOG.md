@@ -2,6 +2,25 @@
 
 Append an entry for each meaningful work session. Do not rewrite old entries to make history look like the current state.
 
+## 2026-11-04 — Session 04: Windows one-click launcher
+
+**Goal:** make it easy to start the MVP 2 frontend and backend on Windows.
+
+**Implemented:**
+- Added root `run.bat`.
+- Checks that the script is run from the repository root and that Node.js/npm are installed.
+- Enforces the project's supported Node.js range (20.19+ or 22.12+).
+- Runs `npm install` automatically when Vite, tsx or concurrently dependencies are missing.
+- Calls the existing `npm run dev`, which starts Vite and the Node backend together and stops the paired processes on failure.
+- Updated README, NEXT_STEPS, PROJECT_STATUS and CHANGELOG with Windows startup instructions.
+
+**Verification:**
+- Reviewed the batch commands and confirmed they match the existing `package.json` scripts.
+- Windows double-click execution has not been run in this environment; user confirmation is still required.
+- CI will run against this commit after push.
+
+**Next:** user double-clicks `run.bat`, verifies Dashboard/Game Display and reports any terminal output or error.
+
 ## 2026-11-04 — Session 03: MVP 2 authoritative backend and realtime
 
 **Goal:** move match state from the Dashboard browser into a Node.js server and synchronize all browser clients through Socket.IO.

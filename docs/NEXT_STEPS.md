@@ -78,6 +78,8 @@ npm install
 npm run dev
 ~~~
 
+**Windows shortcut:** double-click `run.bat` from the repository root. It runs the same `npm run dev` command after checking Node.js and dependencies.
+
 - Dashboard: http://127.0.0.1:5173/
 - Game Display: http://127.0.0.1:5173/game
 - Backend health via Vite proxy: http://127.0.0.1:5173/api/health

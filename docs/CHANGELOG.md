@@ -4,6 +4,11 @@ Notable committed changes. Detailed work-session notes are in [DEVELOPMENT_LOG.m
 
 ## 2026-11-04
 
+### Windows developer launcher
+- Added root `run.bat` for one-click startup of Vite frontend and Node.js backend.
+- Launcher checks supported Node.js versions, installs dependencies when required, and runs the existing `npm run dev` orchestration.
+- Updated README and handoff instructions. Manual Windows execution is still pending user verification.
+
 ### MVP 2 — Authoritative backend and realtime
 - Added Node.js + TypeScript backend and typed Socket.IO contracts.
 - Added HTTP health and snapshot endpoints.

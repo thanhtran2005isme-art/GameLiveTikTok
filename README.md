@@ -532,6 +532,8 @@ npm run dev
 
 Lệnh dev khởi động đồng thời Vite frontend và Node backend.
 
+**Windows:** có thể nhấp đúp `run.bat` ở thư mục gốc để chạy cả hai service. Launcher kiểm tra Node.js, tự chạy `npm install` nếu dependencies còn thiếu, sau đó gọi `npm run dev`. Nhấn `Ctrl+C` trong cửa sổ đang chạy để dừng cả frontend và backend.
+
 - Dashboard: http://127.0.0.1:5173/
 - Game Display: http://127.0.0.1:5173/game
 - Health qua Vite proxy: http://127.0.0.1:5173/api/health

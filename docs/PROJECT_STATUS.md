@@ -14,6 +14,7 @@ Boss Battle LIVE is a browser game for TikTok streamers. The game runs on the st
 | Component | Status | Notes |
 |---|---|---|
 | React + Vite + TypeScript | Implemented | Frontend |
+| Windows launcher | Implemented | Root `run.bat` checks Node.js/dependencies and starts `npm run dev` |
 | Phaser 3 | Implemented | Game renderer |
 | Dashboard / | Implemented | Sends admin and simulation commands via Socket.IO |
 | Game Display /game | Implemented | Connects separately and receives server snapshots |
@@ -65,6 +66,7 @@ Planned:
 ## Runtime/API
 
 - Dashboard: http://127.0.0.1:5173/
+- Windows startup: double-click `run.bat` in repository root.
 - Game Display: http://127.0.0.1:5173/game
 - Backend health via Vite proxy: http://127.0.0.1:5173/api/health
 - Backend direct health: http://127.0.0.1:3001/api/health
