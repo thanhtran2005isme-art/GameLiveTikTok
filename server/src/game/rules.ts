@@ -55,7 +55,7 @@ function chooseRole(players: ArenaPlayer[]): PlayerRole {
   return (Object.keys(counts) as PlayerRole[]).sort((a, b) => counts[a] - counts[b])[0];
 }
 
-function updateTeamBars(snapshot: GameSnapshot, players: ArenaPlayer[]): Pick<GameSnapshot, 'teamHp' | 'teamShield'> {
+function updateTeamBars(players: ArenaPlayer[]): Pick<GameSnapshot, 'teamHp' | 'teamShield'> {
   if (players.length === 0) return { teamHp: 100, teamShield: 0 };
   const totalMaxHp = players.reduce((sum, player) => sum + player.maxHp, 0);
   const totalHp = players.reduce((sum, player) => sum + player.hp, 0);
@@ -135,7 +135,7 @@ export function resetBattle(snapshot: GameSnapshot, now = Date.now()): GameSnaps
     support: 0,
     cooldowns: {},
   }));
-  const bars = updateTeamBars(snapshot, players);
+  const bars = updateTeamBars(players);
   return {
     ...snapshot,
     status: 'LOBBY',
@@ -192,7 +192,7 @@ export function applyPlayerAction(
       cooldowns: {},
     };
     const players = [...snapshot.players, player];
-    const bars = updateTeamBars(snapshot, players);
+    const bars = updateTeamBars(players);
     const roleLabel = role === 'WARRIOR' ? 'Chiến Binh' : role === 'HEALER' ? 'Trị Liệu' : 'Hộ Vệ';
     const next = {
       ...snapshot,
@@ -249,7 +249,7 @@ export function applyPlayerAction(
     const players = snapshot.players.map((item) => item.id === playerId
       ? setCooldown({ ...item, damage: item.damage + dealt }, 'ATTACK')
       : item);
-    const bars = updateTeamBars(snapshot, players);
+    const bars = updateTeamBars(players);
     const next: GameSnapshot = {
       ...snapshot,
       players,
@@ -277,11 +277,14 @@ export function applyPlayerAction(
     const healAmount = player.role === 'HEALER' ? 28 : 12;
     const restored = Math.min(healAmount, target.maxHp - target.hp);
     const players = snapshot.players.map((item) => {
+      if (item.id === target.id && item.id === playerId) {
+        return setCooldown({ ...item, hp: item.hp + restored, healing: item.healing + restored }, 'HEAL');
+      }
       if (item.id === target.id) return { ...item, hp: item.hp + restored };
       if (item.id === playerId) return setCooldown({ ...item, healing: item.healing + restored }, 'HEAL');
       return item;
     });
-    const bars = updateTeamBars(snapshot, players);
+    const bars = updateTeamBars(players);
     const next: GameSnapshot = {
       ...snapshot,
       players,
@@ -298,7 +301,7 @@ export function applyPlayerAction(
     const players = snapshot.players.map((item) => item.id === playerId
       ? setCooldown({ ...item, shield: Math.min(60, item.shield + shieldGain), support: item.support + shieldGain }, 'DEFEND')
       : item);
-    const bars = updateTeamBars(snapshot, players);
+    const bars = updateTeamBars(players);
     const next: GameSnapshot = {
       ...snapshot,
       players,
@@ -341,7 +344,7 @@ export function tickBattle(snapshot: GameSnapshot, now = Date.now()): GameSnapsh
       const players = next.players.map((player) => player.id === target.id
         ? { ...player, shield: remainingShield, hp: Math.max(0, player.hp - hpDamage) }
         : player);
-      const bars = updateTeamBars(next, players);
+      const bars = updateTeamBars(players);
       next = {
         ...next,
         players,

@@ -82,13 +82,13 @@ test('Guardian DEFEND creates personal shield that absorbs the next Boss hit', (
   assert.equal(snapshot.players[2].role, 'GUARDIAN');
 
   snapshot = startBattle(snapshot, 1_003).snapshot;
-  const defended = apply(snapshot, request('u3', 'Healer', 'DEFEND'), 1_004);
+  const defended = apply({ ...snapshot, bossTargetCursor: 2 }, request('u3', 'Healer', 'DEFEND'), 1_004);
   assert.equal(defended.result.accepted, true);
   assert.equal(defended.snapshot.players[2].shield, 30);
 
   const attacked = tickBattle(defended.snapshot, 6_004);
-  assert.equal(attacked.players[0].hp, 78);
   assert.equal(attacked.players[2].hp, 100);
+  assert.equal(attacked.players[2].shield, 8);
 });
 
 test('Boss defeats the party when all player HP reaches zero', () => {
@@ -129,4 +129,13 @@ test('Boss victory stops further timer changes; a fresh round restores Boss HP',
   const nextRound = resetBattle(snapshot, 3_000);
   assert.equal(nextRound.bossHp, 25_000);
   assert.equal(nextRound.status, 'LOBBY');
+});
+
+
+test('GIFT simulation does not auto-create a combat player', () => {
+  const snapshot = createInitialSnapshot(1_000);
+  const result = apply(snapshot, request('non-player', 'Supporter', 'GIFT'), 1_001);
+  assert.equal(result.result.accepted, true);
+  assert.equal(result.snapshot.players.length, 0);
+  assert.equal(result.snapshot.teamEnergy, 20);
 });

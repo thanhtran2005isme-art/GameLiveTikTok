@@ -145,7 +145,7 @@ export class BossArenaScene extends Phaser.Scene {
       const y = 686 + Math.floor(index / 6) * 64;
       const bob = Math.sin(time / 210 + index) * 3;
       g.fillStyle(0x050a12, 0.5).fillEllipse(x, y + 24, 62, 18);
-      g.fillStyle(player.color, 1).fillRoundedRect(x - 17, y - 2 + bob, 34, 42, 11);
+      g.fillStyle(player.color, player.hp > 0 ? 1 : 0.35).fillRoundedRect(x - 17, y - 2 + bob, 34, 42, 11);
       g.fillStyle(0xffd4b7, 1).fillCircle(x, y - 18 + bob, 15);
       g.fillStyle(0x253047, 1).fillRoundedRect(x - 17, y - 30 + bob, 34, 11, 5);
       g.lineStyle(3, 0xeaf3ff, 0.68).strokeCircle(x, y - 18 + bob, 17);

@@ -102,3 +102,5 @@ export interface ClientToServerEvents {
 export interface InterServerEvents {}
 
 export interface SocketData {}
+
+export const MAX_VISIBLE_PLAYERS = 12;
