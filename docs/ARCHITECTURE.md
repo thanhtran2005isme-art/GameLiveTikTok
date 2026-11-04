@@ -45,6 +45,7 @@ The old BroadcastChannel path is no longer used by the active frontend. The same
 | shared/types.ts | GameSnapshot, ArenaPlayer, command/result and Socket.IO contracts |
 | server/src/adapters/SimulationAdapter.ts | Route simulated actions and parse typed text comments into GameAction |
 | src/game/GameCanvas.tsx | Phaser lifecycle in React |
+| src/game/ZoroAnimationGallery.tsx | Standalone `/zoro-test` page for inspecting all Hero 69 Spine animations; no backend/gameplay connection |
 | src/game/BossArenaScene.ts | Render arena, Boss, avatars, HP/shield indicators and effects |
 | server/src/index.ts | Start backend and game ticker |
 | server/src/createGameServer.ts | HTTP endpoints, Socket.IO handlers and SimulationAdapter wiring |
@@ -181,3 +182,10 @@ The current arena is visual-only and has no sound assets or playback calls. `Gam
 Dashboard sends raw text plus display name through simulation:comment:send. SimulationAdapter normalizes Vietnamese diacritics and punctuation, recognizes command aliases at the beginning of a comment, and maps them to the existing GameAction contract. Parsed commands are submitted to GameEngine; ordinary chat is acknowledged as IGNORED without affecting gameplay. The acknowledgement returns the original comment, parsed action, result status and message for the LIVE-like chat history.
 
 Nickname is converted to a stable local simulation identity. This is intentionally separate from TikTok platform identity; the real connector must use its own stable platform user ID when implemented.
+
+
+## 12. Zoro Animation Test Gallery
+
+`/zoro-test` is a standalone React diagnostic route. It creates one instance of the same official Spine 3.8 WebGL Player used by `Hero69Character`, loading the existing `/assets/zoro/Hero_69.json` and `/assets/zoro/Hero_69.atlas.atlas` URLs. The Vite plugin continues to serve and emit the atlas plus all four PNG pages.
+
+The page exposes 14 animation clips and supports loop or one-shot playback and replay. It has no Socket.IO connection, does not mount Phaser and cannot submit game commands. This keeps animation inspection separate from the server-authoritative match. A clip appearing in the gallery is not considered visually validated until it has been inspected manually in Chrome/Edge.
