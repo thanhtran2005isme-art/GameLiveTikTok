@@ -659,7 +659,7 @@ Không nên đồng nhất viewer count với số người chơi thực tế.
 
 Đã có mã nguồn React + Vite + TypeScript + Phaser 3, Dashboard streamer, màn hình game riêng tại /game, đấu trường Boss demo, thanh HP, avatar chiến binh, timer, leaderboard và các thao tác giả lập JOIN / ATTACK / HEAL / DEFEND / GIFT. Dashboard đồng bộ với cửa sổ game qua BroadcastChannel.
 
-Đây là bản demo local. Chưa có backend Node.js, Socket.IO hoặc kết nối TikTok LIVE thật. Mã nguồn đã được đẩy lên GitHub nhưng chưa được build/test trong môi trường máy phát triển của người dùng.
+Đây là bản demo local. GitHub Actions đã chạy thành công các bước cài dependency, TypeScript type-check và production build trên Node.js 22. Chưa có backend Node.js, Socket.IO hoặc kết nối TikTok LIVE thật.
 
 ### Chưa triển khai
 
