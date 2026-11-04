@@ -11,6 +11,7 @@ import type {
   SimulationStatus,
 } from './types';
 import GameCanvas from './game/GameCanvas';
+import ZoroAnimationGallery from './game/ZoroAnimationGallery';
 
 type GameSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 type ConnectionState = 'connecting' | 'connected' | 'disconnected';
@@ -226,7 +227,7 @@ function Dashboard() {
           <h1>Điều khiển <span>trận chiến.</span></h1>
           <p>Sau khi bắt đầu, toàn đội tự động đánh Boss và tự dùng kỹ năng. Các nút bên dưới chỉ dùng để mô phỏng lệnh người xem khi cần.</p>
         </div>
-        <button className="primary-button open-display-button" onClick={openDisplay}>▣ MỞ MÀN HÌNH GAME <span className="button-arrow">↗</span></button>
+        <div className="welcome-actions"><a className="secondary-button open-gallery-button" href="/zoro-test">⚔ ZORO ANIMATION LAB</a><button className="primary-button open-display-button" onClick={openDisplay}>▣ MỞ MÀN HÌNH GAME <span className="button-arrow">↗</span></button></div>
       </section>
 
       <section className="panel mode-panel">
@@ -394,5 +395,8 @@ function GameDisplay() {
 }
 
 export default function App() {
-  return window.location.pathname === '/game' ? <GameDisplay /> : <Dashboard />;
+  const pathname = window.location.pathname;
+  if (pathname === '/zoro-test') return <ZoroAnimationGallery />;
+  if (pathname === '/game') return <GameDisplay />;
+  return <Dashboard />;
 }
