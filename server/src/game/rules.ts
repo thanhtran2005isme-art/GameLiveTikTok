@@ -11,6 +11,7 @@ const PLAYER_LIMIT = 2500;
 const MATCH_DURATION_SECONDS = 180;
 const BOSS_ATTACK_INTERVAL_MS = 5_000;
 const BOSS_ATTACK_DAMAGE = 22;
+const BOSS_NOVA_DAMAGE = 15;
 const PLAYER_MAX_HP = 100;
 const PLAYER_COLORS: Record<PlayerRole, number> = {
   WARRIOR: 0xf0a34a,
@@ -336,26 +337,42 @@ export function tickBattle(snapshot: GameSnapshot, now = Date.now()): GameSnapsh
   if (now >= next.nextBossAttackAt) {
     const living = next.players.filter((player) => player.hp > 0);
     if (living.length > 0) {
-      const target = living[next.bossTargetCursor % living.length];
-      const currentShield = target.shield;
-      const absorbed = Math.min(currentShield, BOSS_ATTACK_DAMAGE);
-      const hpDamage = BOSS_ATTACK_DAMAGE - absorbed;
-      const remainingShield = currentShield - absorbed;
-      const players = next.players.map((player) => player.id === target.id
-        ? { ...player, shield: remainingShield, hp: Math.max(0, player.hp - hpDamage) }
-        : player);
+      const attackNumber = next.bossAttackCount + 1;
+      const isNova = attackNumber % 3 === 0;
+      let affectedNames: string[] = [];
+
+      const players = next.players.map((player) => {
+        if (player.hp <= 0) return player;
+        if (!isNova && player.id !== living[next.bossTargetCursor % living.length].id) return player;
+
+        const rawDamage = isNova ? BOSS_NOVA_DAMAGE : BOSS_ATTACK_DAMAGE;
+        const absorbed = Math.min(player.shield, rawDamage);
+        const hpDamage = rawDamage - absorbed;
+        affectedNames.push(player.displayName);
+        return {
+          ...player,
+          shield: player.shield - absorbed,
+          hp: Math.max(0, player.hp - hpDamage),
+        };
+      });
+
       const bars = updateTeamBars(players);
+      const description = isNova
+        ? `kích hoạt HẮC ÁM NOVA, tấn công ${affectedNames.length} chiến binh (${BOSS_NOVA_DAMAGE} sát thương mỗi người trước khi trừ khiên).`
+        : `tấn công ${affectedNames[0]}, gây ${BOSS_ATTACK_DAMAGE} sát thương trước khi trừ khiên.`;
+
       next = {
         ...next,
         players,
         ...bars,
-        bossAttackCount: next.bossAttackCount + 1,
+        bossAttackCount: attackNumber,
         bossTargetCursor: next.bossTargetCursor + 1,
         nextBossAttackAt: now + BOSS_ATTACK_INTERVAL_MS,
         actionSequence: next.actionSequence + 1,
         latestAction: null,
-        feed: appendFeed(next, makeFeed(next.bossName, `tấn công ${target.displayName}, gây ${hpDamage} sát thương sau khi trừ khiên.`, 'boss', now)),
+        feed: appendFeed(next, makeFeed(next.bossName, description, 'boss', now)),
       };
+
       if (players.every((player) => player.hp <= 0)) {
         next.status = 'DEFEAT';
         next.feed = appendFeed(next, makeFeed('SYSTEM', 'TOÀN ĐỘI ĐÃ GỤC NGÃ! Trận đấu kết thúc.', 'error', now));

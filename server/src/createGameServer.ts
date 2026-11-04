@@ -8,6 +8,7 @@ import type {
 } from '../../shared/types.js';
 import { GameEngine } from './game/GameEngine.js';
 import { SimulationAdapter } from './adapters/SimulationAdapter.js';
+import { writeLog } from './observability/logger.js';
 
 const allowedOrigins = ['http://127.0.0.1:5173', 'http://localhost:5173'];
 
@@ -65,7 +66,7 @@ export function createGameServer() {
       void simulationAdapter.handle(request)
         .then((result) => socket.emit('game:action-result', result))
         .catch((error: unknown) => {
-          console.error('[game:command] Failed:', error instanceof Error ? error.message : 'unknown error');
+          writeLog('error', 'game.command.exception', { message: error instanceof Error ? error.message : 'unknown error' });
         });
     });
 

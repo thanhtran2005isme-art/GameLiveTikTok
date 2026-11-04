@@ -139,3 +139,18 @@ test('GIFT simulation does not auto-create a combat player', () => {
   assert.equal(result.snapshot.players.length, 0);
   assert.equal(result.snapshot.teamEnergy, 20);
 });
+
+
+test('Boss activates Hắc Ám Nova every third attack and hits all living players', () => {
+  let snapshot = createInitialSnapshot(1_000);
+  snapshot = apply(snapshot, request('u1', 'Warrior', 'JOIN'), 1_000).snapshot;
+  snapshot = apply(snapshot, request('u2', 'Healer', 'JOIN'), 1_001).snapshot;
+  snapshot = startBattle(snapshot, 1_002).snapshot;
+  snapshot = { ...snapshot, bossAttackCount: 2 };
+
+  const nova = tickBattle(snapshot, 6_002);
+  assert.equal(nova.bossAttackCount, 3);
+  assert.equal(nova.players[0].hp, 85);
+  assert.equal(nova.players[1].hp, 85);
+  assert.ok(nova.feed.some((item) => item.message.includes('HẮC ÁM NOVA')));
+});
