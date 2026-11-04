@@ -7,12 +7,14 @@ import type {
   ServerToClientEvents,
 } from '../../shared/types.js';
 import { GameEngine } from './game/GameEngine.js';
+import { SimulationAdapter } from './adapters/SimulationAdapter.js';
 
 const allowedOrigins = ['http://127.0.0.1:5173', 'http://localhost:5173'];
 
 export function createGameServer() {
   let publishSnapshot: (snapshot: GameSnapshot) => void = () => undefined;
   const engine = new GameEngine((snapshot) => publishSnapshot(snapshot));
+  const simulationAdapter = new SimulationAdapter(engine);
 
   const httpServer = createServer((request, response) => {
     response.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -60,7 +62,7 @@ export function createGameServer() {
     });
 
     socket.on('game:command', (request) => {
-      void engine.submitCommand(request)
+      void simulationAdapter.handle(request)
         .then((result) => socket.emit('game:action-result', result))
         .catch((error: unknown) => {
           console.error('[game:command] Failed:', error instanceof Error ? error.message : 'unknown error');
