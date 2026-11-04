@@ -92,7 +92,7 @@ export function createGameServer() {
       void simulationAdapter.start(viewerCount)
         .then((status) => {
           io.emit('simulation:status', status);
-          writeLog('info', 'simulation.started', status);
+          writeLog('info', 'simulation.started', { running: status.running, viewerCount: status.viewerCount, intervalMs: status.intervalMs });
         })
         .catch((error: unknown) => {
           writeLog('error', 'simulation.start_failed', { message: error instanceof Error ? error.message : 'unknown error' });
@@ -102,7 +102,7 @@ export function createGameServer() {
     socket.on('admin:simulation:stop', () => {
       const status = simulationAdapter.stop();
       io.emit('simulation:status', status);
-      writeLog('info', 'simulation.stopped', status);
+      writeLog('info', 'simulation.stopped', { running: status.running, viewerCount: status.viewerCount, intervalMs: status.intervalMs });
     });
   });
 
