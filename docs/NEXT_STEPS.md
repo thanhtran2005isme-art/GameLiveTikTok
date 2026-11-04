@@ -13,9 +13,8 @@
 - **CI status:** Passed — 14 tests, typecheck and production build
 - **Real TikTok LIVE:** Not connected
 - **Manual Windows/LIVE Studio verification:** Still required
-- **Latest MVP 2 verified code commit:** [18c4bda](https://github.com/thanhtran2005isme-art/GameLiveTikTok/commit/18c4bda101e2c9c0ae0bd8f99f4757cfb64ebfca)
-- **Latest combat implementation:** [f9590ed](https://github.com/thanhtran2005isme-art/GameLiveTikTok/commit/f9590ed05aed9dbf0159ef50cb8b01367ccc01fb) — player run-in/attack/skill VFX and server-side SKILL
-- **Latest green CI:** [Run 41788323754](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/41788323754) — install, 14 tests, TypeScript typecheck and Vite production build all passed.
+- **Latest auto-combat implementation:** [f3e91a7](https://github.com/thanhtran2005isme-art/GameLiveTikTok/commit/f3e91a719232a144636a8c3d5bd4da5bbd2b3025) — unattended role-based attacks and skills, per-tick combat events
+- **Latest green CI:** [Run 41791844486](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/41791844486) — install, 17 tests, TypeScript typecheck and Vite production build all passed.
 
 ## What exists now
 
@@ -30,7 +29,7 @@
 - JOIN / ATTACK / SKILL / HEAL / DEFEND / GIFT command handling through SimulationAdapter.
 - Auto-combat runs without repeated viewer commands: role-based attack cadence, first skill after 5.5 seconds, then skill cooldown every 8 seconds. New joiners enter the same auto loop.
 - Per-action cooldowns, event ID deduplication, serial queue (maximum 500 pending), global limit of 40 events/second and structured JSON logs.
-- 13 passing tests, including a Socket.IO integration test with two clients.
+- 17 passing tests, including unattended auto-attacks, role skills, multiple fighters per tick and Socket.IO integration.
 
 ## P0 — Verify Zoro Spine rendering first
 
@@ -43,7 +42,7 @@
 
 **Compatibility caveat:** Hero_69.json is exported with Spine 3.8.75, which the official Spine 3.8 runtime rejects due known export defects. A narrow JSON-parser bypass is applied only to this asset because it contains no IK/transform/path constraints; this is not a clean re-export and may reveal further issues.
 
-**Visual verification remains pending until these checks are confirmed.** The combat implementation and automated validation are complete; manual browser inspection is the next step.
+**Visual verification remains pending until these checks are confirmed.** Automatic attacks and skills are implemented and CI is green; manual browser/LIVE Studio inspection is the next step.
 
 ## P0 — User runs MVP 2 locally (next action)
 

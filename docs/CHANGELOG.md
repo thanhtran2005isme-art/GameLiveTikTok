@@ -7,6 +7,7 @@
 - Added a bounded combat event stream preserving actor/action/damage for multiple fighters attacking during one server tick; Phaser animates each event independently.
 - Dashboard displays AUTO-COMBAT status while a battle is active.
 - Added rules tests for unattended attacks, automatic skills and multiple fighters acting in one tick.
+- CI run [41791844486](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/41791844486) passed 17 tests, TypeScript typecheck and production build; manual browser/LIVE Studio checks remain pending.
 
 
 ## 2026-11-04 — Active player combat and role skills

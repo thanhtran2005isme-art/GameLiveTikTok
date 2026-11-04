@@ -13,7 +13,7 @@
 - Phaser consumes each combat event, animates the corresponding visible fighter, and displays its damage number.
 - Dashboard explicitly indicates AUTO-COMBAT while a match is active.
 
-**Verification:** automated test/build status is pending for this commit. Browser visual behavior and LIVE Studio capture remain unverified.
+**Verification:** CI run [41791844486](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/41791844486) on commit [f3e91a7](https://github.com/thanhtran2005isme-art/GameLiveTikTok/commit/f3e91a719232a144636a8c3d5bd4da5bbd2b3025) passed dependency installation, 17 unit/integration tests, TypeScript typecheck and production build. Browser visual behavior and LIVE Studio capture remain unverified.
 
 **Next:** run one battle with several JOINed test viewers. Start the match and do not touch ATTACK/SKILL; observe automatic basic attacks and skill rotations, Boss HP decreasing, and the battle ending on Boss defeat or timeout.
 

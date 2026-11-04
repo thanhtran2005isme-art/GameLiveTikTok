@@ -92,6 +92,8 @@ flowchart TD
 
 ### 3.1. Vòng lặp trận đấu
 
+**Auto-combat:** sau khi streamer bấm Bắt đầu trận, tất cả chiến binh đã JOIN tự đánh Boss và tự tung kỹ năng theo cooldown. Người xem không cần gửi ATTACK/SKILL liên tục; các lệnh thủ công chỉ là tùy chọn.
+
 Một phiên LIVE có thể chạy liên tục theo chu kỳ:
 
 1. **Lobby / Tập hợp:** hiển thị Boss sắp xuất hiện, hướng dẫn lệnh và danh sách chiến binh.
