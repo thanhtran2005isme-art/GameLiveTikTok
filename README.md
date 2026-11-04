@@ -511,14 +511,13 @@ Cấu trúc này là mục tiêu kiến trúc, không phải danh sách file đ�
 
 ---
 
-## 10. Chạy dự án trong tương lai
+## 10. Chạy dự án
 
 MVP 1 đã có mã nguồn frontend và chế độ giả lập để chạy local. Backend và TikTok Connector sẽ được bổ sung ở các giai đoạn tiếp theo.
 
 ### Yêu cầu môi trường dự kiến
 
 - Node.js 20.19+ hoặc 22.12+.
-- npm.
 - npm.
 - Google Chrome hoặc Microsoft Edge.
 - TikTok LIVE Studio.
@@ -658,30 +657,9 @@ Không nên đồng nhất viewer count với số người chơi thực tế.
 
 **Trạng thái hiện tại: MVP 1 đã được scaffold — Local Simulation.**
 
-Đã có mã nguồn React + Vite + TypeScript + Phaser 3, Dashboard streamer, màn hình game riêng tại `/game`, đấu trường Boss demo, thanh HP, avatar chiến binh, timer, leaderboard và các thao tác giả lập JOIN / ATTACK / HEAL / DEFEND / GIFT. Dashboard đồng bộ với cửa sổ game qua BroadcastChannel.
+Đã có mã nguồn React + Vite + TypeScript + Phaser 3, Dashboard streamer, màn hình game riêng tại /game, đấu trường Boss demo, thanh HP, avatar chiến binh, timer, leaderboard và các thao tác giả lập JOIN / ATTACK / HEAL / DEFEND / GIFT. Dashboard đồng bộ với cửa sổ game qua BroadcastChannel.
 
 Đây là bản demo local. Chưa có backend Node.js, Socket.IO hoặc kết nối TikTok LIVE thật. Mã nguồn đã được đẩy lên GitHub nhưng chưa được build/test trong môi trường máy phát triển của người dùng.
-
-### Chạy local
-
-Yêu cầu Node.js 20.19+ hoặc 22.12+ và npm.
-
-~~~bash
-git clone https://github.com/thanhtran2005isme-art/GameLiveTikTok.git
-cd GameLiveTikTok
-npm install
-npm run dev
-~~~
-
-Mở `http://127.0.0.1:5173/` để dùng Dashboard. Nhấn **Mở màn hình game** hoặc mở trực tiếp `http://127.0.0.1:5173/game`. Các cửa sổ phải cùng trình duyệt và cùng origin để BroadcastChannel đồng bộ.
-
-### Kiểm tra nhanh
-
-1. Nhập nickname, nhấn JOIN.
-2. Nhấn BẮT ĐẦU TRẬN.
-3. Thử ATTACK, HEAL, DEFEND và GIFT.
-4. Quan sát HP Boss, chỉ số đội, feed và bảng xếp hạng cập nhật ở `/game`.
-5. Mở cửa sổ `/game` trong TikTok LIVE Studio bằng Window Capture để kiểm tra khung ngang 16:9.
 
 ### Chưa triển khai
 
@@ -689,3 +667,5 @@ Mở `http://127.0.0.1:5173/` để dùng Dashboard. Nhấn **Mở màn hình ga
 - Backend authoritative, Socket.IO và đồng bộ đa máy.
 - Lưu lịch sử người chơi và trận đấu.
 - Tài nguyên sprite, animation và nhiều Boss hoàn chỉnh.
+
+Xem docs/MVP-1.md để biết cách kiểm tra thủ công và tiêu chí hoàn thành MVP 1.
