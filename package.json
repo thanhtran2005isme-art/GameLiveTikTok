@@ -12,7 +12,7 @@
     "build": "npm run typecheck && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -b --pretty",
-    "test": "tsx --test server/src/game/rules.test.ts server/src/game/GameEngine.test.ts"
+    "test": "tsx --test server/src/game/rules.test.ts server/src/game/GameEngine.test.ts server/src/realtime.integration.test.ts"
   },
   "dependencies": {
     "phaser": "^3.90.0",
