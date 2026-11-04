@@ -10,12 +10,13 @@
 - **Updated:** 2026-11-04
 - **Current phase:** MVP 2.4 — Simulation Mode; TikTok connector remains future work
 - **Code status:** Server auto-combat plus Simulation Mode with virtual viewers and timed chat-like commands; TikTok LIVE API is not connected
-- **CI status:** Pending final Simulation Mode Socket.IO integration CI
+- **CI status:** Passed — 20 tests, typecheck and production build
 - **Real TikTok LIVE:** Not connected
 - **Manual Windows/LIVE Studio verification:** Still required
 - **Latest auto-combat implementation:** [f3e91a7](https://github.com/thanhtran2005isme-art/GameLiveTikTok/commit/f3e91a719232a144636a8c3d5bd4da5bbd2b3025) — unattended role-based attacks and skills, per-tick combat events
 - **Latest Simulation Mode implementation:** [685f86d](https://github.com/thanhtran2005isme-art/GameLiveTikTok/commit/685f86de90b65158e8e904b9874fc2787a9d14a1) — Dashboard controls for 3/6/9/12 viewers and explicit TikTok-not-connected state
-- **Latest interim CI:** [Run 41792748835](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/41792748835) passed before the final Simulation Mode Socket.IO handler test; rerun is required.
+- **Latest Simulation Mode wiring fix:** [fd3885c](https://github.com/thanhtran2005isme-art/GameLiveTikTok/commit/fd3885c5c4f61f4e0fcfb57adc85cc3a1c559ad5) — Socket.IO handlers, shared status broadcasts and health diagnostics
+- **Latest green CI:** [Run 41793164950](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/41793164950) — 20/20 tests, TypeScript typecheck and production build passed.
 
 ## What exists now
 
@@ -31,7 +32,7 @@
 - Auto-combat runs without repeated viewer commands: role-based attack cadence, first skill after 5.5 seconds, then skill cooldown every 8 seconds. New joiners enter the same auto loop.
 - Simulation Mode supports 3/6/9/12 virtual viewers. They JOIN automatically, then generate rotating ATTACK/SKILL/HEAL/DEFEND/GIFT chat-like commands every 2.5 seconds while BATTLE is active.
 - Per-action cooldowns, event ID deduplication, serial queue (maximum 500 pending), global limit of 40 events/second and structured JSON logs.
-- 19 passing tests on the previous build; the new Socket.IO Simulation Mode integration test is awaiting CI.
+- 20 passing tests, including virtual viewer creation, simulated command sequence, Socket.IO simulation start/stop, auto-combat and multi-client snapshot synchronization.
 
 ## P0 — Verify Simulation Mode first
 

@@ -11,7 +11,7 @@
 - Added shared simulation status events and explicit TikTok unavailable state; no API key/session/cookie is needed for local testing.
 - The adapter uses the existing GameCommandRequest and GameEngine pipeline so a future TikTok adapter can replace only the input source.
 
-**Verification:** the interim Dashboard build passed 19 tests/typecheck/build, but a final review found missing Socket.IO start/stop handlers. These handlers and a realtime integration test are now added; CI is pending. Browser behavior and real TikTok integration remain unverified.
+**Verification:** the final Socket.IO handler implementation passed CI run [41793164950](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/41793164950) on commit [fd3885c](https://github.com/thanhtran2005isme-art/GameLiveTikTok/commit/fd3885c5c4f61f4e0fcfb57adc85cc3a1c559ad5): 20/20 tests, TypeScript typecheck and production build. Browser behavior and real TikTok integration remain unverified.
 
 **Next:** run Simulation Mode with 3 and then 12 viewers, start a match, observe viewer feed events and automatic combat, then stop simulation and verify no further simulated chat events arrive.
 

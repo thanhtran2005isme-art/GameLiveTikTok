@@ -34,7 +34,7 @@ Boss Battle LIVE is a browser game for TikTok streamers. The game runs on the st
 | Boss regular attack | Implemented | Single target, every 5 seconds |
 | Boss special skill | Implemented | Hắc Ám Nova every third Boss attack |
 | Dashboard ↔ Game Display | Verified by integration test | Two Socket.IO clients receive shared server snapshot |
-| Unit/integration tests | Pending final Socket.IO adapter test | Virtual viewer unit coverage and Simulation Mode server event coverage added; rerun CI after fix |
+| Unit/integration tests | Verified | 20/20 passed, including virtual viewer creation, chat event forwarding, Socket.IO start/stop and auto-combat |
 | TypeScript typecheck | Verified | GitHub Actions passed |
 | Production build | Verified | GitHub Actions passed |
 | TikTok LIVE connector | Not started | No real LIVE connection |
@@ -67,6 +67,8 @@ Boss Battle LIVE is a browser game for TikTok streamers. The game runs on the st
 - Vite production build: Passed.
 
 ## Current Simulation Mode validation
+
+[Final CI run 41793164950](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/41793164950) on commit [fd3885c](https://github.com/thanhtran2005isme-art/GameLiveTikTok/commit/fd3885c5c4f61f4e0fcfb57adc85cc3a1c559ad5) passed dependency installation, 20 unit/integration tests, TypeScript typecheck and Vite production build.
 
 [CI run 41792748835](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/41792748835) on commit [685f86d](https://github.com/thanhtran2005isme-art/GameLiveTikTok/commit/685f86de90b65158e8e904b9874fc2787a9d14a1) passed dependency installation, 19 unit/integration tests, TypeScript typecheck and Vite production build. Manual browser validation of the Simulation Mode controls is still required.
 
