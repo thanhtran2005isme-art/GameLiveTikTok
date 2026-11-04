@@ -57,3 +57,7 @@
 .quick-actions summary{color:#8999b1;font-size:9px;font-weight:700;cursor:pointer;user-select:none}
 .quick-actions[open] .action-grid{margin-top:10px}
 @media(max-width:700px){.chat-composer{flex-direction:column}.chat-composer button{width:100%}}
+
+.welcome-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.open-gallery-button{min-height:48px;white-space:nowrap}
+@media(max-width:700px){.welcome-actions{width:100%;flex-direction:column;align-items:stretch}.welcome-actions>a,.welcome-actions>button{width:100%}}
