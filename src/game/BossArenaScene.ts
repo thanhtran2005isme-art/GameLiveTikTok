@@ -6,6 +6,7 @@ const EMPTY: GameSnapshot = {
   status: 'LOBBY', round: 1, bossName: 'AZRAEL', bossSubtitle: 'RỒNG HẮC ÁM',
   bossHp: 25000, bossMaxHp: 25000, teamHp: 72, teamShield: 0, teamEnergy: 18,
   remainingSeconds: 180, players: [], feed: [], actionSequence: 0, latestAction: null, totalDamage: 0,
+  lastTickAt: 0, nextBossAttackAt: 0, bossAttackCount: 0, bossTargetCursor: 0,
 };
 
 export class BossArenaScene extends Phaser.Scene {

@@ -71,7 +71,7 @@ test('HEAL restores the most injured living teammate and is recorded as healing'
   const healed = apply(snapshot, request('u2', 'Healer', 'HEAL'), 6_003);
   assert.equal(healed.result.accepted, true);
   assert.equal(healed.snapshot.players[0].hp, 100);
-  assert.equal(healed.snapshot.players[1].healing, 0);
+  assert.equal(healed.snapshot.players[1].healing, 22);
 });
 
 test('Guardian DEFEND creates personal shield that absorbs the next Boss hit', () => {

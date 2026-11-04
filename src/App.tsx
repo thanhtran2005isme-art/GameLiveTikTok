@@ -62,12 +62,12 @@ function useGameConnection() {
   const socketRef = useRef<GameSocket | null>(null);
 
   useEffect(() => {
-    const socket = io<ServerToClientEvents, ClientToServerEvents>({
+    const socket = io({
       autoConnect: true,
       reconnection: true,
       reconnectionAttempts: Infinity,
       timeout: 5_000,
-    });
+    }) as GameSocket;
     socketRef.current = socket;
 
     socket.on('connect', () => {
