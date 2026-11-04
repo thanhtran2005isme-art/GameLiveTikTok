@@ -27,8 +27,8 @@ Boss Battle LIVE is a browser game for TikTok streamers. The game runs on the st
 | Global rate limit | Implemented | 40 commands/second |
 | Structured JSON logs | Implemented | Server match/command events |
 | Individual player HP and shield | Implemented | Per-player state |
-| Warrior / Healer / Guardian | Implemented | Auto-balanced role assignment |
-| Player cooldowns | Implemented | ATTACK, HEAL, DEFEND |
+| Warrior / Healer / Guardian | Implemented | Auto-balanced role assignment; each role has a distinct offensive skill |
+| Player cooldowns | Implemented | ATTACK, SKILL, HEAL, DEFEND |
 | Boss regular attack | Implemented | Single target, every 5 seconds |
 | Boss special skill | Implemented | Hắc Ám Nova every third Boss attack |
 | Dashboard ↔ Game Display | Verified by integration test | Two Socket.IO clients receive shared server snapshot |
@@ -39,7 +39,8 @@ Boss Battle LIVE is a browser game for TikTok streamers. The game runs on the st
 | Persistent storage | Not started | Backend state is in memory |
 | Admin authentication | Not started | Loopback-only use currently |
 | Zoro Hero 69 model | Initial integration | Spine 3.8.75 JSON + atlas + four PNG pages; browser visual check pending |
-| Boss and other viewer art | Not started | Phaser Graphics placeholders |
+| Player combat animation | Implemented | Phaser fighter movement, role-specific ATTACK/SKILL effects, damage popups and Boss hit reaction |
+| Boss art | Placeholder | Boss remains Phaser Graphics art |
 | Manual Windows test | Not verified | Needs user confirmation |
 | TikTok LIVE Studio capture | Not verified | Needs user confirmation |
 
@@ -48,19 +49,23 @@ Boss Battle LIVE is a browser game for TikTok streamers. The game runs on the st
 - Source folder: 69/ (kept unchanged).
 - Runtime: official Spine 3.8 Player/WebGL, pinned to upstream branch commit 8b4844bd4b193ba9e54487ed397a777993cbad56.
 - Vite serves the skeleton JSON, atlas and four texture pages in development and emits them into production output.
-- Animation mapping: JOIN → rise, ATTACK → swipe, HEAL → skill3, DEFEND → skill2, GIFT → skill1, team damage → damage, VICTORY → win, DEFEAT → dead.
+- Animation mapping: JOIN → rise, ATTACK → swipe, SKILL → skill4, HEAL → skill3, DEFEND → skill2, GIFT → skill1, team damage → damage, VICTORY → win, DEFEAT → dead.
 - The Spine Player uses a separate transparent canvas layered over Phaser 3; the official 3.8 branch does not include a Phaser backend.
 - Runtime now has an asset-specific JSON compatibility exception for the legacy 3.8.75 export; the binary parser guard is unchanged.
 - The official runtime rejects 3.8.75 because that patch had export bugs. This model currently has no IK, transform or path constraints, but animation visuals must still be inspected.
 - Browser visual validation and LIVE Studio capture: pending.
 
-## Verified CI
+## Previous verified CI baseline
 
 [GitHub Actions run 41766473845](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/41766473845), on the current repository tree (MVP 2 code from [18c4bda](https://github.com/thanhtran2005isme-art/GameLiveTikTok/commit/18c4bda101e2c9c0ae0bd8f99f4757cfb64ebfca)):
 - Dependency installation: Passed.
 - Unit and integration tests: 13 passed, 0 failed.
 - TypeScript: Passed.
 - Vite production build: Passed.
+
+## Current combat update validation
+
+The player-attack/role-skill changes are committed separately from the previous green CI baseline. CI for this update is pending; browser animation and LIVE Studio visuals still require manual confirmation.
 
 ## Current technology
 
@@ -90,7 +95,7 @@ Planned:
 2. Backend binds to 127.0.0.1 by default; no admin authentication exists. Do not expose to LAN or Internet.
 3. SimulationAdapter derives demo identity from nickname; real TikTok stable identity is not connected.
 4. GIFT is a simulation event that adds team energy; it is not a real TikTok gift.
-5. Boss and avatars are placeholders rendered through Phaser Graphics.
+5. Boss art remains a Phaser Graphics placeholder. Player fighters are procedural Phaser characters with combat movement/VFX; Zoro uses the Spine overlay.
 6. No manual Windows/browser or TikTok LIVE Studio test has been confirmed.
 
 ## MVP checklist

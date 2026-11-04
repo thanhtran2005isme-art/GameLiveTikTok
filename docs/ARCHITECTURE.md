@@ -135,3 +135,13 @@ These first-pass visual mappings do not change game rules, server state or actio
 The Hero_69 JSON declares editor version 3.8.75. The official Spine 3.8 runtime deliberately rejects that exact patch version because it contained export defects. This asset has no top-level IK, transform or path constraints and no animation IK timelines. For this asset only, the vendored JSON parser's 3.8.75 rejection is bypassed so parsing can be attempted. The separate binary `.skel` rejection remains unchanged.
 
 This is a compatibility workaround, not a clean re-export. Spine 3.8.76 fixed corrupt JSON/binary export, IK timeline export and JSON ordering issues. If the original `.spine` project becomes available, re-export with Spine 3.8.76 or preferably the latest 3.8 patch (3.8.99) and restore the upstream runtime guard. Until then, visually inspect every animation, especially the skill attacks. Do not apply this exception to other 3.8.75 assets without inspecting their constraints and animations.
+
+
+## 10. Combat motion and role skills
+
+- `SKILL` is a server-authoritative player action with an 8-second per-player cooldown.
+- Warrior Long Trảm deals up to 1,100 damage, Guardian Địa Chấn up to 900, and Healer Thánh Quang up to 780. Actual damage is capped by remaining Boss HP.
+- ATTACK and SKILL update the player's accumulated damage and Boss HP in the same authoritative snapshot.
+- Phaser detects which player's damage changed, animates that fighter moving from formation to the Boss and back, and renders role-specific hit/skill effects, Boss hit reaction and floating damage numbers.
+- The Zoro Spine overlay is positioned on the left so it does not cover the central Boss combat area.
+- Dashboard Simulation Mode exposes SKILL. Real TikTok comment parsing and connector integration remain future work.

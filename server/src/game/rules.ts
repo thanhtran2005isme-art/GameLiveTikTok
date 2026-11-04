@@ -21,6 +21,7 @@ const PLAYER_COLORS: Record<PlayerRole, number> = {
 
 const ACTION_COOLDOWNS: Partial<Record<GameAction, number>> = {
   ATTACK: 1_200,
+  SKILL: 8_000,
   HEAL: 4_500,
   DEFEND: 4_000,
 };
@@ -266,6 +267,33 @@ export function applyPlayerAction(
       next.feed = appendFeed(next, makeFeed('SYSTEM', 'BOSS ĐÃ BỊ HẠ! Chiến thắng thuộc về toàn đội.', 'system', now));
     }
     return { snapshot: next, result: makeResult(request, true, 'ACCEPTED', `Gây ${dealt} sát thương.`) };
+  }
+
+  if (request.action === 'SKILL') {
+    const skill = player.role === 'WARRIOR'
+      ? { name: 'LONG TRẢM', damage: 1_100 }
+      : player.role === 'GUARDIAN'
+        ? { name: 'ĐỊA CHẤN', damage: 900 }
+        : { name: 'THÁNH QUANG', damage: 780 };
+    const dealt = Math.min(skill.damage, snapshot.bossHp);
+    const bossHp = Math.max(0, snapshot.bossHp - dealt);
+    const players = snapshot.players.map((item) => item.id === playerId
+      ? setCooldown({ ...item, damage: item.damage + dealt }, 'SKILL')
+      : item);
+    const next: GameSnapshot = {
+      ...snapshot,
+      players,
+      bossHp,
+      totalDamage: snapshot.totalDamage + dealt,
+      status: bossHp === 0 ? 'VICTORY' : snapshot.status,
+      actionSequence: snapshot.actionSequence + 1,
+      latestAction: 'SKILL',
+      feed: appendFeed(snapshot, makeFeed(displayName, `kích hoạt ${skill.name}, gây ${dealt.toLocaleString('vi-VN')} sát thương lên Boss.`, 'attack', now)),
+    };
+    if (bossHp === 0) {
+      next.feed = appendFeed(next, makeFeed('SYSTEM', 'BOSS ĐÃ BỊ HẠ! Chiến thắng thuộc về toàn đội.', 'system', now));
+    }
+    return { snapshot: next, result: makeResult(request, true, 'ACCEPTED', `${skill.name} gây ${dealt} sát thương.`) };
   }
 
   if (request.action === 'HEAL') {

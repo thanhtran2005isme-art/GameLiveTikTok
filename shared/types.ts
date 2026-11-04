@@ -1,6 +1,6 @@
 export type GameStatus = 'LOBBY' | 'BATTLE' | 'VICTORY' | 'DEFEAT';
 export type PlayerRole = 'WARRIOR' | 'HEALER' | 'GUARDIAN';
-export type GameAction = 'JOIN' | 'ATTACK' | 'HEAL' | 'DEFEND' | 'GIFT';
+export type GameAction = 'JOIN' | 'ATTACK' | 'SKILL' | 'HEAL' | 'DEFEND' | 'GIFT';
 export type FeedKind = 'join' | 'attack' | 'heal' | 'defend' | 'gift' | 'boss' | 'system' | 'error';
 
 export interface ArenaPlayer {

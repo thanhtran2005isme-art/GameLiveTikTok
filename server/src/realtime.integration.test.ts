@@ -79,6 +79,21 @@ test('two Socket.IO clients receive the same authoritative match snapshot', asyn
     assert.equal(attackAck.accepted, true);
     assert.equal(updatedDisplay.bossHp, 25_000 - 260);
     assert.equal(server.engine.getSnapshot().bossHp, updatedDisplay.bossHp);
+
+    const displayAfterSkill = nextSnapshot(display);
+    const skillResult = nextActionResult(dashboard);
+    dashboard.emit('game:command', {
+      eventId: 'integration-skill-1',
+      userId: 'integration-user-1',
+      displayName: 'Integration Viewer',
+      action: 'SKILL',
+    });
+    const skillAck = await skillResult;
+    const skillSnapshot = await displayAfterSkill;
+    assert.equal(skillAck.accepted, true);
+    assert.equal(skillSnapshot.latestAction, 'SKILL');
+    assert.equal(skillSnapshot.bossHp, 25_000 - 260 - 1_100);
+    assert.equal(server.engine.getSnapshot().bossHp, skillSnapshot.bossHp);
   } finally {
     dashboard.disconnect();
     display.disconnect();

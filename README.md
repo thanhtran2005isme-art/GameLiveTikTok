@@ -185,6 +185,7 @@ Các lệnh dưới đây là cấu hình gợi ý, có thể sửa trong Dashbo
 |---|---|
 | JOIN | Tham gia đội chiến đấu |
 | A hoặc ATTACK | Tấn công Boss |
+| S hoặc SKILL | Dùng tuyệt kỹ theo vai trò để gây sát thương lớn |
 | H hoặc HEAL | Hỗ trợ hồi máu |
 | D hoặc DEF | Phòng thủ |
 | INFO | Xem hướng dẫn lệnh |

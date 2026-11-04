@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-11-04 — Active player combat and role skills
+- Added server-authoritative SKILL with role-based damage (Warrior 1,100; Guardian 900; Healer 780) and an 8-second player cooldown.
+- Added Dashboard SKILL simulation control and `S / SKILL` viewer guidance.
+- Phaser now detects the player whose damage increased, moves that fighter from formation to the Boss, plays role-specific ATTACK/SKILL effects and returns the fighter to formation.
+- Added Boss hit flash/shake, impact sparks and floating damage numbers.
+- Moved the Zoro Spine overlay left to avoid covering the Boss combat area.
+- Added rules and Socket.IO integration coverage for SKILL. CI and browser visual validation are pending.
+
+
 Notable committed changes. Detailed work-session notes are in [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md).
 
 ## 2026-11-04

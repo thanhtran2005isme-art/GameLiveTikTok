@@ -47,6 +47,28 @@ test('ATTACK requires JOIN and an active battle', () => {
   assert.equal(attack.snapshot.players[0].damage, 260);
 });
 
+test('SKILL deals role-specific burst damage and has its own cooldown', () => {
+  let snapshot = createInitialSnapshot(1_000);
+  snapshot = apply(snapshot, request('u1', 'Warrior', 'JOIN'), 1_000).snapshot;
+  snapshot = apply(snapshot, request('u2', 'Healer', 'JOIN'), 1_001).snapshot;
+  snapshot = startBattle(snapshot, 1_002).snapshot;
+
+  const warriorSkill = apply(snapshot, request('u1', 'Warrior', 'SKILL'), 2_000);
+  assert.equal(warriorSkill.result.accepted, true);
+  assert.equal(warriorSkill.snapshot.latestAction, 'SKILL');
+  assert.equal(warriorSkill.snapshot.players[0].damage, 1_100);
+  assert.equal(warriorSkill.snapshot.bossHp, 25_000 - 1_100);
+
+  const tooSoon = apply(warriorSkill.snapshot, request('u1', 'Warrior', 'SKILL'), 3_000);
+  assert.equal(tooSoon.result.code, 'COOLDOWN');
+  assert.equal(tooSoon.snapshot.bossHp, 25_000 - 1_100);
+
+  const healerSkill = apply(warriorSkill.snapshot, request('u2', 'Healer', 'SKILL'), 3_001);
+  assert.equal(healerSkill.result.accepted, true);
+  assert.equal(healerSkill.snapshot.players[1].damage, 780);
+  assert.equal(healerSkill.snapshot.bossHp, 25_000 - 1_100 - 780);
+});
+
 test('per-action cooldown rejects rapid repeated actions', () => {
   let snapshot = createInitialSnapshot(1_000);
   snapshot = apply(snapshot, request('user-1', 'Thanh', 'JOIN'), 1_000).snapshot;

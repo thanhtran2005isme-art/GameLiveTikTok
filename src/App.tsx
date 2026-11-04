@@ -198,6 +198,7 @@ function Dashboard() {
             <div className="action-grid">
               <button className="event-button join" onClick={() => sendAction('JOIN', viewerName)} disabled={connection !== 'connected'}><span className="event-icon">＋</span><span><strong>JOIN</strong><small>Tham gia đội</small></span></button>
               <button className="event-button attack" onClick={() => sendAction('ATTACK', viewerName)} disabled={connection !== 'connected'}><span className="event-icon">⚔</span><span><strong>ATTACK</strong><small>Gây sát thương</small></span></button>
+              <button className="event-button skill" onClick={() => sendAction('SKILL', viewerName)} disabled={connection !== 'connected'}><span className="event-icon">✦</span><span><strong>SKILL</strong><small>Tuyệt kỹ gây sát thương</small></span></button>
               <button className="event-button heal" onClick={() => sendAction('HEAL', viewerName)} disabled={connection !== 'connected'}><span className="event-icon">✚</span><span><strong>HEAL</strong><small>Hồi người thấp HP</small></span></button>
               <button className="event-button defend" onClick={() => sendAction('DEFEND', viewerName)} disabled={connection !== 'connected'}><span className="event-icon">⬡</span><span><strong>DEFEND</strong><small>Tạo khiên cá nhân</small></span></button>
               <button className="event-button gift" onClick={() => sendAction('GIFT', viewerName)} disabled={connection !== 'connected'}><span className="event-icon">✦</span><span><strong>GIFT</strong><small>Cổ vũ demo</small></span></button>
@@ -208,7 +209,7 @@ function Dashboard() {
 
           <article className="panel">
             <div className="panel-heading"><div><span className="panel-kicker">VIEWER COMMANDS</span><h2>Lệnh hiển thị cho người xem</h2></div></div>
-            <div className="command-list"><div><kbd>JOIN</kbd><span>Tham gia đội chiến đấu</span></div><div><kbd>A</kbd><span>Tấn công Boss</span></div><div><kbd>H</kbd><span>Hồi máu người thấp HP</span></div><div><kbd>D</kbd><span>Tạo khiên bảo vệ bản thân</span></div></div>
+            <div className="command-list"><div><kbd>JOIN</kbd><span>Tham gia đội chiến đấu</span></div><div><kbd>A</kbd><span>Tấn công Boss</span></div><div><kbd>S</kbd><span>Dùng tuyệt kỹ gây sát thương</span></div><div><kbd>H</kbd><span>Hồi máu người thấp HP</span></div><div><kbd>D</kbd><span>Tạo khiên bảo vệ bản thân</span></div></div>
           </article>
         </div>
 

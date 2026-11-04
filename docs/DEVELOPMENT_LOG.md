@@ -1,5 +1,22 @@
 # Development Log
 
+## 2026-11-04 — Session 07: Make fighters attack the Boss
+
+**Problem:** the server already reduced Boss HP after ATTACK, but Phaser kept every fighter static in formation. The old global flash did not identify the attacking player and offered no distinct skill attack.
+
+**Implemented:**
+- Added server-authoritative SKILL with role abilities: Warrior Long Trảm (up to 1,100 damage), Guardian Địa Chấn (900), Healer Thánh Quang (780), each with an 8-second per-player cooldown.
+- Added Dashboard SKILL simulation control and `S / SKILL` command guidance.
+- Phaser compares player damage across authoritative snapshots and animates only the fighter who dealt damage: run/approach, strike or cast a role-specific skill, then return to formation.
+- Added boss hit flash/shake, impact sparks and floating damage popups.
+- Moved Zoro's Spine overlay left to keep the Boss hit area visible.
+- Added unit and Socket.IO integration tests for SKILL.
+
+**Verification:** CI is pending after push. Browser runtime, animation readability and TikTok LIVE Studio capture have not been manually verified.
+
+**Next:** test Warrior, Healer and Guardian attacks using Dashboard simulation; tune animation scale/timing for the 16:9 output and phone preview.
+
+
 ## 2026-11-04 — Session 06: Diagnose Spine 3.8.75 rejection
 
 **Problem:** browser reported `Unsupported skeleton data, please export with a newer version of Spine.` while reading `Hero_69.json`.

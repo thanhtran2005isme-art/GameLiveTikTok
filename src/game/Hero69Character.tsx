@@ -5,7 +5,7 @@ import '../vendor/spine-player-3.8.css';
 
 type AnimationRequest = { name: string; loop: boolean; returnToIdle: boolean };
 const ACTION_ANIMATIONS: Record<GameAction, string> = {
-  JOIN: 'rise', ATTACK: 'swipe', HEAL: 'skill3', DEFEND: 'skill2', GIFT: 'skill1',
+  JOIN: 'rise', ATTACK: 'swipe', SKILL: 'skill4', HEAL: 'skill3', DEFEND: 'skill2', GIFT: 'skill1',
 };
 interface Hero69CharacterProps { snapshot: GameSnapshot }
 
