@@ -700,3 +700,10 @@ The official Spine 3.8 WebGL Player is rendered on a transparent layer over Phas
 
 
 **Legacy Zoro export note:** Hero_69.json declares Spine 3.8.75, which the official 3.8 runtime refuses because that editor patch had export defects. The app currently attempts to parse this specific JSON with a narrow compatibility exception because the model declares no IK/transform/path constraints. This is a workaround only; re-exporting the original `.spine` project with Spine 3.8.76+ is the preferred long-term fix.
+
+
+## Simulation Mode (không cần TikTok API)
+
+Dự án hiện chạy được độc lập bằng **Simulation Mode**. Mở Dashboard, chọn 3/6/9/12 người xem ảo rồi bật giả lập. Adapter sẽ tự tạo các viewer có danh tính ổn định, gửi JOIN vào đội và phát các tương tác chat demo (ATTACK, SKILL, HEAL, DEFEND, GIFT) theo nhịp 2,5 giây khi trận ở trạng thái BATTLE. Nhấn **Bắt đầu trận** để các tướng auto-combat và viewer ảo cùng tương tác với Boss.
+
+TikTok LIVE hiện được đánh dấu **Chưa kết nối**; không cần token/cookie hay tài khoản TikTok để thử game. Simulation Adapter dùng cùng GameCommandRequest và GameEngine với adapter TikTok dự kiến, vì vậy luật chiến đấu không phụ thuộc nền tảng sự kiện.

@@ -98,17 +98,26 @@ export interface AdminResult {
   message: string;
 }
 
+export interface SimulationStatus {
+  running: boolean;
+  viewerCount: number;
+  intervalMs: number;
+}
+
 export interface ServerToClientEvents {
   'game:snapshot': (snapshot: GameSnapshot) => void;
   'game:action-result': (result: ActionResult) => void;
   'game:admin-result': (result: AdminResult) => void;
   'server:status': (status: { state: 'online'; phase: 'mvp2'; queueDepth: number }) => void;
+  'simulation:status': (status: SimulationStatus) => void;
 }
 
 export interface ClientToServerEvents {
   'game:command': (request: GameCommandRequest) => void;
   'admin:start': () => void;
   'admin:reset': () => void;
+  'admin:simulation:start': (viewerCount: number) => void;
+  'admin:simulation:stop': () => void;
 }
 
 export interface InterServerEvents {}

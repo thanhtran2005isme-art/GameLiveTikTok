@@ -86,5 +86,5 @@ export function createGameServer() {
     });
   });
 
-  return { httpServer, io, engine };
+  return { httpServer, io, engine, simulationAdapter };
 }

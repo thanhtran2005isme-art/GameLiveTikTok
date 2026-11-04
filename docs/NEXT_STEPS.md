@@ -8,13 +8,13 @@
 - **Repository:** https://github.com/thanhtran2005isme-art/GameLiveTikTok
 - **Branch:** main
 - **Updated:** 2026-11-04
-- **Current phase:** MVP 2.3 — server-authoritative auto-combat
-- **Code status:** Joined fighters automatically attack and use role skills on server timers after battle starts; Phaser renders individual combat events
+- **Current phase:** MVP 2.4 — Simulation Mode; TikTok connector remains future work
+- **Code status:** Server auto-combat plus Simulation Mode with virtual viewers and timed chat-like commands; TikTok LIVE API is not connected
 - **CI status:** Passed — 14 tests, typecheck and production build
 - **Real TikTok LIVE:** Not connected
 - **Manual Windows/LIVE Studio verification:** Still required
 - **Latest auto-combat implementation:** [f3e91a7](https://github.com/thanhtran2005isme-art/GameLiveTikTok/commit/f3e91a719232a144636a8c3d5bd4da5bbd2b3025) — unattended role-based attacks and skills, per-tick combat events
-- **Latest green CI:** [Run 41791844486](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/41791844486) — install, 17 tests, TypeScript typecheck and Vite production build all passed.
+- **Latest verified auto-combat CI:** [Run 41791844486](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/41791844486) — install, 17 tests, typecheck and production build passed. Simulation Mode CI is pending.
 
 ## What exists now
 
@@ -28,10 +28,20 @@
 - Boss Azrael with 25,000 HP; regular single-target attack every 5 seconds and Hắc Ám Nova on every third attack.
 - JOIN / ATTACK / SKILL / HEAL / DEFEND / GIFT command handling through SimulationAdapter.
 - Auto-combat runs without repeated viewer commands: role-based attack cadence, first skill after 5.5 seconds, then skill cooldown every 8 seconds. New joiners enter the same auto loop.
+- Simulation Mode supports 3/6/9/12 virtual viewers. They JOIN automatically, then generate rotating ATTACK/SKILL/HEAL/DEFEND/GIFT chat-like commands every 2.5 seconds while BATTLE is active.
 - Per-action cooldowns, event ID deduplication, serial queue (maximum 500 pending), global limit of 40 events/second and structured JSON logs.
 - 17 passing tests, including unattended auto-attacks, role skills, multiple fighters per tick and Socket.IO integration.
 
-## P0 — Verify Zoro Spine rendering first
+## P0 — Verify Simulation Mode first
+
+1. Pull latest `main` and restart `run.bat`.
+2. On Dashboard, select 3, 6, 9 or 12 viewers and press **BẬT GIẢ LẬP**.
+3. Confirm virtual viewers JOIN and appear in the roster/activity feed.
+4. Press **BẮT ĐẦU TRẬN**; do not press manual ATTACK/SKILL. Confirm auto-combat and rotating simulated chat/gift events affect the match.
+5. Press **DỪNG GIẢ LẬP**; generated chat events stop, while already joined fighters remain until round end/reset.
+6. Verify the TikTok LIVE panel remains marked not connected and no API credential is required.
+
+## P1 — Verify Zoro Spine rendering first
 
 1. Pull the latest main branch and run the project with run.bat or npm run dev.
 2. Open /game and confirm Zoro appears with transparent compositing and no missing body parts.
@@ -111,7 +121,7 @@ npm run dev
 
 ## Known limitations
 
-- No real TikTok connector or real chat/like/gift/viewer events.
+- No real TikTok connector or real chat/like/gift/viewer events; only local virtual viewers are available in Simulation Mode.
 - Game state is in backend memory; restarting the backend resets it.
 - Backend binds to loopback by default and has no admin authentication. Do not expose it to a network.
 - The current SimulationAdapter uses demo identities derived from nicknames, not TikTok stable user IDs.

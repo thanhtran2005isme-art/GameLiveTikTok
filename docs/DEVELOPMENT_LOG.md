@@ -1,5 +1,21 @@
 # Development Log
 
+## 2026-11-04 — Session 09: Explicit local Simulation Mode
+
+**Goal:** keep the game testable before TikTok LIVE API integration, with realistic virtual viewers and chat-like inputs.
+
+**Implemented:**
+- Expanded SimulationAdapter from a single-command relay into a controllable virtual viewer source.
+- Dashboard can create 3, 6, 9 or 12 stable virtual identities. They JOIN through the same internal command handler.
+- While BATTLE is active, the simulator generates one rotating ATTACK/SKILL/HEAL/DEFEND/GIFT event every 2.5 seconds. It pauses outside BATTLE and can be stopped from Dashboard.
+- Added shared simulation status events and explicit TikTok unavailable state; no API key/session/cookie is needed for local testing.
+- The adapter uses the existing GameCommandRequest and GameEngine pipeline so a future TikTok adapter can replace only the input source.
+
+**Verification:** pending CI for the Simulation Mode implementation. Browser behavior and real TikTok integration remain unverified; TikTok integration is deliberately out of scope for this session.
+
+**Next:** run Simulation Mode with 3 and then 12 viewers, start a match, observe viewer feed events and automatic combat, then stop simulation and verify no further simulated chat events arrive.
+
+
 ## 2026-11-04 — Session 08: Automatic combat without manual buttons
 
 **Problem:** the previous combat build only acted after a viewer/dashboard ATTACK or SKILL command. Starting a battle did not schedule player actions, so the party stood idle unless commands were pressed.

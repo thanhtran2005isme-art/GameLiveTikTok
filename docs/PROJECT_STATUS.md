@@ -21,7 +21,9 @@ Boss Battle LIVE is a browser game for TikTok streamers. The game runs on the st
 | Node.js + TypeScript backend | Implemented | Default 127.0.0.1:3001 |
 | Socket.IO 4.8.4 | Implemented | Shared typed event contracts |
 | Server-authoritative match state | Implemented | GameEngine is source of truth |
-| SimulationAdapter | Implemented | Reuses GameEngine command path |
+| SimulationAdapter | Implemented | Manual controls + timed virtual viewers; all events reuse GameEngine command path |
+| Simulation Mode dashboard | Implemented | Select 3/6/9/12 viewers, auto JOIN, simulated chat commands every 2.5 s during BATTLE, start/stop controls |
+| TikTok LIVE mode | Not connected | Explicit unavailable state; no API credentials required for local simulation |
 | Serial event queue | Implemented | Maximum 500 pending events |
 | Event deduplication | Implemented | Event ID cache, 60-second TTL, capped at 10,000 |
 | Global rate limit | Implemented | 40 commands/second |
@@ -32,7 +34,7 @@ Boss Battle LIVE is a browser game for TikTok streamers. The game runs on the st
 | Boss regular attack | Implemented | Single target, every 5 seconds |
 | Boss special skill | Implemented | Hắc Ám Nova every third Boss attack |
 | Dashboard ↔ Game Display | Verified by integration test | Two Socket.IO clients receive shared server snapshot |
-| Unit/integration tests | Verified | 17 tests pass, including automatic attack/skill scheduling and multi-player tick events |
+| Unit/integration tests | Pending new simulation tests | Auto-combat + simulated viewer adapter coverage being added |
 | TypeScript typecheck | Verified | GitHub Actions passed |
 | Production build | Verified | GitHub Actions passed |
 | TikTok LIVE connector | Not started | No real LIVE connection |

@@ -156,3 +156,14 @@ This is a compatibility workaround, not a clean re-export. Spine 3.8.76 fixed co
 - Each tick processes up to 16 due player actions. `combatEvents` carries individual actor/action/damage/sequence details so Phaser does not lose simultaneous actions when several fighters attack in one server update.
 - Players joining during an active battle are scheduled into the same automatic combat loop. Reset clears their auto schedules; starting the next battle schedules them again.
 - Manual ATTACK/SKILL remains available as an optional simulation/test input, not a requirement for continuous combat.
+
+
+## 12. Simulation Mode and future TikTok input
+
+- Simulation Mode is the default usable input source while TikTok LIVE API is not integrated.
+- Dashboard can request 3, 6, 9 or 12 virtual viewers. The SimulationAdapter seeds each viewer through the same JOIN command path used by other inputs.
+- While the match is in BATTLE, the adapter emits one chat-like command every 2.5 seconds using a rotating pattern of ATTACK, SKILL, HEAL, DEFEND and GIFT. It pauses event generation in Lobby and after the simulation is stopped.
+- All generated events use stable virtual viewer IDs and unique event IDs, then pass through GameEngine's validation, deduplication, cooldown, queue and rate-limit pipeline.
+- The simulation status is broadcast to all connected clients. GET /api/health exposes simulation status and an explicit tiktokLive.connected=false marker.
+- Stopping simulated chat does not remove already joined fighters from the current round; their server-side auto-combat continues until the round ends or is reset.
+- TikTok LIVE remains a separate future adapter. It must normalize platform events into the same internal command contract and must never be required for local game startup or Simulation Mode.

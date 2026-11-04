@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-11-04 — Explicit Simulation Mode for local LIVE testing
+- Added a dedicated Dashboard mode panel: Simulation Mode is usable now; TikTok LIVE is clearly marked not connected.
+- Added a configurable pool of 3/6/9/12 stable virtual viewers. Enabling simulation creates viewers through JOIN.
+- Added timed simulated chat events every 2.5 seconds while BATTLE is active, rotating ATTACK, SKILL, HEAL, DEFEND and GIFT through the normal GameEngine command pipeline.
+- Added start/stop controls and a real-time simulation status event shared by Dashboard and Game Display clients.
+- Added simulation status to /api/health; local simulation needs no TikTok account, token or cookie.
+
+
 ## 2026-11-04 — Server-authoritative automatic combat
 - Added automatic attack and skill schedules to each joined fighter when the battle starts; new joiners during BATTLE are scheduled automatically too.
 - Role attack cadence: Warrior 2.7 s, Guardian 3.0 s, Healer 3.2 s. First skill triggers after 5.5 s, then each 8 s cooldown.
