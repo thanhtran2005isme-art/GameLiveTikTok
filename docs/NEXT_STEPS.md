@@ -10,12 +10,12 @@
 - **Updated:** 2026-11-04
 - **Current phase:** MVP 2.4 — Simulation Mode; TikTok connector remains future work
 - **Code status:** Server auto-combat plus Simulation Mode with virtual viewers and timed chat-like commands; TikTok LIVE API is not connected
-- **CI status:** Passed — 19 tests, typecheck and production build
+- **CI status:** Pending final Simulation Mode Socket.IO integration CI
 - **Real TikTok LIVE:** Not connected
 - **Manual Windows/LIVE Studio verification:** Still required
 - **Latest auto-combat implementation:** [f3e91a7](https://github.com/thanhtran2005isme-art/GameLiveTikTok/commit/f3e91a719232a144636a8c3d5bd4da5bbd2b3025) — unattended role-based attacks and skills, per-tick combat events
 - **Latest Simulation Mode implementation:** [685f86d](https://github.com/thanhtran2005isme-art/GameLiveTikTok/commit/685f86de90b65158e8e904b9874fc2787a9d14a1) — Dashboard controls for 3/6/9/12 viewers and explicit TikTok-not-connected state
-- **Latest green CI:** [Run 41792748835](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/41792748835) — install, 19 tests, TypeScript typecheck and Vite production build passed.
+- **Latest interim CI:** [Run 41792748835](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/41792748835) passed before the final Simulation Mode Socket.IO handler test; rerun is required.
 
 ## What exists now
 
@@ -31,7 +31,7 @@
 - Auto-combat runs without repeated viewer commands: role-based attack cadence, first skill after 5.5 seconds, then skill cooldown every 8 seconds. New joiners enter the same auto loop.
 - Simulation Mode supports 3/6/9/12 virtual viewers. They JOIN automatically, then generate rotating ATTACK/SKILL/HEAL/DEFEND/GIFT chat-like commands every 2.5 seconds while BATTLE is active.
 - Per-action cooldowns, event ID deduplication, serial queue (maximum 500 pending), global limit of 40 events/second and structured JSON logs.
-- 19 passing tests, including unattended auto-attacks, role skills, virtual viewer creation, simulated chat actions, multiple fighters per tick and Socket.IO integration.
+- 19 passing tests on the previous build; the new Socket.IO Simulation Mode integration test is awaiting CI.
 
 ## P0 — Verify Simulation Mode first
 

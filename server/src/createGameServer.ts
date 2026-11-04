@@ -28,6 +28,8 @@ export function createGameServer() {
         phase: 'mvp2',
         queueDepth: engine.queueDepth,
         clients: io.engine.clientsCount,
+        simulation: simulationAdapter.getStatus(),
+        tiktokLive: { connected: false, reason: 'TikTok LIVE adapter is not implemented yet.' },
       }));
       return;
     }
@@ -56,6 +58,7 @@ export function createGameServer() {
 
   io.on('connection', (socket) => {
     socket.emit('game:snapshot', engine.getSnapshot());
+    socket.emit('simulation:status', simulationAdapter.getStatus());
     socket.emit('server:status', {
       state: 'online',
       phase: 'mvp2',
@@ -83,6 +86,23 @@ export function createGameServer() {
         code: 'ACCEPTED',
         message: 'Đã tạo vòng đấu mới.',
       } satisfies AdminResult);
+    });
+
+    socket.on('admin:simulation:start', (viewerCount) => {
+      void simulationAdapter.start(viewerCount)
+        .then((status) => {
+          io.emit('simulation:status', status);
+          writeLog('info', 'simulation.started', status);
+        })
+        .catch((error: unknown) => {
+          writeLog('error', 'simulation.start_failed', { message: error instanceof Error ? error.message : 'unknown error' });
+        });
+    });
+
+    socket.on('admin:simulation:stop', () => {
+      const status = simulationAdapter.stop();
+      io.emit('simulation:status', status);
+      writeLog('info', 'simulation.stopped', status);
     });
   });
 

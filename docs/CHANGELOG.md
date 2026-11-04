@@ -6,7 +6,8 @@
 - Added timed simulated chat events every 2.5 seconds while BATTLE is active, rotating ATTACK, SKILL, HEAL, DEFEND and GIFT through the normal GameEngine command pipeline.
 - Added start/stop controls and a real-time simulation status event shared by Dashboard and Game Display clients.
 - Added simulation status to /api/health; local simulation needs no TikTok account, token or cookie.
-- CI run [41792748835](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/41792748835) passed 19 tests, typecheck and production build; manual UI verification remains pending.
+- Added Socket.IO handlers for Simulation Mode start/stop, broadcasts status to all clients, and exposes mode state through /api/health. Added a two-client integration test for enabling/disabling the simulator.
+- CI for the final server handler and integration test is pending.
 
 
 ## 2026-11-04 — Server-authoritative automatic combat

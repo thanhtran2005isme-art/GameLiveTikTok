@@ -34,7 +34,7 @@ Boss Battle LIVE is a browser game for TikTok streamers. The game runs on the st
 | Boss regular attack | Implemented | Single target, every 5 seconds |
 | Boss special skill | Implemented | Hắc Ám Nova every third Boss attack |
 | Dashboard ↔ Game Display | Verified by integration test | Two Socket.IO clients receive shared server snapshot |
-| Unit/integration tests | Verified | 19 tests pass, including virtual viewer creation, chat action forwarding and simulator stop |
+| Unit/integration tests | Pending final Socket.IO adapter test | Virtual viewer unit coverage and Simulation Mode server event coverage added; rerun CI after fix |
 | TypeScript typecheck | Verified | GitHub Actions passed |
 | Production build | Verified | GitHub Actions passed |
 | TikTok LIVE connector | Not started | No real LIVE connection |

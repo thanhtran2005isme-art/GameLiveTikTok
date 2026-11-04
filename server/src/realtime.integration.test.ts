@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import type { AddressInfo } from 'node:net';
 import { test } from 'node:test';
 import { io as createClient, type Socket } from 'socket.io-client';
-import type { ActionResult, AdminResult, ClientToServerEvents, GameSnapshot, ServerToClientEvents } from '../../shared/types.js';
+import type { ActionResult, AdminResult, ClientToServerEvents, GameSnapshot, ServerToClientEvents, SimulationStatus } from '../../shared/types.js';
 import { createGameServer } from './createGameServer.js';
 
 type ClientSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
@@ -17,6 +17,10 @@ function nextActionResult(socket: ClientSocket): Promise<ActionResult> {
 
 function nextAdminResult(socket: ClientSocket): Promise<AdminResult> {
   return new Promise((resolve) => socket.once('game:admin-result', resolve));
+}
+
+function nextSimulationStatus(socket: ClientSocket): Promise<SimulationStatus> {
+  return new Promise((resolve) => socket.once('simulation:status', resolve));
 }
 
 function nextConnect(socket: ClientSocket): Promise<void> {
@@ -99,6 +103,45 @@ test('two Socket.IO clients receive the same authoritative match snapshot', asyn
   } finally {
     dashboard.disconnect();
     display.disconnect();
+    await new Promise<void>((resolve) => server.io.close(() => resolve()));
+  }
+});
+
+
+test('Dashboard can start and stop Simulation Mode through Socket.IO', async () => {
+  const server = createGameServer();
+  await new Promise<void>((resolve) => server.httpServer.listen(0, '127.0.0.1', resolve));
+  const address = server.httpServer.address() as AddressInfo;
+  const url = `http://127.0.0.1:${address.port}`;
+  const dashboard = createClient(url, {
+    forceNew: true,
+    autoConnect: false,
+    transports: ['websocket'],
+  }) as ClientSocket;
+
+  try {
+    const initialStatus = nextSimulationStatus(dashboard);
+    const connected = nextConnect(dashboard);
+    dashboard.connect();
+    await connected;
+    assert.equal((await initialStatus).running, false);
+
+    const startedStatus = nextSimulationStatus(dashboard);
+    dashboard.emit('admin:simulation:start', 3);
+    const started = await startedStatus;
+    assert.equal(started.running, true);
+    assert.equal(started.viewerCount, 3);
+    assert.equal(server.engine.getSnapshot().players.length, 3);
+    assert.equal(server.engine.getSnapshot().players[0].id, 'simulation:viewer-01');
+
+    const stoppedStatus = nextSimulationStatus(dashboard);
+    dashboard.emit('admin:simulation:stop');
+    const stopped = await stoppedStatus;
+    assert.equal(stopped.running, false);
+    assert.equal(stopped.viewerCount, 3);
+  } finally {
+    server.simulationAdapter.stop();
+    dashboard.disconnect();
     await new Promise<void>((resolve) => server.io.close(() => resolve()));
   }
 });
