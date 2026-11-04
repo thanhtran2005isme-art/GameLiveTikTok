@@ -696,7 +696,7 @@ The repository contains an existing Spine 3.8.75 2D character export in folder `
 
 Initial mapping: JOIN → rise, ATTACK → swipe, HEAL → skill3, DEFEND → skill2, GIFT → skill1, team damage → damage, VICTORY → win and DEFEAT → dead. Other viewer avatars and the Boss remain placeholders.
 
-The official Spine 3.8 WebGL Player is rendered on a transparent layer over Phaser 3. See `docs/ARCHITECTURE.md` and `docs/THIRD_PARTY_NOTICES.md`. Open `/game` to verify the model locally; browser and LIVE Studio visual validation is still pending.
+The official Spine 3.8 WebGL Player is rendered on a transparent layer over Phaser 3. See `docs/ARCHITECTURE.md` and `docs/THIRD_PARTY_NOTICES.md`. Open `/zoro-test` (also linked from the Dashboard) to inspect all 14 animations in isolation, switch loop / play-once mode and replay the selected clip. Open `/game` to verify the gameplay mapping. Browser and LIVE Studio visual validation is still pending.
 
 
 **Legacy Zoro export note:** Hero_69.json declares Spine 3.8.75, which the official 3.8 runtime refuses because that editor patch had export defects. The app currently attempts to parse this specific JSON with a narrow compatibility exception because the model declares no IK/transform/path constraints. This is a workaround only; re-exporting the original `.spine` project with Spine 3.8.76+ is the preferred long-term fix.
