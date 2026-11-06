@@ -499,7 +499,7 @@ export function tickBattle(snapshot: GameSnapshot, now = Date.now()): GameSnapsh
         playerEnergy: 0,
         playerEnergyReadyAt: null,
         actionSequence: sequence,
-        factionEffects: [...next.factionEffects, { sequence, faction: 'PLAYER', action: 'ULTIMATE', value: damage, at: now }].slice(-8),
+        factionEffects: [...next.factionEffects, { sequence, faction: 'PLAYER' as const, action: 'ULTIMATE' as const, value: damage, at: now }].slice(-8),
         status: bossHp === 0 ? 'VICTORY' : next.status,
         feed: appendFeed(next, makeFeed('PHE PLAYER', `kích hoạt TEAM ULTIMATE, gây ${damage.toLocaleString('vi-VN')} sát thương lên Boss!`, 'faction', now)),
       };
@@ -525,7 +525,7 @@ export function tickBattle(snapshot: GameSnapshot, now = Date.now()): GameSnapsh
         bossEnergy: 0,
         bossEnergyReadyAt: null,
         actionSequence: sequence,
-        factionEffects: [...next.factionEffects, { sequence, faction: 'BOSS', action: 'ULTIMATE', value: BOSS_FACTION_NOVA_DAMAGE, at: now }].slice(-8),
+        factionEffects: [...next.factionEffects, { sequence, faction: 'BOSS' as const, action: 'ULTIMATE' as const, value: BOSS_FACTION_NOVA_DAMAGE, at: now }].slice(-8),
         feed: appendFeed(next, makeFeed('PHE BOSS', `kích hoạt HẮC ÁM NOVA, gây ${BOSS_FACTION_NOVA_DAMAGE} sát thương lên toàn đội!`, 'faction', now)),
       };
       if (players.every((player) => player.hp <= 0)) {

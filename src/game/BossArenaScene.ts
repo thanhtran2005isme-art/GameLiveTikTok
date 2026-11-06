@@ -20,11 +20,6 @@ interface DamagePopup {
 const SKILL_COLORS: Record<PlayerRole, number> = {
   WARRIOR: 0xffbd68, HEALER: 0x65f0c0, GUARDIAN: 0x78aaff,
 };
-function easeOut(value: number): number {
-  const clamped = Phaser.Math.Clamp(value, 0, 1);
-  return 1 - Math.pow(1 - clamped, 3);
-}
-
 export class BossArenaScene extends Phaser.Scene {
   private graphics!: Phaser.GameObjects.Graphics;
   private snapshot: GameSnapshot = EMPTY;
