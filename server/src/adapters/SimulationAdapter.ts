@@ -5,7 +5,8 @@ const MAX_SIMULATED_VIEWERS = 12;
 const DEFAULT_INTERVAL_MS = 2_500;
 
 const COMMENT_COMMANDS: ReadonlyArray<readonly [string, GameAction]> = [
-  ['tham gia', 'JOIN'], ['vao doi', 'JOIN'], ['join', 'JOIN'],
+  ['player', 'JOIN'], ['phe player', 'JOIN'], ['p', 'JOIN'], ['tham gia', 'JOIN'], ['vao doi', 'JOIN'], ['join', 'JOIN'],
+  ['boss', 'JOIN_BOSS'], ['phe boss', 'JOIN_BOSS'], ['b', 'JOIN_BOSS'],
   ['attack', 'ATTACK'], ['tan cong', 'ATTACK'], ['danh', 'ATTACK'], ['a', 'ATTACK'],
   ['tuyet ky', 'SKILL'], ['skill', 'SKILL'], ['s', 'SKILL'],
   ['hoi mau', 'HEAL'], ['heal', 'HEAL'], ['h', 'HEAL'],
@@ -50,7 +51,7 @@ const VIEWERS = Array.from({ length: MAX_SIMULATED_VIEWERS }, (_, index) => {
   return { userId: `simulation:viewer-${number}`, displayName: `Viewer_${number}` };
 });
 
-const CHAT_CYCLE: Array<{ viewerIndex: number; action: Exclude<GameAction, 'JOIN'> }> = [
+const CHAT_CYCLE: Array<{ viewerIndex: number; action: Exclude<GameAction, 'JOIN' | 'JOIN_BOSS'> }> = [
   { viewerIndex: 0, action: 'ATTACK' },
   { viewerIndex: 1, action: 'GIFT' },
   { viewerIndex: 2, action: 'SKILL' },

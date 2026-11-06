@@ -709,3 +709,12 @@ Dự án hiện chạy được độc lập bằng **Simulation Mode**. Mở Da
 Dashboard cũng có khung **Khung bình luận LIVE**: nhập nickname và gõ comment như người xem TikTok (JOIN, A, S, H, D, GIFT hoặc câu như đánh boss). Comment thường vẫn hiển thị trong lịch sử nhưng không tác động gameplay; lệnh hợp lệ đi qua GameEngine. Các nút gửi lệnh nhanh được giữ trong phần mở rộng riêng.
 
 TikTok LIVE hiện được đánh dấu **Chưa kết nối**; không cần token/cookie hay tài khoản TikTok để thử game. Simulation Adapter dùng cùng GameCommandRequest và GameEngine với adapter TikTok dự kiến, vì vậy luật chiến đấu không phụ thuộc nền tảng sự kiện.
+
+
+## Hai phe tương tác: Player vs Boss
+
+Simulation Mode hiện hỗ trợ hai phe. Người xem bình luận `PLAYER` / `P` / `JOIN` để trở thành chiến binh; bình luận `BOSS` / `B` để ủng hộ Boss mà không tạo nhân vật chiến đấu. Người xem bị khóa phe trong một vòng đấu. Lệnh `GIFT` demo cộng 20 Energy cho phe đã chọn; đạt 100 Energy sẽ kích hoạt TEAM ULTIMATE (Player) hoặc Hắc Ám Nova (Boss). Đây vẫn là quà giả lập, chưa phải quà TikTok LIVE thật.
+
+## Character model strategy
+
+Tất cả Player fighters hiện dùng chung model Spine Zoro/Hero 69 qua `characterId: 'zoro'` và registry `src/game/characterModels.ts`. Game Display render tối đa sáu nhân vật Zoro có animation riêng; toàn bộ người chơi vẫn được lưu và tính combat ở backend. Khi có model mới, đăng ký ID, asset và animation mapping trong registry mà không thay đổi luật chiến đấu. Mở `/zoro-test` để kiểm tra 14 animation gốc.

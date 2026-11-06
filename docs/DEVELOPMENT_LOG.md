@@ -252,3 +252,22 @@ Append an entry for each meaningful work session. Do not rewrite old entries to 
 - [c049116](https://github.com/thanhtran2005isme-art/GameLiveTikTok/commit/c049116ace44458182f0795f2b67fd36e1141946)
 
 **Next:** validate local run, fix state transitions, add unit tests, then implement backend.
+
+
+## 2026-11-06 — Session 10: Two factions and shared Zoro fighter roster
+
+**Goal:** split LIVE gift interaction into two opposing viewer factions while reusing the current Zoro model for all Player fighters.
+
+**Implemented:**
+- Added distinct PLAYER and BOSS faction member records. PLAYER/P/JOIN creates a combat fighter; BOSS/B creates a supporter only.
+- Faction selection locks for the round. Cross-faction joins are rejected.
+- Split team Energy into Player Energy and Boss Energy. Simulated GIFT adds 20 Energy and contribution points to the sender's selected faction.
+- Player Energy at 100 triggers TEAM ULTIMATE (up to 2,500 Boss damage); Boss Energy at 100 triggers Hắc Ám Nova (35 raw damage to all living Player fighters before individual shields).
+- Added supporter rankings for both factions and two separate energy bars in Dashboard/Game Display.
+- Added `characterId` to Player fighters and a reusable `characterModels.ts` registry. All current fighters map to `zoro`.
+- Replaced procedural Player avatar bodies with up to six independently animated Spine Zoro fighters. Boss supporters do not render as combat fighters; all Player records remain server-side even when outside the visible six.
+- Added unit tests for side selection, faction lock, side-specific gifts and both ultimate effects, plus a Socket.IO end-to-end faction command test.
+
+**Verification:** pending GitHub Actions for unit/integration tests, TypeScript typecheck and production build. Six concurrent Spine instances and LIVE Studio compositing still require manual browser verification.
+
+**Next:** complete CI; test PLAYER/P and BOSS/B comments, gift energy on both sides, ultimate thresholds, round reset and six Zoro characters in `/game`.

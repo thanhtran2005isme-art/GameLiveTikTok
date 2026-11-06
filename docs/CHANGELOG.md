@@ -1,3 +1,11 @@
+## 2026-11-06 — Two-faction gift battle and shared Zoro fighter model
+- Split viewers into PLAYER and BOSS factions. PLAYER/P/JOIN creates a fighter; BOSS/B creates a supporter only.
+- Lock faction selection for the current round and reject cross-faction switching.
+- Added separate Player/Boss Energy meters, side-specific simulated gifts, contributor points and supporter rankings.
+- Player Energy at 100 triggers TEAM ULTIMATE (up to 2,500 Boss damage); Boss Energy at 100 triggers Hắc Ám Nova against all living Player fighters.
+- All Player fighters now use the shared Zoro/Hero 69 model through a reusable character model registry; up to six separate animated fighters render at once.
+- Added faction rules, effect, parser and Socket.IO integration test coverage. Real TikTok LIVE gifts remain unconnected; browser/LIVE Studio visual and performance checks are pending.
+
 # Changelog
 
 ## 2026-11-04 — Zoro Spine Animation Test Gallery

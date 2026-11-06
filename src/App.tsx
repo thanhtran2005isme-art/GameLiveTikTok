@@ -25,7 +25,12 @@ const EMPTY_SNAPSHOT: GameSnapshot = {
   bossMaxHp: 25_000,
   teamHp: 100,
   teamShield: 0,
-  teamEnergy: 0,
+  playerEnergy: 0,
+  bossEnergy: 0,
+  playerEnergyReadyAt: null,
+  bossEnergyReadyAt: null,
+  factionMembers: [],
+  factionEffects: [],
   remainingSeconds: 180,
   players: [],
   feed: [],
@@ -204,6 +209,8 @@ function Dashboard() {
   const hpPercent = snapshot.bossMaxHp > 0 ? Math.max(0, snapshot.bossHp / snapshot.bossMaxHp * 100) : 0;
   const topPlayers = [...snapshot.players].sort((a, b) => b.damage - a.damage).slice(0, 5);
   const alivePlayers = snapshot.players.filter((player) => player.hp > 0).length;
+  const topPlayerSupporters = snapshot.factionMembers.filter((member) => member.faction === 'PLAYER').sort((a, b) => b.contribution - a.contribution).slice(0, 5);
+  const topBossSupporters = snapshot.factionMembers.filter((member) => member.faction === 'BOSS').sort((a, b) => b.contribution - a.contribution).slice(0, 5);
 
   const openDisplay = () => {
     const display = window.open('/game', 'boss-battle-display', 'popup,width=1440,height=810');
@@ -280,7 +287,8 @@ function Dashboard() {
             <div className="team-bars">
               <div className="team-bar-row"><span>❤ Sinh lực đội</span><div className="thin-track"><i className="team-hp-fill" style={{ width: snapshot.teamHp + '%' }} /></div><b>{snapshot.teamHp}%</b></div>
               <div className="team-bar-row"><span>◈ Khiên trung bình</span><div className="thin-track"><i className="shield-fill" style={{ width: snapshot.teamShield + '%' }} /></div><b>{snapshot.teamShield}%</b></div>
-              <div className="team-bar-row"><span>✦ Năng lượng</span><div className="thin-track"><i className="energy-fill" style={{ width: snapshot.teamEnergy + '%' }} /></div><b>{snapshot.teamEnergy}%</b></div>
+              <div className="team-bar-row"><span>🛡 Energy Player</span><div className="thin-track"><i className="player-energy-fill" style={{ width: snapshot.playerEnergy + '%' }} /></div><b>{snapshot.playerEnergy}%</b></div>
+              <div className="team-bar-row"><span>🐉 Energy Boss</span><div className="thin-track"><i className="boss-energy-fill" style={{ width: snapshot.bossEnergy + '%' }} /></div><b>{snapshot.bossEnergy}%</b></div>
             </div>
             {snapshot.status === 'BATTLE' && <p className="auto-combat-status">⚔ AUTO-COMBAT ĐANG CHẠY · Tướng tự đánh mỗi 2,7–3,2 giây · Tuyệt kỹ tự kích hoạt khi hồi chiêu xong.</p>}
             <div className="match-actions">
@@ -294,10 +302,10 @@ function Dashboard() {
             <label className="input-label" htmlFor="viewer-name">Nickname người xem</label>
             <div className="viewer-input-row"><input id="viewer-name" value={viewerName} onChange={(event) => setViewerName(event.target.value)} maxLength={24} placeholder="Nhập nickname..." /><button type="button" className="secondary-button compact-button" onClick={() => setViewerName('Viewer_' + String(snapshot.players.length + 1).padStart(2, '0'))}>Tạo tên</button></div>
             <form className="chat-composer" onSubmit={submitComment}>
-              <input aria-label="Nội dung bình luận" value={commentText} onChange={(event) => setCommentText(event.target.value)} maxLength={200} placeholder="Nhập comment như trên TikTok... Ví dụ: JOIN, A, S, H, D" />
+              <input aria-label="Nội dung bình luận" value={commentText} onChange={(event) => setCommentText(event.target.value)} maxLength={200} placeholder="PLAYER/P, BOSS/B, GIFT, A, S, H, D..." />
               <button className="primary-button" type="submit" disabled={connection !== 'connected' || !commentText.trim() || !viewerName.trim()}>GỬI COMMENT</button>
             </form>
-            <div className="chat-command-hint"><span>LỆNH NHẬN DIỆN</span><kbd>JOIN</kbd><kbd>A</kbd><kbd>S</kbd><kbd>H</kbd><kbd>D</kbd><kbd>GIFT</kbd></div>
+            <div className="chat-command-hint"><span>CHỌN PHE / LỆNH</span><kbd>PLAYER / P</kbd><kbd>BOSS / B</kbd><kbd>A</kbd><kbd>S</kbd><kbd>H</kbd><kbd>D</kbd><kbd>GIFT</kbd></div>
             <div className="chat-history" aria-live="polite" aria-label="Lịch sử bình luận giả lập">
               {commentHistory.length === 0
                 ? <div className="chat-empty">Chưa có bình luận. Nhập comment ở trên để thử như TikTok LIVE.</div>
@@ -315,7 +323,8 @@ function Dashboard() {
             <details className="quick-actions">
               <summary>Hiện các nút gửi lệnh nhanh (không cần gõ comment)</summary>
               <div className="action-grid">
-                <button className="event-button join" onClick={() => sendAction('JOIN', viewerName)} disabled={connection !== 'connected'}><span className="event-icon">＋</span><span><strong>JOIN</strong><small>Tham gia đội</small></span></button>
+                <button className="event-button join" onClick={() => sendAction('JOIN', viewerName)} disabled={connection !== 'connected'}><span className="event-icon">＋</span><span><strong>PLAYER / JOIN</strong><small>Vào đội chiến binh · dùng Zoro</small></span></button>
+                <button className="event-button boss-faction" onClick={() => sendAction('JOIN_BOSS', viewerName)} disabled={connection !== 'connected'}><span className="event-icon">🐉</span><span><strong>JOIN BOSS</strong><small>Ủng hộ Boss Azrael</small></span></button>
                 <button className="event-button attack" onClick={() => sendAction('ATTACK', viewerName)} disabled={connection !== 'connected'}><span className="event-icon">⚔</span><span><strong>ATTACK</strong><small>Gây sát thương</small></span></button>
                 <button className="event-button skill" onClick={() => sendAction('SKILL', viewerName)} disabled={connection !== 'connected'}><span className="event-icon">✦</span><span><strong>SKILL</strong><small>Tuyệt kỹ gây sát thương</small></span></button>
                 <button className="event-button heal" onClick={() => sendAction('HEAL', viewerName)} disabled={connection !== 'connected'}><span className="event-icon">✚</span><span><strong>HEAL</strong><small>Hồi người thấp HP</small></span></button>
@@ -323,13 +332,13 @@ function Dashboard() {
                 <button className="event-button gift" onClick={() => sendAction('GIFT', viewerName)} disabled={connection !== 'connected'}><span className="event-icon">✦</span><span><strong>GIFT</strong><small>Cổ vũ demo</small></span></button>
               </div>
             </details>
-            <p className="simulator-note">Bình luận JOIN/A/S/H/D/GIFT sẽ được server nhận diện rồi mới chuyển thành hành động game. Comment không chứa lệnh vẫn xuất hiện trong lịch sử nhưng không tác động gameplay. GIFT nhập chữ chỉ là demo, chưa phải quà TikTok thật.</p>
+            <p className="simulator-note">PLAYER/P hoặc JOIN vào phe Player và trở thành chiến binh; BOSS/B vào phe Boss. Người xem khóa phe đến hết trận. GIFT demo cộng 20 Energy cho phe đã chọn; đủ 100 sẽ kích hoạt TEAM ULTIMATE hoặc HẮC ÁM NOVA. Chưa nhận quà TikTok thật.</p>
             {notice && <p className="simulator-note" role="status">{notice}</p>}
           </article>
 
           <article className="panel">
             <div className="panel-heading"><div><span className="panel-kicker">VIEWER COMMANDS</span><h2>Lệnh hiển thị cho người xem</h2></div></div>
-            <div className="command-list"><div><kbd>JOIN</kbd><span>Tham gia đội chiến đấu</span></div><div><kbd>A</kbd><span>Tấn công Boss</span></div><div><kbd>S</kbd><span>Dùng tuyệt kỹ gây sát thương</span></div><div><kbd>H</kbd><span>Hồi máu người thấp HP</span></div><div><kbd>D</kbd><span>Tạo khiên bảo vệ bản thân</span></div></div>
+            <div className="command-list"><div><kbd>PLAYER / P</kbd><span>Vào phe Player và thành chiến binh</span></div><div><kbd>BOSS / B</kbd><span>Gia nhập phe ủng hộ Boss</span></div><div><kbd>A</kbd><span>Tấn công Boss (phe Player)</span></div><div><kbd>S</kbd><span>Dùng tuyệt kỹ</span></div><div><kbd>H</kbd><span>Hồi máu đồng đội</span></div><div><kbd>D</kbd><span>Tạo khiên cá nhân</span></div><div><kbd>GIFT</kbd><span>Tăng Energy cho phe đã chọn</span></div></div>
           </article>
         </div>
 
@@ -344,6 +353,23 @@ function Dashboard() {
             <div className="panel-heading"><div><span className="panel-kicker">RAID PARTY</span><h2>Đội chiến binh</h2></div><span className="count-badge">{snapshot.players.length}</span></div>
             {topPlayers.length > 0 ? <div className="roster-list">{topPlayers.map((player, index) => <div className="roster-item" key={player.id}><span className={'rank rank-' + (index + 1)}>{index + 1}</span><span className="player-avatar" style={{ backgroundColor: '#' + player.color.toString(16).padStart(6, '0') }}>{player.displayName.slice(0, 1).toUpperCase()}</span><div className="roster-name"><strong>{player.displayName}</strong><small>{roleLabel(player.role)} · HP {player.hp}/{player.maxHp}</small></div><b>{player.damage.toLocaleString('vi-VN')}</b></div>)}</div> : <div className="empty-roster"><span>♟</span><strong>Chưa có chiến binh</strong><small>Nhấn JOIN để thêm người chơi demo.</small></div>}
           </article>
+          <article className="panel">
+            <div className="panel-heading"><div><span className="panel-kicker">FACTION WAR</span><h2>Bảng đóng góp hai phe</h2></div><span className="demo-tag">GIFT ENERGY</span></div>
+            <div className="faction-support-grid">
+              <section className="faction-support faction-support-player">
+                <div className="faction-support-heading"><strong>🛡 PHE PLAYER</strong><b>{snapshot.factionMembers.filter((member) => member.faction === 'PLAYER').length}</b></div>
+                <small>{snapshot.playerEnergy}% Energy · 100 kích hoạt TEAM ULTIMATE</small>
+                {topPlayerSupporters.length ? topPlayerSupporters.map((member, index) => <div className="faction-support-row" key={member.id}><span>{index + 1}. {member.displayName}</span><b>{member.contribution} pts</b></div>) : <p className="faction-empty">Chưa có người tham gia phe Player.</p>}
+              </section>
+              <section className="faction-support faction-support-boss">
+                <div className="faction-support-heading"><strong>🐉 PHE BOSS</strong><b>{snapshot.factionMembers.filter((member) => member.faction === 'BOSS').length}</b></div>
+                <small>{snapshot.bossEnergy}% Energy · 100 kích hoạt HẮC ÁM NOVA</small>
+                {topBossSupporters.length ? topBossSupporters.map((member, index) => <div className="faction-support-row" key={member.id}><span>{index + 1}. {member.displayName}</span><b>{member.contribution} pts</b></div>) : <p className="faction-empty">Chưa có người tham gia phe Boss.</p>}
+              </section>
+            </div>
+            <p className="simulator-note">Điểm đóng góp chỉ là điểm demo hiện tại; adapter TikTok sẽ quy đổi theo dữ liệu quà thật sau này.</p>
+          </article>
+
           <article className="panel">
             <div className="panel-heading"><div><span className="panel-kicker">STREAM SETUP</span><h2>Đưa game lên LIVE</h2></div></div>
             <ol className="setup-steps"><li><span>1</span><div><strong>Mở màn hình game</strong><small>Nhấn nút phía trên để mở /game.</small></div></li><li><span>2</span><div><strong>Mở TikTok LIVE Studio</strong><small>Thêm nguồn Window Capture.</small></div></li><li><span>3</span><div><strong>Capture cửa sổ /game</strong><small>Giữ tỷ lệ ngang 16:9.</small></div></li></ol>
@@ -377,15 +403,16 @@ function GameDisplay() {
             <div className="boss-hp-numbers"><span>{snapshot.bossHp.toLocaleString('vi-VN')} HP</span><span>{alivePlayers}/{snapshot.players.length} SỐNG</span><span>{snapshot.totalDamage.toLocaleString('vi-VN')} DMG</span></div>
           </section>
           <div className="game-stage-callout">
-            {snapshot.status === 'LOBBY' && <><strong>CỔNG RAID ĐANG MỞ</strong><span>Bình luận JOIN để trở thành chiến binh!</span></>}
-            {snapshot.status === 'BATTLE' && <><strong>TOÀN ĐỘI, TẤN CÔNG!</strong><span>A · ATTACK　 H · HEAL　 D · DEFEND</span></>}
+            {snapshot.status === 'LOBBY' && <><strong>CHỌN PHE ĐỂ BẮT ĐẦU</strong><span>PLAYER/P để chiến đấu · BOSS/B để tiếp sức cho Azrael</span></>}
+            {snapshot.status === 'BATTLE' && <><strong>HAI PHE ĐANG GIAO TRANH!</strong><span>PLAYER: A/S/H/D · BOSS: GIFT để tăng Energy</span></>}
             {snapshot.status === 'VICTORY' && <><strong>✦ BOSS ĐÃ BỊ HẠ ✦</strong><span>CHIẾN THẮNG THUỘC VỀ TOÀN ĐỘI</span></>}
             {snapshot.status === 'DEFEAT' && <><strong>TOÀN ĐỘI ĐÃ GỤC NGÃ</strong><span>Streamer chuẩn bị vòng chiến đấu tiếp theo.</span></>}
           </div>
           <footer className="game-overlay-bottom">
             <div className="team-status"><span>♥ TEAM HP</span><div><i style={{ width: snapshot.teamHp + '%' }} /></div><b>{snapshot.teamHp}%</b></div>
-            <div className="energy-status"><span>✦ ENERGY</span><div><i style={{ width: snapshot.teamEnergy + '%' }} /></div><b>{snapshot.teamEnergy}%</b></div>
-            <div className="command-hint"><strong>JOIN</strong><strong>A</strong><strong>H</strong><strong>D</strong><span>COMMENT TO PLAY</span></div>
+            <div className="energy-status player-energy-status"><span>🛡 PLAYER</span><div><i style={{ width: snapshot.playerEnergy + '%' }} /></div><b>{snapshot.playerEnergy}%</b></div>
+            <div className="energy-status boss-energy-status"><span>🐉 BOSS</span><div><i style={{ width: snapshot.bossEnergy + '%' }} /></div><b>{snapshot.bossEnergy}%</b></div>
+            <div className="command-hint"><strong>P</strong><strong>B</strong><strong>A</strong><strong>H</strong><span>CHỌN PHE / TƯƠNG TÁC</span></div>
           </footer>
         </div>
       </div>

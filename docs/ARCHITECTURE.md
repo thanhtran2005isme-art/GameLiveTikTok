@@ -189,3 +189,14 @@ Nickname is converted to a stable local simulation identity. This is intentional
 `/zoro-test` is a standalone React diagnostic route. It creates one instance of the same official Spine 3.8 WebGL Player used by `Hero69Character`, loading the existing `/assets/zoro/Hero_69.json` and `/assets/zoro/Hero_69.atlas.atlas` URLs. The Vite plugin continues to serve and emit the atlas plus all four PNG pages.
 
 The page exposes 14 animation clips and supports loop or one-shot playback and replay. It has no Socket.IO connection, does not mount Phaser and cannot submit game commands. This keeps animation inspection separate from the server-authoritative match. A clip appearing in the gallery is not considered visually validated until it has been inspected manually in Chrome/Edge.
+
+
+## 13. Two-faction match and shared character model
+
+- `FactionMember` records the viewer's one-side-per-round selection independently of the Player fighter roster.
+- `JOIN` / `PLAYER` / `P` creates a Player fighter. `JOIN_BOSS` / `BOSS` / `B` creates a Boss supporter only; a Boss supporter is never inserted into `players`.
+- GameEngine locks a viewer's faction after the first selection for the round. Duplicate or cross-faction joins are rejected.
+- `GIFT` requires faction membership and adds 20 Simulation Energy and contribution points to only that faction. Real TikTok gift conversion remains future adapter work.
+- Player Energy at 100 resolves TEAM ULTIMATE (up to 2,500 Boss damage). Boss Energy at 100 resolves Hắc Ám Nova (35 raw damage to all living Player fighters before their personal shields). Both meters reset after resolving, and the server records the effect sequence for rendering.
+- `src/game/characterModels.ts` is the model registry. Each Player fighter stores a `characterId`; the current registry maps every fighter to Zoro/Hero 69. A future model is added by registering its asset URLs and animation mapping, not by changing the GameEngine.
+- `ZoroFightersLayer` renders at most six fighters, each with its own Spine 3.8 instance and animation state. Phaser retains arena/Boss rendering and ground shadows. All fighters, including those not currently visible, remain in server-side combat and score calculations.

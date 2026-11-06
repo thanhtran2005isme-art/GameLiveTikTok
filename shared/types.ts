@@ -1,11 +1,14 @@
 export type GameStatus = 'LOBBY' | 'BATTLE' | 'VICTORY' | 'DEFEAT';
 export type PlayerRole = 'WARRIOR' | 'HEALER' | 'GUARDIAN';
-export type GameAction = 'JOIN' | 'ATTACK' | 'SKILL' | 'HEAL' | 'DEFEND' | 'GIFT';
-export type FeedKind = 'join' | 'attack' | 'heal' | 'defend' | 'gift' | 'boss' | 'system' | 'error';
+export type Faction = 'PLAYER' | 'BOSS';
+export type CharacterModelId = 'zoro';
+export type GameAction = 'JOIN' | 'JOIN_BOSS' | 'ATTACK' | 'SKILL' | 'HEAL' | 'DEFEND' | 'GIFT';
+export type FeedKind = 'join' | 'faction' | 'attack' | 'heal' | 'defend' | 'gift' | 'boss' | 'system' | 'error';
 
 export interface ArenaPlayer {
   id: string;
   displayName: string;
+  characterId: CharacterModelId;
   role: PlayerRole;
   hp: number;
   maxHp: number;
@@ -18,6 +21,22 @@ export interface ArenaPlayer {
   cooldowns: Partial<Record<GameAction, number>>;
   nextAutoAttackAt: number;
   nextAutoSkillAt: number;
+}
+
+export interface FactionMember {
+  id: string;
+  displayName: string;
+  faction: Faction;
+  contribution: number;
+  joinedAt: number;
+}
+
+export interface FactionEffect {
+  sequence: number;
+  faction: Faction;
+  action: 'ULTIMATE';
+  value: number;
+  at: number;
 }
 
 export interface FeedItem {
@@ -45,7 +64,12 @@ export interface GameSnapshot {
   bossMaxHp: number;
   teamHp: number;
   teamShield: number;
-  teamEnergy: number;
+  playerEnergy: number;
+  bossEnergy: number;
+  playerEnergyReadyAt: number | null;
+  bossEnergyReadyAt: number | null;
+  factionMembers: FactionMember[];
+  factionEffects: FactionEffect[];
   remainingSeconds: number;
   players: ArenaPlayer[];
   feed: FeedItem[];
@@ -81,7 +105,10 @@ export type ActionResultCode =
   | 'PLAYER_DEFEATED'
   | 'COOLDOWN'
   | 'TEAM_FULL'
-  | 'NO_SHIELD_NEEDED';
+  | 'NO_SHIELD_NEEDED'
+  | 'FACTION_LOCKED'
+  | 'FACTION_REQUIRED'
+  | 'FACTION_LIMIT_REACHED';
 
 export interface ActionResult {
   eventId: string;
@@ -142,4 +169,4 @@ export interface InterServerEvents {}
 
 export interface SocketData {}
 
-export const MAX_VISIBLE_PLAYERS = 12;
+export const MAX_VISIBLE_PLAYERS = 6;

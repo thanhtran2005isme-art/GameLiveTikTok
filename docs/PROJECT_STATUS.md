@@ -142,3 +142,18 @@ Planned:
 - [ ] MVP 5 — persistence, analytics and production hardening.
 
 Update status with the affected component, commit, exact test result and remaining work.
+
+
+## 2026-11-06 — Two factions and shared Zoro fighters
+
+| Component | Status | Notes |
+|---|---|---|
+| Player / Boss factions | Implemented | PLAYER/P/JOIN creates a fighter; BOSS/B creates a supporter-only record; faction is locked for the round |
+| Faction gift Energy | Implemented in Simulation | +20 Energy and contribution points to the chosen side; 100 Player Energy triggers TEAM ULTIMATE; 100 Boss Energy triggers Hắc Ám Nova |
+| Faction supporter rankings | Implemented | Dashboard displays separate Player and Boss member counts and top contributors |
+| Shared Zoro fighter model | Initial implementation | Every Player fighter receives `characterId: zoro`; up to six individual Spine instances render from the same Hero 69 assets |
+| Character model extension point | Implemented | `src/game/characterModels.ts` maps asset URLs and animation names for future model IDs |
+| Real TikTok gifts | Not connected | Current GIFT is a text simulation command, not a platform gift event |
+| Browser / LIVE Studio visual validation | Pending | Verify six Zoro renders, animation mapping, 16:9 readability and GPU stability |
+
+The current `MAX_VISIBLE_PLAYERS` is 6 to limit concurrent Spine/WebGL instances. This is only a rendering cap: every Player fighter is still stored and simulated server-side. Boss supporters are separate faction members, not combat fighters.

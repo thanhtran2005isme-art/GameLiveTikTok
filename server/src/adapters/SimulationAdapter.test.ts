@@ -37,7 +37,7 @@ test('Simulation Mode sends chat-like actions through GameEngine while a match i
     const gift = await simulation.tickOnce();
     assert.equal(gift?.accepted, true);
     assert.equal(gift?.action, 'GIFT');
-    assert.equal(engine.getSnapshot().teamEnergy, 20);
+    assert.equal(engine.getSnapshot().playerEnergy, 20);
 
     const skill = await simulation.tickOnce();
     assert.equal(skill?.accepted, true);
@@ -56,7 +56,7 @@ test('Simulation Mode sends chat-like actions through GameEngine while a match i
 
 test('TikTok-style comment parser recognizes commands and ignores ordinary chat', () => {
   const cases: Array<[string, string | null]> = [
-    ['JOIN', 'JOIN'], ['tham gia nhé', 'JOIN'],
+    ['JOIN', 'JOIN'], ['tham gia nhé', 'JOIN'], ['PLAYER', 'JOIN'], ['P', 'JOIN'], ['BOSS', 'JOIN_BOSS'], ['B', 'JOIN_BOSS'],
     ['A', 'ATTACK'], ['đánh boss đi', 'ATTACK'],
     ['S', 'SKILL'], ['tuyệt kỹ', 'SKILL'],
     ['Hồi máu', 'HEAL'], ['D', 'DEFEND'], ['def', 'DEFEND'],
@@ -74,6 +74,8 @@ test('typed comments create one stable viewer and send recognized commands throu
     assert.equal(join.action, 'JOIN');
     assert.equal(engine.getSnapshot().players.length, 1);
     assert.equal(engine.getSnapshot().players[0].displayName, 'Mèo Đen');
+    assert.equal(engine.getSnapshot().players[0].characterId, 'zoro');
+    assert.equal(engine.getSnapshot().factionMembers[0].faction, 'PLAYER');
 
     const repeatedJoin = await simulation.handleComment({ eventId: 'typed-comment-join-again', displayName: 'Mèo Đen', text: 'join' });
     assert.equal(repeatedJoin.status, 'REJECTED');

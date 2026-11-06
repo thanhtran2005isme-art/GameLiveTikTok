@@ -83,3 +83,13 @@ Dashboard should show state, last event time and a safe error summary. Do not lo
 8. Verify no secrets appear in frontend bundles or logs.
 
 Keep SimulationAdapter usable even if the TikTok connector becomes unavailable.
+
+
+## Two-faction event normalization
+
+- Normalize a chat command `PLAYER` / `P` / `JOIN` to Player-faction join, and `BOSS` / `B` to Boss-supporter join.
+- The user identity must be stable across events so GameEngine can enforce one faction per round. Nickname-derived IDs are only for Simulation Mode; use the connector's stable user ID in production.
+- A real GIFT event must resolve the viewer's already selected faction before changing Energy. Map gift ID/value and completed streak count to a validated Energy contribution; do not treat every packet in a gift streak as a separate gift unless the connector confirms that behavior.
+- A user who has not selected a faction cannot add Energy. A user cannot switch factions during the round.
+- Boss supporters are not combat fighters and must never be added to the Player roster. Only the Player faction receives fighter auto-combat and player HP/shield state.
+- Current `+20 Energy` is a simulation placeholder only. Real gift-value mapping and balance must be configured after connector payloads and actual gift values are verified.

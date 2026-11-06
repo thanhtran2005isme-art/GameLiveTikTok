@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import Phaser from 'phaser';
 import type { GameSnapshot } from '../types';
 import { BossArenaScene } from './BossArenaScene';
-import Hero69Character from './Hero69Character';
+import ZoroFightersLayer from './ZoroFightersLayer';
 
 interface GameCanvasProps { snapshot: GameSnapshot; className?: string }
 
@@ -39,7 +39,7 @@ export default function GameCanvas({ snapshot, className = '' }: GameCanvasProps
   return (
     <div className={'game-canvas-host ' + className} aria-label="Đấu trường Boss Battle">
       <div ref={hostRef} className="game-phaser-host" />
-      <Hero69Character snapshot={snapshot} />
+      <ZoroFightersLayer snapshot={snapshot} />
     </div>
   );
 }

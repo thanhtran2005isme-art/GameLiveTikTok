@@ -206,12 +206,68 @@ test('Boss victory stops further timer changes; a fresh round restores Boss HP',
 });
 
 
-test('GIFT simulation does not auto-create a combat player', () => {
-  const snapshot = createInitialSnapshot(1_000);
-  const result = apply(snapshot, request('non-player', 'Supporter', 'GIFT'), 1_001);
-  assert.equal(result.result.accepted, true);
-  assert.equal(result.snapshot.players.length, 0);
-  assert.equal(result.snapshot.teamEnergy, 20);
+test('GIFT requires a faction and charges only the selected side', () => {
+  let snapshot = createInitialSnapshot(1_000);
+  const unassignedGift = apply(snapshot, request('supporter', 'Supporter', 'GIFT'), 1_001);
+  assert.equal(unassignedGift.result.code, 'FACTION_REQUIRED');
+  assert.equal(unassignedGift.snapshot.players.length, 0);
+
+  const playerJoin = apply(snapshot, request('player-one', 'Player One', 'JOIN'), 1_002);
+  snapshot = playerJoin.snapshot;
+  const playerGift = apply(snapshot, request('player-one', 'Player One', 'GIFT'), 1_003);
+  snapshot = playerGift.snapshot;
+  assert.equal(playerGift.result.accepted, true);
+  assert.equal(snapshot.playerEnergy, 20);
+  assert.equal(snapshot.bossEnergy, 0);
+  assert.equal(snapshot.players.length, 1);
+  assert.equal(snapshot.factionMembers.find((member) => member.id === 'player-one')?.contribution, 20);
+
+  const bossJoin = apply(snapshot, request('boss-one', 'Boss One', 'JOIN_BOSS'), 1_004);
+  snapshot = bossJoin.snapshot;
+  const bossGift = apply(snapshot, request('boss-one', 'Boss One', 'GIFT'), 1_005);
+  snapshot = bossGift.snapshot;
+  assert.equal(bossGift.result.accepted, true);
+  assert.equal(snapshot.playerEnergy, 20);
+  assert.equal(snapshot.bossEnergy, 20);
+  assert.equal(snapshot.players.length, 1);
+  assert.equal(snapshot.factionMembers.find((member) => member.id === 'boss-one')?.faction, 'BOSS');
+});
+
+test('viewers cannot switch factions during a match', () => {
+  let snapshot = createInitialSnapshot(1_000);
+  snapshot = apply(snapshot, request('locked-player', 'Locked Player', 'JOIN'), 1_001).snapshot;
+  const switched = apply(snapshot, request('locked-player', 'Locked Player', 'JOIN_BOSS'), 1_002);
+  assert.equal(switched.result.code, 'FACTION_LOCKED');
+  assert.equal(switched.snapshot.players.length, 1);
+  assert.equal(switched.snapshot.factionMembers[0].faction, 'PLAYER');
+});
+
+test('PLAYER faction ultimate damages Boss when its gift meter is full', () => {
+  let snapshot = createInitialSnapshot(1_000);
+  snapshot = apply(snapshot, request('p1', 'P1', 'JOIN'), 1_001).snapshot;
+  snapshot = startBattle(snapshot, 1_002).snapshot;
+  for (let i = 0; i < 5; i += 1) {
+    snapshot = apply(snapshot, request('p1', 'P1', 'GIFT', 'player-gift-' + i), 1_100 + i).snapshot;
+  }
+  assert.equal(snapshot.playerEnergy, 100);
+  const fired = tickBattle(snapshot, 1_400);
+  assert.equal(fired.bossHp, 25_000 - 2_500);
+  assert.equal(fired.playerEnergy, 0);
+  assert.equal(fired.factionEffects.at(-1)?.faction, 'PLAYER');
+});
+
+test('BOSS faction ultimate damages the whole Player team when its gift meter is full', () => {
+  let snapshot = createInitialSnapshot(1_000);
+  snapshot = apply(snapshot, request('p1', 'P1', 'JOIN'), 1_001).snapshot;
+  snapshot = apply(snapshot, request('b1', 'B1', 'JOIN_BOSS'), 1_002).snapshot;
+  snapshot = startBattle(snapshot, 1_003).snapshot;
+  for (let i = 0; i < 5; i += 1) {
+    snapshot = apply(snapshot, request('b1', 'B1', 'GIFT', 'boss-gift-' + i), 1_100 + i).snapshot;
+  }
+  const fired = tickBattle(snapshot, 1_400);
+  assert.equal(fired.players[0].hp, 100 - 35);
+  assert.equal(fired.bossEnergy, 0);
+  assert.equal(fired.factionEffects.at(-1)?.faction, 'BOSS');
 });
 
 

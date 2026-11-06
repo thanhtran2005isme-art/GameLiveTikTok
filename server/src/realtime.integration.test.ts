@@ -181,3 +181,49 @@ test('Dashboard can send TikTok-style text comments and receive parsed action re
     await new Promise<void>((resolve) => server.io.close(() => resolve()));
   }
 });
+
+
+test('Socket.IO comments assign both factions, lock switching and route gifts to the chosen side', async () => {
+  const server = createGameServer();
+  await new Promise<void>((resolve) => server.httpServer.listen(0, '127.0.0.1', resolve));
+  const address = server.httpServer.address() as AddressInfo;
+  const url = 'http://127.0.0.1:' + address.port;
+  const dashboard = createClient(url, { forceNew: true, autoConnect: false, transports: ['websocket'] }) as ClientSocket;
+  const sendComment = (request: SimulationCommentRequest): Promise<SimulationCommentResult> =>
+    new Promise((resolve) => dashboard.emit('simulation:comment:send', request, resolve));
+
+  try {
+    const connected = nextConnect(dashboard);
+    dashboard.connect();
+    await connected;
+
+    const bossJoin = await sendComment({ eventId: 'faction-boss-join', displayName: 'Boss Supporter', text: 'B' });
+    assert.equal(bossJoin.status, 'APPLIED');
+    assert.equal(bossJoin.action, 'JOIN_BOSS');
+    assert.equal(server.engine.getSnapshot().players.length, 0);
+    assert.equal(server.engine.getSnapshot().factionMembers[0]?.faction, 'BOSS');
+
+    const bossGift = await sendComment({ eventId: 'faction-boss-gift', displayName: 'Boss Supporter', text: 'GIFT' });
+    assert.equal(bossGift.status, 'APPLIED');
+    assert.equal(server.engine.getSnapshot().bossEnergy, 20);
+    assert.equal(server.engine.getSnapshot().playerEnergy, 0);
+
+    const switchedToPlayer = await sendComment({ eventId: 'faction-boss-switch', displayName: 'Boss Supporter', text: 'PLAYER' });
+    assert.equal(switchedToPlayer.status, 'REJECTED');
+    assert.equal(switchedToPlayer.actionAccepted, false);
+
+    const playerJoin = await sendComment({ eventId: 'faction-player-join', displayName: 'Player Fighter', text: 'P' });
+    assert.equal(playerJoin.status, 'APPLIED');
+    assert.equal(server.engine.getSnapshot().players.length, 1);
+    assert.equal(server.engine.getSnapshot().players[0]?.characterId, 'zoro');
+
+    const playerGift = await sendComment({ eventId: 'faction-player-gift', displayName: 'Player Fighter', text: 'GIFT' });
+    assert.equal(playerGift.status, 'APPLIED');
+    assert.equal(server.engine.getSnapshot().playerEnergy, 20);
+    assert.equal(server.engine.getSnapshot().bossEnergy, 20);
+  } finally {
+    server.simulationAdapter.stop();
+    dashboard.disconnect();
+    await new Promise<void>((resolve) => server.io.close(() => resolve()));
+  }
+});

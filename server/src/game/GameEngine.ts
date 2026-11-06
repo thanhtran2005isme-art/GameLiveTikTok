@@ -139,7 +139,7 @@ export class GameEngine {
       };
     }
 
-    if (!['JOIN', 'ATTACK', 'SKILL', 'HEAL', 'DEFEND', 'GIFT'].includes(action)) {
+    if (!['JOIN', 'JOIN_BOSS', 'ATTACK', 'SKILL', 'HEAL', 'DEFEND', 'GIFT'].includes(action)) {
       return {
         eventId,
         accepted: false,

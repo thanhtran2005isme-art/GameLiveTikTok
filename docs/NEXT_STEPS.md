@@ -7,8 +7,8 @@
 - **Project:** Boss Battle LIVE
 - **Repository:** https://github.com/thanhtran2005isme-art/GameLiveTikTok
 - **Branch:** main
-- **Updated:** 2026-11-04
-- **Current phase:** MVP 2.4 — Simulation Mode; TikTok connector remains future work
+- **Updated:** 2026-11-06
+- **Current phase:** MVP 2.5 — Two-faction Simulation + shared Zoro fighter model; TikTok connector remains future work
 - **Code status:** Server auto-combat plus Simulation Mode with virtual viewers and timed chat-like commands; TikTok LIVE API is not connected
 - **CI status:** Passed — 20 tests, typecheck and production build
 - **Real TikTok LIVE:** Not connected
@@ -166,3 +166,25 @@ npm run dev
 4. First help the user complete P0 local verification.
 5. Then choose the highest-priority unfinished task.
 6. Update PROJECT_STATUS, NEXT_STEPS, DEVELOPMENT_LOG, CHANGELOG and relevant technical docs before ending.
+
+
+## P0 — Verify the two-faction simulation and shared Zoro fighters
+
+1. Pull the latest `main` and restart `run.bat`.
+2. In the Dashboard comment simulator, send `PLAYER` or `P` using one nickname. Confirm this creates a Player fighter.
+3. Send `BOSS` or `B` using a different nickname. Confirm this adds a Boss supporter but does not create a fighter.
+4. Send `BOSS` from the Player nickname and `PLAYER` from the Boss nickname. Both must be rejected because faction choice is locked for the round.
+5. Send `GIFT` from each nickname. Confirm only the matching faction Energy increases by 20 and the contributor ranking changes.
+6. Reach 100 Energy for each side in a test match. Player should trigger TEAM ULTIMATE; Boss should trigger Hắc Ám Nova. Verify meters reset after the effect.
+7. Open `/game`. Confirm up to six Player fighters render with the same Zoro model but independently respond to attack/skill/damage/death events. Boss supporters must not appear as fighters.
+8. Confirm all players beyond the six visible fighters still auto-combat and remain on the leaderboard.
+9. Reset the round. Confirm Player fighters return to the new Lobby with reset contribution/Energy; Boss-only supporters can choose a side again.
+
+**Visual/performance validation:** six Spine instances plus Phaser are now used in the 16:9 Game Display. Check model clipping, readability on phone preview, browser GPU stability, and TikTok LIVE Studio capture. CI success alone does not prove visual rendering or performance.
+
+## P1 — Extend the model set when new character assets are ready
+
+- Add the new model ID to `CharacterModelId`.
+- Register its JSON/atlas URLs and idle/attack/skill/damage/win/dead mappings in `src/game/characterModels.ts`.
+- Keep combat values and faction rules in GameEngine independent of model IDs.
+- Decide how users select a model before changing the default from `zoro`.

@@ -87,3 +87,20 @@ Record decisions that affect product direction or architecture. Do not silently 
 - **Implementation:** reuse the same Spine 3.8 WebGL Player, existing Vite asset URLs and one model instance; expose all 14 clips with loop / one-shot and replay controls.
 - **Consequence:** visual defects can be isolated from gameplay bugs. The gallery does not send Socket.IO messages or alter GameEngine state.
 - **Status:** implemented; manual browser visual validation pending.
+
+
+## ADR-013 — Two viewer factions with side-specific gift Energy
+- **Date:** 2026-11-06
+- **Decision:** viewers choose either the Player fighter faction or the Boss supporter faction for each round. Their faction cannot change until the next round.
+- **Reason:** create a meaningful choice and competition between two groups while preserving the cooperative Boss battle for Player fighters.
+- **Implementation:** PLAYER/P/JOIN creates a fighter; BOSS/B creates a supporter only. Simulated gifts add 20 Energy to the chosen faction. Player Energy at 100 triggers TEAM ULTIMATE; Boss Energy at 100 triggers Hắc Ám Nova. Each side has separate contribution ranking.
+- **Consequence:** Boss supporters do not count as Player fighters and cannot use Player combat commands. Real TikTok gifts will be mapped to this system only after the LIVE adapter is implemented.
+- **Status:** implemented in Simulation Mode; game balance and visual effects require playtesting.
+
+## ADR-014 — Temporary shared Zoro model with a character registry
+- **Date:** 2026-11-06
+- **Decision:** all Player fighters initially use the same Hero 69/Zoro Spine model. The model ID is stored on each fighter and resolved through a central character registry.
+- **Reason:** reuse the available model now while allowing more characters to be added later without coupling combat rules to specific assets.
+- **Implementation:** `characterId: 'zoro'`, `src/game/characterModels.ts`, individual Spine animation instances per visible fighter.
+- **Consequence:** Game Display renders up to six Zoro fighters concurrently; all players remain in server combat calculations. Boss supporters do not render as fighters.
+- **Status:** implemented; browser/LIVE Studio visual and performance validation pending.
