@@ -1,3 +1,23 @@
+## 2026-11-09 — Session: P2 TikTok LIVE adapter foundation
+
+**Scope:** MVP 3 input integration, while preserving MVP 2.6 symmetric PvP and P1 presentation work.
+
+**Implemented**
+- Extracted shared command parsing and added server-side TikTokAdapter.
+- CHAT → stable tiktok:{userId} identity → GameCommandRequest → GameEngine.
+- LIKE → deduplicated cumulative count + configurable milestones.
+- GIFT → streak-aware completion and telemetry, with no automatic Energy grant.
+- Bounded reconnect, explicit offline/stream-end state, safe errors and throttled status updates.
+- Dashboard connect/disconnect controls and server-side environment configuration.
+
+**Validation design**
+- Fake connector tests cover chat routing, 64-bit ID preservation, duplicate events, ordinary comments, likes, completed gift streaks and reconnect.
+- CI on commit 4133464: 39/39 tests PASS, TypeScript PASS, production build PASS.
+- Live integration remains gated on optional package license acceptance and a controlled active LIVE session.
+
+**Risk decision**
+- Candidate package is v2.5.0 / AGPL-3.0-only. It is dynamically loaded and not committed as a dependency until the owner accepts the license. No TikTok cookies/session credentials are used.
+
 ## 2026-11-09 — FE P1 combat presentation
 
 Scope: ordered Zoro animations, two-team facing, Heal/Shield/Ultimate VFX, six-fighter view rotation, compact HUD and post-match scoreboard.

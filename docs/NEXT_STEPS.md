@@ -1,3 +1,14 @@
+## 2026-11-09 — P2 / MVP 3 manual acceptance
+
+- Review and explicitly accept or reject the optional connector's AGPL-3.0-only license before installing it.
+- If accepted, run npm install, then npm install --no-save --package-lock=false tiktok-live-connector@2.5.0.
+- Copy .env.example to .env; set the public TIKTOK_LIVE_USERNAME. Keep TIKTOK_LIVE_AUTO_CONNECT=false for manual Dashboard control. Optional SIGN_API_KEY is server-only.
+- Start a LIVE controlled by the developer and connect from Dashboard. Confirm CONNECTED state, room ID, chat commands, like totals and completed gift streaks.
+- Test network loss/recovery and LIVE end; confirm bounded retry/no retry storm.
+- Run Simulation Mode while TikTok is disconnected and verify gameplay continues.
+- Do not map real gifts to Energy until gift IDs, values, streak behavior and faction rules have an approved balance table.
+- Do not expose the unauthenticated game server beyond loopback.
+
 ## 2026-11-09 — P1 visual acceptance after pull
 - Verify 3v3: Zoro is visibly larger, feet stay on the floor, and each name/HP plate sits directly above its own head without covering the sprite.
 - Verify 6v6: compact fighters and nameplates do not overlap adjacent lanes.

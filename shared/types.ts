@@ -148,6 +148,32 @@ export interface SimulationStatus {
   intervalMs: number;
 }
 
+export type TikTokLiveState = 'DISCONNECTED' | 'CONNECTING' | 'CONNECTED' | 'RECONNECTING' | 'ERROR';
+export type TikTokEventKind = 'CHAT' | 'LIKE' | 'GIFT';
+
+export interface TikTokLiveStatus {
+  state: TikTokLiveState;
+  enabled: boolean;
+  username: string | null;
+  roomId: string | null;
+  lastEventAt: number | null;
+  lastEventType: TikTokEventKind | null;
+  lastEventSummary: string | null;
+  eventsReceived: number;
+  commandsApplied: number;
+  commandsRejected: number;
+  commentsIgnored: number;
+  duplicateEvents: number;
+  likesTotal: number;
+  likeMilestones: number;
+  likeMilestoneSize: number;
+  giftStreaksCompleted: number;
+  giftItemsCompleted: number;
+  lastError: string | null;
+  reconnectAttempt: number;
+  nextReconnectAt: number | null;
+}
+
 export interface SimulationCommentRequest {
   eventId: string;
   displayName: string;
@@ -169,8 +195,9 @@ export interface ServerToClientEvents {
   'game:snapshot': (snapshot: GameSnapshot) => void;
   'game:action-result': (result: ActionResult) => void;
   'game:admin-result': (result: AdminResult) => void;
-  'server:status': (status: { state: 'online'; phase: 'mvp2'; queueDepth: number }) => void;
+  'server:status': (status: { state: 'online'; phase: 'mvp2' | 'mvp3'; queueDepth: number }) => void;
   'simulation:status': (status: SimulationStatus) => void;
+  'tiktok:status': (status: TikTokLiveStatus) => void;
 }
 
 export interface ClientToServerEvents {
@@ -179,6 +206,8 @@ export interface ClientToServerEvents {
   'admin:reset': () => void;
   'admin:simulation:start': (viewerCount: number) => void;
   'admin:simulation:stop': () => void;
+  'admin:tiktok:connect': (username: string) => void;
+  'admin:tiktok:disconnect': () => void;
   'simulation:comment:send': (request: SimulationCommentRequest, acknowledge: (result: SimulationCommentResult) => void) => void;
 }
 

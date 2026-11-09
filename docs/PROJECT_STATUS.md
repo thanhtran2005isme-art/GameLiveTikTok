@@ -1,3 +1,21 @@
+## 2026-11-09 — P2 / MVP 3 TikTok adapter foundation
+
+**Branch:** feat/mvp3-tiktok-live-adapter (stacked on Draft PR #1 / P1 visual branch).
+
+- Added a platform-neutral TikTokAdapter; it submits parsed CHAT commands to the existing authoritative GameEngine. SimulationAdapter remains separate.
+- Extracted a shared comment-command parser so Simulation and TikTok use the same aliases.
+- Added modern nested CHAT / LIKE / GIFT payload normalization. Platform user IDs remain strings; missing stable IDs/message IDs are ignored.
+- LIKE totals are deduplicated and batched into configurable telemetry milestones. No Energy reward is assumed.
+- Streakable GIFT packets are counted only at repeatEnd === 1, deduplicated by group/message ID, and recorded as telemetry only. Real gifts do not inherit the demo +20 Energy rule.
+- Added bounded reconnect with exponential backoff, offline/stream-end handling, status broadcasts, throttled Dashboard updates and safe error summaries.
+- Added Dashboard connect/disconnect controls, TikTok status counters, optional server-side .env configuration and health diagnostics.
+- Connector tiktok-live-connector@2.5.0 is dynamically loaded only when requested. It is not added to package.json or package-lock because its package license is AGPL-3.0-only and the repository has no root license decision.
+- Automated fake-connection tests cover command routing, IDs, dedupe, likes, gift streaks and reconnect.
+
+**Validation:** CI PASS — 39/39 tests, TypeScript PASS, production build PASS (commit 4133464).
+
+**Not complete yet:** optional connector package is not installed pending explicit AGPL-3.0-only license acceptance; no controlled LIVE session has been tested; gift-to-Energy balance mapping is intentionally deferred; no TikTok session cookies are used.
+
 ## 2026-11-09 — FE P1 complete in Draft PR #1
 
 - Backend supportEvents now identifies actual HEAL/DEFEND source, target, amount and sequence. Shield caps send the actual granted amount.
