@@ -40,14 +40,24 @@ function stringValue(...values: unknown[]): string | null {
   return null;
 }
 
-function safeCount(value: unknown): number | null {
+function safeCount(value: unknown, maximum = 1_000_000): number | null {
   const parsed = typeof value === 'number'
     ? value
     : typeof value === 'string' && /^\d+$/.test(value.trim())
       ? Number(value)
       : null;
   if (parsed === null || !Number.isSafeInteger(parsed) || parsed < 0) return null;
-  return Math.min(parsed, 1_000_000);
+  return Math.min(parsed, maximum);
+}
+
+function identifierValue(...values: unknown[]): string | null {
+  for (const value of values) {
+    if (typeof value === 'string' && value.trim()) return value.trim();
+    if (typeof value === 'bigint') return value.toString();
+    // Refuse unsafe JS numbers: their original 64-bit value may already be rounded.
+    if (typeof value === 'number' && Number.isSafeInteger(value)) return String(value);
+  }
+  return null;
 }
 
 function safeDisplayName(value: unknown): string {
@@ -90,9 +100,9 @@ function stableEventId(
   options: { preferGroupId?: boolean; allowLikeTotal?: boolean } = {},
 ): string | null {
   const common = asRecord(payload.common);
-  const groupId = stringValue(payload.groupId, payload.group_id);
-  const messageId = stringValue(common.msgId, payload.msgId, payload.msg_id);
-  const total = options.allowLikeTotal ? stringValue(payload.total) : null;
+  const groupId = identifierValue(payload.groupId, payload.group_id);
+  const messageId = identifierValue(common.msgId, payload.msgId, payload.msg_id);
+  const total = options.allowLikeTotal ? identifierValue(payload.total) : null;
   const rawId = options.preferGroupId
     ? groupId ?? messageId ?? total
     : messageId ?? groupId ?? total;
@@ -106,14 +116,14 @@ function stableEventId(
 
 function eventRoomId(payload: UnknownRecord, fallback: string | null): string | null {
   const common = asRecord(payload.common);
-  return stringValue(common.roomId, payload.roomId, fallback);
+  return identifierValue(common.roomId, payload.roomId, fallback);
 }
 
 function userFrom(payload: UnknownRecord): { id: string | null; displayName: string } {
   const user = asRecord(payload.user);
   return {
     // Keep 64-bit platform IDs as strings. Never pass them through Number().
-    id: stringValue(user.id, user.userId, user.user_id),
+    id: identifierValue(user.id, user.userId, user.user_id),
     displayName: safeDisplayName(user.displayId ?? user.uniqueId ?? user.nickname),
   };
 }
@@ -412,9 +422,9 @@ export class TikTokAdapter {
       return;
     }
     const count = safeCount(payload.count) ?? 0;
-    const total = safeCount(payload.total);
+    const total = safeCount(payload.total, Number.MAX_SAFE_INTEGER);
     const likesTotal = total === null
-      ? this.status.likesTotal + count
+      ? Math.min(Number.MAX_SAFE_INTEGER, this.status.likesTotal + count)
       : Math.max(this.status.likesTotal, total);
     const likeMilestones = Math.floor(likesTotal / this.likeMilestoneSize);
     this.recordEvent('LIKE', user.id ? user.displayName + ' gửi +' + count + ' like' : 'Nhận cập nhật like', {
@@ -429,7 +439,7 @@ export class TikTokAdapter {
     const user = userFrom(payload);
     const giftType = safeCount(gift.type);
     const repeatEnd = safeCount(payload.repeatEnd);
-    const giftId = stringValue(payload.giftId, payload.gift_id, gift.id);
+    const giftId = identifierValue(payload.giftId, payload.gift_id, gift.id);
     const giftName = safeDisplayName(gift.name ?? asRecord(payload.extendedGiftInfo).name ?? (giftId ? 'Gift ' + giftId : 'Gift'));
     const roomId = eventRoomId(payload, this.status.roomId);
 
@@ -453,7 +463,7 @@ export class TikTokAdapter {
     const count = safeCount(payload.repeatCount ?? payload.comboCount) ?? 1;
     this.recordEvent('GIFT', user.displayName + ' gửi ' + giftName + ' ×' + count + ' (đã nhận; chưa map Energy)', {
       giftStreaksCompleted: this.status.giftStreaksCompleted + 1,
-      giftItemsCompleted: this.status.giftItemsCompleted + count,
+      giftItemsCompleted: Math.min(Number.MAX_SAFE_INTEGER, this.status.giftItemsCompleted + count),
     });
     // Real gifts are telemetry-only until a per-gift Energy/balance mapping is approved.
   }

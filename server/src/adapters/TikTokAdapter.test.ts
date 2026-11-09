@@ -166,9 +166,11 @@ test('missing platform user ID and missing stable chat message ID never create g
     await adapter.connect('streamer');
     connection.emit('chat', { common: { roomId: 'room-1' }, user: { displayId: 'no-id' }, content: 'PLAYER' });
     connection.emit('chat', { common: { msgId: 'has-id' }, user: { displayId: 'no-platform-id' }, content: 'PLAYER' });
+    connection.emit('chat', { common: { msgId: 'unsafe-user-id' }, user: { id: 90071992547409932, displayId: 'rounded-id' }, content: 'PLAYER' });
+    connection.emit('chat', { common: { msgId: 90071992547409932 }, user: { id: '12345', displayId: 'rounded-message-id' }, content: 'PLAYER' });
     await tick();
     assert.equal(engine.getSnapshot().factionMembers.length, 0);
-    assert.equal(adapter.getStatus().commentsIgnored, 2);
+    assert.equal(adapter.getStatus().commentsIgnored, 4);
   } finally {
     await adapter.disconnect();
   }
