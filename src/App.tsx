@@ -41,6 +41,7 @@ const EMPTY_SNAPSHOT: GameSnapshot = {
   latestAction: null,
   latestActorId: null,
   combatEvents: [],
+  supportEvents: [],
   totalDamage: 0,
   lastTickAt: 0,
   nextBossAttackAt: 0,

@@ -7,7 +7,7 @@ const EMPTY: GameSnapshot = {
   bossHp: 0, bossMaxHp: 0, teamHp: 100, teamShield: 0, bossTeamHp: 100, bossTeamShield: 0, playerEnergy: 0, bossEnergy: 0,
   playerEnergyReadyAt: null, bossEnergyReadyAt: null, factionMembers: [], factionEffects: [],
   remainingSeconds: 180, players: [], feed: [], actionSequence: 0, latestAction: null, totalDamage: 0,
-  latestActorId: null, combatEvents: [],
+  latestActorId: null, combatEvents: [], supportEvents: [],
   lastTickAt: 0, nextBossAttackAt: 0, bossAttackCount: 0, bossTargetCursor: 0,
 };
 

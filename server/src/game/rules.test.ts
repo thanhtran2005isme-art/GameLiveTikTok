@@ -141,3 +141,37 @@ test('reset preserves both teams but resets HP, stats, Energy and round outcome'
   assert.equal(s.playerEnergy,0);
   assert.equal(s.bossHp,100);
 });
+
+test('HEAL emits authoritative target-specific positive HP support event', () => {
+  let s = setup();
+  s = act(s, 'p2', 'JOIN', 1003).snapshot;
+  s = startBattle(s, 1005).snapshot;
+  s = act(s, 'b1', 'ATTACK', 1200).snapshot;
+  const heal = act(s, 'p2', 'HEAL', 1500);
+  assert.equal(heal.result.accepted, true);
+  assert.equal(heal.snapshot.supportEvents.length, 1);
+  const support = heal.snapshot.supportEvents[0];
+  assert.equal(support.playerId, 'p2');
+  assert.equal(support.targetId, 'p1');
+  assert.equal(support.faction, 'PLAYER');
+  assert.equal(support.action, 'HEAL');
+  assert.equal(support.amount, 16);
+  assert.equal(byId(heal.snapshot, 'p1').hp, 100);
+  assert.equal(byId(heal.snapshot, 'b1').hp, 100);
+});
+
+test('DEFEND emits actual shield gain and rejects unnecessary shield at cap', () => {
+  let s = begin();
+  for (let i=0; i<4; i++) {
+    const res=act(s,'p1','DEFEND',2000+i*4100);
+    assert.equal(res.result.accepted,true);
+    s=res.snapshot;
+  }
+  assert.equal(byId(s,'p1').shield,60);
+  assert.deepEqual(s.supportEvents.map(e=>e.amount),[15,15,15,15]);
+  const noShield=act(s,'p1','DEFEND',19000);
+  assert.equal(noShield.result.code,'NO_SHIELD_NEEDED');
+  assert.equal(noShield.snapshot.supportEvents.length,4);
+  const reset=resetBattle(s,20000);
+  assert.deepEqual(reset.supportEvents,[]);
+});

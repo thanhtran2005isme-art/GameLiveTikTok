@@ -58,6 +58,16 @@ export interface CombatEvent {
   at: number;
 }
 
+export interface SupportEvent {
+  sequence: number;
+  playerId: string;
+  targetId: string;
+  faction: Faction;
+  action: 'HEAL' | 'DEFEND';
+  amount: number; // Actual healed HP / shield granted, not requested amount.
+  at: number;
+}
+
 export interface GameSnapshot {
   status: GameStatus;
   winner: Faction | 'DRAW' | null;
@@ -83,6 +93,7 @@ export interface GameSnapshot {
   latestAction: GameAction | null;
   latestActorId: string | null;
   combatEvents: CombatEvent[];
+  supportEvents: SupportEvent[];
   totalDamage: number;
   lastTickAt: number;
   nextBossAttackAt: number;

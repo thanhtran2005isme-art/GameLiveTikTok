@@ -93,7 +93,7 @@ export function createInitialSnapshot(now = Date.now()): GameSnapshot {
     playerEnergy: 0, bossEnergy: 0, playerEnergyReadyAt: null, bossEnergyReadyAt: null,
     factionMembers: [], factionEffects: [], remainingSeconds: ROUND_SECONDS, players: [],
     feed: [feed('SYSTEM', 'Bình luận PLAYER/P hoặc BOSS/B để chọn phe.', 'system', now)],
-    actionSequence: 0, latestAction: null, latestActorId: null, combatEvents: [], totalDamage: 0,
+    actionSequence: 0, latestAction: null, latestActorId: null, combatEvents: [], supportEvents: [], totalDamage: 0,
     lastTickAt: now, nextBossAttackAt: 0, bossAttackCount: 0, bossTargetCursor: 0,
   };
 }
@@ -114,7 +114,7 @@ export function resetBattle(snapshot: GameSnapshot, now = Date.now()): GameSnaps
   const members: FactionMember[] = players.map(p => ({ id: p.id, displayName: p.displayName, faction: p.faction, contribution: 0, joinedAt: p.joinedAt }));
   return { ...snapshot, ...bars(players), players, factionMembers: members, winner: null, status: 'LOBBY',
     round: snapshot.round + 1, remainingSeconds: ROUND_SECONDS, playerEnergy: 0, bossEnergy: 0,
-    playerEnergyReadyAt: null, bossEnergyReadyAt: null, factionEffects: [], combatEvents: [],
+    playerEnergyReadyAt: null, bossEnergyReadyAt: null, factionEffects: [], combatEvents: [], supportEvents: [],
     totalDamage: 0, actionSequence: snapshot.actionSequence + 1, latestAction: null, latestActorId: null,
     lastTickAt: now, feed: log(snapshot, 'SYSTEM', 'Vòng mới. Hai đội đã hồi đầy HP.', 'system', now) };
 }
@@ -185,13 +185,21 @@ export function applyPlayerAction(snapshot: GameSnapshot, request: GameCommandRe
       if (p.id === target.id) return { ...p, hp: p.hp + amount };
       return p;
     });
-    const next = { ...snapshot, ...bars(players), players, actionSequence: snapshot.actionSequence + 1, latestAction: 'HEAL' as const, latestActorId: id, feed: log(snapshot, name, 'hồi ' + amount + ' HP cho đồng đội ' + target.displayName + '.', 'heal', now) };
+    const sequence = snapshot.actionSequence + 1;
+    const next = { ...snapshot, ...bars(players), players, actionSequence: sequence, latestAction: 'HEAL' as const, latestActorId: id,
+      supportEvents: [...snapshot.supportEvents, { sequence, playerId: id, targetId: target.id, faction: player.faction, action: 'HEAL' as const, amount, at: now }].slice(-64),
+      feed: log(snapshot, name, 'hồi ' + amount + ' HP cho đồng đội ' + target.displayName + '.', 'heal', now) };
     return { snapshot: next, result: result(request, true, 'ACCEPTED', 'Đã hồi máu đồng đội.') };
   }
   if (request.action === 'DEFEND') {
     const amount = player.role === 'GUARDIAN' ? 30 : 15;
-    const players = snapshot.players.map(p => p.id === id ? { ...p, shield: Math.min(60, p.shield + amount), support: p.support + amount, cooldowns: { ...p.cooldowns, DEFEND: now + ACTION_COOLDOWNS.DEFEND! } } : p);
-    const next = { ...snapshot, ...bars(players), players, actionSequence: snapshot.actionSequence + 1, latestAction: 'DEFEND' as const, latestActorId: id, feed: log(snapshot, name, 'tạo khiên phòng thủ.', 'defend', now) };
+    const shieldGained = Math.max(0, Math.min(60, player.shield + amount) - player.shield);
+    if (shieldGained === 0) return { snapshot, result: result(request, false, 'NO_SHIELD_NEEDED', 'Khiên đã đạt giới hạn.') };
+    const players = snapshot.players.map(p => p.id === id ? { ...p, shield: p.shield + shieldGained, support: p.support + shieldGained, cooldowns: { ...p.cooldowns, DEFEND: now + ACTION_COOLDOWNS.DEFEND! } } : p);
+    const sequence = snapshot.actionSequence + 1;
+    const next = { ...snapshot, ...bars(players), players, actionSequence: sequence, latestAction: 'DEFEND' as const, latestActorId: id,
+      supportEvents: [...snapshot.supportEvents, { sequence, playerId: id, targetId: id, faction: player.faction, action: 'DEFEND' as const, amount: shieldGained, at: now }].slice(-64),
+      feed: log(snapshot, name, 'tạo ' + shieldGained + ' khiên phòng thủ.', 'defend', now) };
     return { snapshot: next, result: result(request, true, 'ACCEPTED', 'Đã phòng thủ.') };
   }
   return { snapshot, result: result(request, false, 'INVALID_ACTION', 'Lệnh không hợp lệ.') };
