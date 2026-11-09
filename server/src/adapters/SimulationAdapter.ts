@@ -1,10 +1,9 @@
 import type { ActionResult, GameAction, GameCommandRequest, SimulationCommentRequest, SimulationCommentResult, SimulationStatus } from '../../../shared/types.js';
 import type { GameEngine } from '../game/GameEngine.js';
+import { parseGameCommandComment } from './commentCommandParser.js';
 
 const MAX_SIMULATED_VIEWERS = 12;
 const DEFAULT_INTERVAL_MS = 2_500;
-
-import { parseGameCommandComment } from './commentCommandParser.js';
 export { parseGameCommandComment as parseSimulationComment } from './commentCommandParser.js';
 
 function stableCommenterId(displayName: string): string {
@@ -37,9 +36,9 @@ const CHAT_CYCLE: Array<{ viewerIndex: number; action: Exclude<GameAction, 'JOIN
 ];
 
 /**
- * Simulation input adapter. It uses exactly the same GameCommandRequest and
- * GameEngine validation path as a future TikTok adapter, but generates local
- * virtual viewers and timed chat-like actions instead of platform events.
+ * Simulation input adapter. It uses the same GameCommandRequest and GameEngine
+ * validation path as TikTokAdapter, but generates local virtual viewers and
+ * timed chat-like actions instead of platform events.
  */
 export class SimulationAdapter {
   private timer: ReturnType<typeof setInterval> | undefined;

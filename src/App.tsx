@@ -118,6 +118,7 @@ function useGameConnection() {
     });
     socket.on('disconnect', () => {
       setConnection('disconnected');
+      setTikTokStatus(EMPTY_TIKTOK_STATUS);
       setNotice('Mất kết nối Game Server. Đang thử kết nối lại...');
     });
     socket.on('connect_error', () => {
