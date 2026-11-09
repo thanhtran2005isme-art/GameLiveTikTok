@@ -121,3 +121,42 @@
 .faction-roster-heading span{font-size:9px;color:#b2bfd2}
 .faction-roster-boss .roster-item .roster-name strong{color:#ffd0da}
 .faction-roster-pvp .empty-roster{padding:14px 8px}
+
+
+/* FE P0: independent, readable overhead HP HUD + larger Spine characters at every 1v1–6v6 size.
+   Per-fighter x/width/height comes from fighterLayout.ts (same 1600x900 coords as Phaser). */
+.zoro-fighter{z-index:2;pointer-events:none;isolation:isolate;transition:opacity .2s}
+.zoro-fighter-player{position:absolute;inset:auto auto 0 50%;transform:translateX(-50%);width:135%;height:91%;min-height:0;overflow:visible}
+.zoro-fighter-player .spine-player,.zoro-fighter-player .spine-player canvas{width:100%!important;height:100%!important}
+.zoro-fighter-hud{position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:4;width:100%;min-width:102px;max-width:185px;padding:6px 7px 5px;border:1px solid rgba(109,230,184,.7);border-radius:7px;background:rgba(5,15,25,.94);box-shadow:0 3px 16px rgba(0,0,0,.75);text-shadow:0 1px 2px #03090c}
+.zoro-fighter-boss .zoro-fighter-hud{border-color:rgba(246,116,148,.8)}
+.zoro-fighter-header{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0}
+.zoro-fighter-name{display:block;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#b4ffdb;font-size:clamp(9px,.8vw,13px);font-weight:900}
+.zoro-fighter-boss .zoro-fighter-name{color:#ffadbe}
+.zoro-fighter-hp-value{flex:0 0 auto;color:#f7fffa;font-size:clamp(8px,.74vw,12px);font-weight:900;font-variant-numeric:tabular-nums}
+.zoro-fighter-hp{height:8px;margin:5px 0 4px;border:1px solid rgba(255,255,255,.26);border-radius:100px;overflow:hidden;background:rgba(9,18,30,.95)}
+.zoro-fighter-hp i{display:block;height:100%;border-radius:inherit;background:#57e3ab;transition:width .24s linear;box-shadow:0 0 6px rgba(73,235,164,.45)}
+.zoro-fighter-boss .zoro-fighter-hp i{background:#fa8199;box-shadow:0 0 6px rgba(248,101,139,.5)}
+.zoro-fighter-hp-wounded .zoro-fighter-hp i,.zoro-fighter-boss.zoro-fighter-hp-wounded .zoro-fighter-hp i{background:#ffb34f}
+.zoro-fighter-hp-critical .zoro-fighter-hp i,.zoro-fighter-boss.zoro-fighter-hp-critical .zoro-fighter-hp i{background:#fa4458}
+.zoro-fighter-details{display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:10px;color:#c4d0e0;font-size:clamp(8px,.55vw,10px);font-weight:800;line-height:1}
+.zoro-fighter-shield{color:#91c8ff;white-space:nowrap}
+.zoro-fighter-compact .zoro-fighter-hud{min-width:93px;padding:5px}
+.zoro-fighter-compact .zoro-fighter-name{font-size:10px}
+.zoro-fighter-compact .zoro-fighter-hp-value{font-size:9px}
+.zoro-fighter-compact .zoro-fighter-hp{height:7px}
+.zoro-fighter-compact .zoro-fighter-details{font-size:8px}
+.zoro-fighter-state-tag{position:absolute;z-index:5;top:55%;left:50%;transform:translateX(-50%);white-space:nowrap;padding:5px 8px;border-radius:6px;border:1px solid rgba(255,255,255,.3);background:rgba(6,10,18,.86);font-size:11px;font-weight:900;text-shadow:0 2px 4px black;color:#fff;box-shadow:0 2px 14px rgba(0,0,0,.6)}
+.zoro-fighter-state-dead .zoro-fighter-player{opacity:.38;filter:grayscale(.95)}
+.zoro-fighter-state-dead .zoro-fighter-hud{border-color:#8a909d}
+.zoro-fighter-state-dead .zoro-fighter-hp i{width:0!important}
+.zoro-fighter-state-dead .zoro-fighter-state-tag{color:#c9cdd4}
+.zoro-fighter-state-lost .zoro-fighter-player{opacity:.7;filter:grayscale(.6)}
+.zoro-fighter-state-win .zoro-fighter-state-tag{color:#ffe197;border-color:#f4c166}
+.zoro-fighter-state-fighting .zoro-fighter-state-tag,.zoro-fighter-state-ready .zoro-fighter-state-tag{display:none}
+.zoro-fighter.is-hit .zoro-fighter-hud{animation:zoro-hud-hit .42s ease-out}
+.zoro-fighter.is-hit .zoro-fighter-player{animation:zoro-model-hit .4s ease-out}
+@keyframes zoro-hud-hit{0%,32%{filter:brightness(1.8)}100%{filter:brightness(1)}}
+@keyframes zoro-model-hit{0%{filter:brightness(2)}35%{filter:brightness(1.7)}100%{filter:brightness(1)}}
+@media(max-width:900px){.zoro-fighter-hud{padding:4px 5px;min-width:85px}.zoro-fighter-name{font-size:9px}.zoro-fighter-hp-value{font-size:8px}.zoro-fighter-hp{height:6px;margin:3px 0}.zoro-fighter-details{font-size:7px}.zoro-fighter-compact .zoro-fighter-hud{min-width:77px}.zoro-fighter-compact .zoro-fighter-name{font-size:8px}.zoro-fighter-state-tag{font-size:9px}}
+@media(prefers-reduced-motion:reduce){.zoro-fighter.is-hit .zoro-fighter-hud,.zoro-fighter.is-hit .zoro-fighter-player{animation:none}.zoro-fighter-hp i{transition:none}}

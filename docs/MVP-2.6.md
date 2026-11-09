@@ -55,3 +55,11 @@ Date: 2026-11-09. Feature branch: feat/mvp2-6-symmetric-factions. Draft PR: http
 ## Clarification: PvP, not a world Boss raid
 
 Player/green and Boss/red are two teams of viewer-controlled Zoro fighters fighting each other. There is no independent Azrael NPC health bar, boss-attack cycle, or damage target. The internal value bossHp is the sum of the **red team's fighter HP**, not a raid Boss. BOSS/B is retained as a legacy team-selection command; both teams have identical underlying combat rules. Dashboard and the arena present both teams on equal footing.
+
+## Frontend P0 — fighter visibility and state
+
+- Individual overhead HP bars with numeric `hp/maxHp`, shield display, wounded/critical colors.
+- Per-faction winner/dead/defeat visual state; dead fighters never switch to win due to a global match state.
+- Shared arena slot positioning (`fighterLayout.ts`) for Zoro and Phaser popup targets; 1v1–6v6 layout varies in size.
+- Spine rendering uses explicit host dimensions and stable Hero_69 viewport; visual tuning in Chrome/Edge and TikTok LIVE Studio still requires manual review.
+- Headless tests added for HP state, winner animation priority and exact visible target position.

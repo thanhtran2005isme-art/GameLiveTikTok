@@ -1,15 +1,29 @@
-import type { Faction, GameSnapshot } from '../types';
-import { MAX_VISIBLE_PLAYERS } from '../types';
+import type { GameSnapshot } from '../types';
+import { ARENA_HEIGHT, ARENA_WIDTH, getFighterSlots } from './fighterLayout';
 import ZoroFighter from './ZoroFighter';
 
 export default function ZoroFightersLayer({ snapshot }: { snapshot: GameSnapshot }) {
-  const getTeam = (faction: Faction) => snapshot.players.filter(p => p.faction === faction).slice(0, MAX_VISIBLE_PLAYERS);
+  const fighters = new Map(snapshot.players.map(player => [player.id, player]));
   return (
-    <div className="zoro-fighters-layer" aria-label="Hai phe Zoro đối kháng">
-      {getTeam('PLAYER').map((player, index) =>
-        <ZoroFighter key={player.id + ':' + player.characterId} player={player} snapshot={snapshot} left={8 + index * 7.1} />)}
-      {getTeam('BOSS').map((player, index) =>
-        <ZoroFighter key={player.id + ':' + player.characterId} player={player} snapshot={snapshot} left={57 + index * 7.1} />)}
+    <div className="zoro-fighters-layer" aria-label="Hai đội Zoro đối kháng, HP riêng cho mỗi chiến binh">
+      {getFighterSlots(snapshot).map(slot => {
+        const player = fighters.get(slot.id);
+        if (!player) return null;
+        return (
+          <ZoroFighter
+            key={player.id + ':' + player.characterId}
+            player={player}
+            snapshot={snapshot}
+            position={{
+              left: slot.x / ARENA_WIDTH * 100 + '%',
+              bottom: (ARENA_HEIGHT - slot.feetY) / ARENA_HEIGHT * 100 + '%',
+              width: slot.width / ARENA_WIDTH * 100 + '%',
+              height: slot.height / ARENA_HEIGHT * 100 + '%',
+            }}
+            compact={slot.count >= 5}
+          />
+        );
+      })}
     </div>
   );
 }
