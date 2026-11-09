@@ -33,7 +33,7 @@
 
 **Work:** reviewed main, relevant documentation and the real GameEngine/Socket.IO/fighter presentation paths; added 1v1/3v3/6v6/8v8 roster, reconnect and reset assertions to `server/src/realtime.integration.test.ts`. Clarified that archival architecture sections are historical and recorded pending Windows/LIVE Studio gates.
 
-**Automated verification:** new commit's GitHub Actions CI (npm test, npm run typecheck, npm run build) must be inspected after pushing. The pre-existing main CI at `ed7bd471` was successful; that is not evidence for this new test.
+**Automated verification:** GitHub Actions [run 42578555402](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/42578555402) for `4a826b79` passed `npm test` (40/40), `npm run typecheck` and `npm run build`. This CI evidence is distinct from unrun manual acceptance.
 
 **Manual verification:** NOT RUN — Windows browser rendering, Spine animation/GPU performance, 16:9 viewports and TikTok LIVE Studio are not accessible through this environment.
 

@@ -12,3 +12,5 @@
 - Added Socket.IO regression checks for symmetric 1v1, 3v3, 6v6 and 8v8 rosters, display reconnect, shared authoritative snapshot and reset consistency.
 - No gameplay rule, adapter, dependency, license, network binding or gift-economy changes.
 - Manual Spine/WebGL, resolution, GPU/FPS and LIVE Studio checks remain pending and cannot be inferred from CI.
+
+- Verified new regression in [GitHub Actions run 42578555402](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/42578555402): 40/40 unit/integration tests passed, typecheck passed, build passed; manual acceptance still open.

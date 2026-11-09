@@ -129,3 +129,10 @@ Báo cáo ngắn gọn, có bằng chứng:
 - Một task tiếp theo có mức ưu tiên cao nhất.
 
 **Bắt đầu ngay bằng việc đọc tài liệu và kiểm tra trạng thái repository. Không sửa code trước khi hoàn tất bước này.**
+
+## 8. P0 automated regression follow-up — 2026-11-09
+
+- Direct-to-main test commit: `4a826b79b8347e813851cbc7b0edfa63f67a73b1` (no new branch or PR).
+- [CI run 42578555402](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/42578555402) passed 40/40 tests, TypeScript typecheck and build.
+- New Socket.IO integration regression covers 1v1, 3v3, 6v6 and 8v8 full authoritative rosters, display reconnection and reset sync.
+- This does **not** complete P0: browser/Spine/GPU/16:9/TikTok LIVE Studio manual acceptance remains NOT RUN and is still the next priority.

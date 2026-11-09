@@ -58,3 +58,5 @@ Player/green and Boss/red are two equal factions of Zoro fighters. The Boss is a
 ## P0 automated regression addition — 2026-11-09
 
 The Socket.IO integration suite now exercises 1v1, 3v3, 6v6 and 8v8 rosters, full authoritative snapshots for freshly connected displays, and state consistency following reset. These assertions supplement existing PvP combat/faction/layout tests; they do **not** validate visible Spine animation, WebGL performance, responsive layout or LIVE Studio capture. All original manual acceptance gates remain open.
+
+**Automated verification of this addition:** [main CI run 42578555402](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/42578555402) passed 40/40 tests, TypeScript typecheck and production build. This is not visual/streaming acceptance.

@@ -70,8 +70,10 @@ These results verify the automated CI pipeline only. They do not prove browser r
 
 ## P0 protocol regression work — 2026-11-09
 
-- Added Socket.IO integration coverage for 1v1, 3v3, 6v6 and 8v8; server-authoritative full-roster snapshots after display reconnect, and reset synchronization. CI verification for the new test must be checked against its commit's workflow run.
+- Added Socket.IO integration coverage for 1v1, 3v3, 6v6 and 8v8; server-authoritative full-roster snapshots after display reconnect, and reset synchronization. CI [run 42578555402](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/42578555402) on commit `4a826b79b8347e813851cbc7b0edfa63f67a73b1` verified `npm test` 40/40 passed, `npm run typecheck` passed, and `npm run build` passed.
 - **NOT RUN:** manual Windows/Chrome/Edge, Spine/WebGL, target resolution/viewport, 12-GPU-context FPS and TikTok LIVE Studio stream preview. No P0 acceptance claim is made.
+
+**Newest checked automated regression evidence:** 40 passed, 0 failed on commit `4a826b79`; the older 39-test workflow above remains a historical baseline rather than the latest test coverage. Manual gates are still pending.
 
 ## Outstanding acceptance gates
 
