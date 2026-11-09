@@ -2,7 +2,7 @@
 
 ## MVP 2.6 — Symmetric Two-Faction PvP (current, 2026-11-09)
 
-**Branch:** feat/mvp2-6-symmetric-factions · **Draft PR:** [#1](https://github.com/thanhtran2005isme-art/GameLiveTikTok/pull/1) · **CI:** [22 tests, typecheck, build PASSED](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/42557750977).
+**Current branch:** \`main\`. MVP 2.6 has been merged via PR #1, followed by MVP 3 TikTokAdapter via PR #2. The current integration/test status is maintained in [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
 **This supersedes earlier Boss-25k-HP co-op rules documented below.** PLAYER/P/JOIN and BOSS/B now each create a real 100-HP Zoro fighter. Both sides share the same Warrior, Guardian and Healer roles, cooldowns, attacks, skills, heals, shields and gift-driven Ultimate. Azrael is no longer an attacking privileged NPC; the game is a symmetric two-team battle.
 
@@ -12,9 +12,9 @@
 - Up to six Zoro fighters from each team are shown together in Game Display. Nonvisible participants still have server-side combat state.
 - Simulation Mode alternates virtual Player and Boss fighters; TikTok LIVE is still NOT connected.
 - No database or admin authentication; keep backend on loopback.
-- **Required before merge:** manual Chrome/Edge Spine rendering and 16:9 TikTok LIVE Studio capture/performance testing.
+- **Required for P0 acceptance (not yet completed):** manual Chrome/Edge Spine rendering and 16:9 TikTok LIVE Studio capture/performance testing.
 
-Read [MVP-2.6.md](MVP-2.6.md). Historical previous-MVP sections below are retained for reference.
+Read [MVP-2.6.md](MVP-2.6.md). Historical previous-MVP sections below are retained for reference; they are **not the current contract**. Where they mention an attacking Boss NPC, Boss-only spectators or an unimplemented TikTokAdapter, use [MVP-2.6.md](MVP-2.6.md) and [TIKTOK_INTEGRATION.md](TIKTOK_INTEGRATION.md) instead.
 
 ---
 

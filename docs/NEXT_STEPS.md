@@ -33,6 +33,9 @@ Do not start another large feature until this acceptance pass is complete or the
 
 **P0 exit criteria:** the above checks pass on the target Windows/browser/streaming setup, or every failure has a reproducible issue and an agreed remediation plan.
 
+
+**P0 automated regression extension (2026-11-09):** The Socket.IO integration suite now checks 1v1, 3v3, 6v6 and 8v8 authoritative rosters, newly connected/reconnected Game Display snapshots, and reset consistency. This is automated protocol coverage only: Windows browser, 16:9 visual layout, Spine/WebGL GPU/FPS and TikTok LIVE Studio capture are still **NOT RUN** in this session. Keep P0 as the highest-priority open gate until manual evidence is recorded.
+
 ### P1 — Owner decision on the optional TikTok connector license
 
 - Candidate: \`tiktok-live-connector@2.5.0\`.

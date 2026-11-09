@@ -68,6 +68,11 @@ Latest main workflow: [GitHub Actions run 42575258328](https://github.com/thanht
 
 These results verify the automated CI pipeline only. They do not prove browser rendering, Windows behavior, GPU performance, a real TikTok LIVE connection, or LIVE Studio capture.
 
+## P0 protocol regression work — 2026-11-09
+
+- Added Socket.IO integration coverage for 1v1, 3v3, 6v6 and 8v8; server-authoritative full-roster snapshots after display reconnect, and reset synchronization. CI verification for the new test must be checked against its commit's workflow run.
+- **NOT RUN:** manual Windows/Chrome/Edge, Spine/WebGL, target resolution/viewport, 12-GPU-context FPS and TikTok LIVE Studio stream preview. No P0 acceptance claim is made.
+
 ## Outstanding acceptance gates
 
 1. **P0 — Visual/gameplay:** Chrome/Edge 1v1, 3v3 and 6v6; both faction fighters; animation order; target-specific hit/heal/shield/Ultimate effects; roster rotation; reset/reconnect.

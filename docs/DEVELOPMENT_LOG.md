@@ -26,3 +26,19 @@
 
 ---
 
+
+## 2026-11-09 — Session: P0 Socket.IO presentation regression coverage
+
+**Goal:** extend the executable P0 protocol-level safety net without changing accepted PvP rules or introducing dependencies.
+
+**Work:** reviewed main, relevant documentation and the real GameEngine/Socket.IO/fighter presentation paths; added 1v1/3v3/6v6/8v8 roster, reconnect and reset assertions to `server/src/realtime.integration.test.ts`. Clarified that archival architecture sections are historical and recorded pending Windows/LIVE Studio gates.
+
+**Automated verification:** new commit's GitHub Actions CI (npm test, npm run typecheck, npm run build) must be inspected after pushing. The pre-existing main CI at `ed7bd471` was successful; that is not evidence for this new test.
+
+**Manual verification:** NOT RUN — Windows browser rendering, Spine animation/GPU performance, 16:9 viewports and TikTok LIVE Studio are not accessible through this environment.
+
+**Decisions:** none; gameplay, TikTok connector licensing and loopback security unchanged.
+
+**Next priority:** P0 Windows/Chrome/Edge + LIVE Studio acceptance with captured evidence, then P1 licensing decision.
+
+---

@@ -55,3 +55,6 @@ Date: 2026-11-09. Merged into \`main\` via [PR #1](https://github.com/thanhtran2
 ## Clarification: PvP, not a world Boss raid
 
 Player/green and Boss/red are two equal factions of Zoro fighters. The Boss is a faction/team identity, not a giant NPC with a privileged health pool. Each faction's fighters attack the opposite side and support their own side. Both teams have equal mechanics; the difference is visual identity and team outcome.
+## P0 automated regression addition — 2026-11-09
+
+The Socket.IO integration suite now exercises 1v1, 3v3, 6v6 and 8v8 rosters, full authoritative snapshots for freshly connected displays, and state consistency following reset. These assertions supplement existing PvP combat/faction/layout tests; they do **not** validate visible Spine animation, WebGL performance, responsive layout or LIVE Studio capture. All original manual acceptance gates remain open.

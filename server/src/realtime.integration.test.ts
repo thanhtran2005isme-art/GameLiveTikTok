@@ -235,3 +235,83 @@ test('Socket.IO comments assign both factions, lock switching and route gifts to
     await new Promise<void>((resolve) => server.io.close(() => resolve()));
   }
 });
+
+
+test('P0 regression: 1v1, 3v3, 6v6 and overflow rosters resync on reconnect and reset', async () => {
+  const server = createGameServer();
+  await new Promise<void>(resolve => server.httpServer.listen(0, '127.0.0.1', resolve));
+  const address = server.httpServer.address() as AddressInfo;
+  const url = 'http://127.0.0.1:' + address.port;
+  const makeClient = () => createClient(url, {
+    forceNew: true, autoConnect: false, transports: ['websocket'],
+  }) as ClientSocket;
+  const dashboard = makeClient();
+  let display: ClientSocket | undefined;
+
+  try {
+    const initial = nextSnapshot(dashboard);
+    const ready = nextConnect(dashboard);
+    dashboard.connect();
+    await ready;
+    assert.equal((await initial).status, 'LOBBY');
+
+    for (const teamSize of [1, 3, 6, 8]) {
+      const existing = server.engine.getSnapshot().players.filter(p => p.faction === 'PLAYER').length;
+      for (let i = existing; i < teamSize; i++) {
+        for (const faction of ['PLAYER', 'BOSS'] as const) {
+          const id = 'p0-' + faction.toLowerCase() + '-' + i;
+          const result = nextActionResult(dashboard);
+          dashboard.emit('game:command', {
+            eventId: 'p0-join-' + id,
+            userId: id,
+            displayName: id,
+            action: faction === 'PLAYER' ? 'JOIN' : 'JOIN_BOSS',
+          });
+          assert.equal((await result).accepted, true);
+        }
+      }
+
+      const lobby = server.engine.getSnapshot();
+      assert.equal(lobby.players.length, teamSize * 2);
+      assert.ok(lobby.players.every(p => p.characterId === 'zoro' && p.hp === 100));
+      assert.equal(lobby.players.filter(p => p.faction === 'PLAYER').length, teamSize);
+      assert.equal(lobby.players.filter(p => p.faction === 'BOSS').length, teamSize);
+
+      const startedSnapshot = nextSnapshot(dashboard);
+      const startAck = nextAdminResult(dashboard);
+      dashboard.emit('admin:start');
+      assert.equal((await startAck).accepted, true);
+      const authoritative = server.engine.getSnapshot();
+      assert.equal(authoritative.status, 'BATTLE');
+      assert.deepEqual(await startedSnapshot, authoritative);
+
+      // A display opened or refreshed mid-battle must see the full roster,
+      // not just the 6-per-side visual window, with no stale previous round.
+      display?.disconnect();
+      display = makeClient();
+      const initialDisplay = nextSnapshot(display);
+      const displayReady = nextConnect(display);
+      display.connect();
+      await displayReady;
+      assert.deepEqual(await initialDisplay, authoritative);
+      assert.equal(authoritative.players.length, teamSize * 2);
+
+      const resetSnapshot = nextSnapshot(display);
+      const resetAck = nextAdminResult(dashboard);
+      dashboard.emit('admin:reset');
+      assert.equal((await resetAck).accepted, true);
+      const reset = await resetSnapshot;
+      assert.deepEqual(reset, server.engine.getSnapshot());
+      assert.equal(reset.status, 'LOBBY');
+      assert.equal(reset.players.length, teamSize * 2);
+      assert.equal(reset.playerEnergy, 0);
+      assert.equal(reset.bossEnergy, 0);
+      assert.ok(reset.players.every(p => p.hp === p.maxHp && p.shield === 0));
+    }
+  } finally {
+    server.simulationAdapter.stop();
+    dashboard.disconnect();
+    display?.disconnect();
+    await new Promise<void>(resolve => server.io.close(() => resolve()));
+  }
+});

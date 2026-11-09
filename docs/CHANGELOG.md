@@ -7,3 +7,8 @@
 - Optional tiktok-live-connector@2.5.0 remains uninstalled pending explicit AGPL-3.0-only license approval. Real gift Energy mapping remains disabled.
 - Project workflow is now direct-to-main only; no new branches or PRs. See AGENTS.md and ADR-016.
 
+
+## 2026-11-09 — P0 automated presentation protocol regression
+- Added Socket.IO regression checks for symmetric 1v1, 3v3, 6v6 and 8v8 rosters, display reconnect, shared authoritative snapshot and reset consistency.
+- No gameplay rule, adapter, dependency, license, network binding or gift-economy changes.
+- Manual Spine/WebGL, resolution, GPU/FPS and LIVE Studio checks remain pending and cannot be inferred from CI.
