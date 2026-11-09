@@ -97,6 +97,8 @@ test('LIKE updates batch into configurable milestones and GIFT streaks count onc
     });
     assert.equal(adapter.getStatus().likesTotal, 12);
     assert.equal(adapter.getStatus().likeMilestones, 1);
+    connection.emit('like', { user: { id: '123' }, count: 50 });
+    assert.equal(adapter.getStatus().likesTotal, 12, 'unidentified like packets must not inflate totals');
 
     const gift = {
       common: { msgId: 'gift-msg', roomId: 'room-1' },
@@ -147,6 +149,9 @@ test('TikTok adapter reconnects after an unexpected WebSocket close', async () =
     assert.equal(factoryCalls, 2);
     assert.equal(adapter.getStatus().state, 'CONNECTED');
     assert.equal(adapter.getStatus().reconnectAttempt, 0);
+    first.emit('chat', chat('late-event', '999', 'late-user', 'PLAYER'));
+    await tick();
+    assert.equal(engine.getSnapshot().factionMembers.length, 0, 'stale connection events must be ignored');
   } finally {
     await adapter.disconnect();
   }

@@ -338,12 +338,17 @@ export class TikTokAdapter {
     });
 
     connection.on('chat', (payload) => {
+      if (!this.isCurrent(connection, generation)) return;
       void this.handleChat(payload).catch(() => {
         writeLog('error', 'tiktok.chat.processing_failed', { errorName: 'ChatProcessingError' });
       });
     });
-    connection.on('like', (payload) => this.handleLike(payload));
-    connection.on('gift', (payload) => this.handleGift(payload));
+    connection.on('like', (payload) => {
+      if (this.isCurrent(connection, generation)) this.handleLike(payload);
+    });
+    connection.on('gift', (payload) => {
+      if (this.isCurrent(connection, generation)) this.handleGift(payload);
+    });
   }
 
   private async handleChat(value: unknown): Promise<void> {
@@ -372,12 +377,8 @@ export class TikTokAdapter {
       this.publishStatusSoon();
       return;
     }
-    if (!this.markSeen(eventId)) {
-      this.increment('duplicateEvents');
-      this.publishStatusSoon();
-      return;
-    }
-
+    // GameEngine owns CHAT idempotency. It can release the ID again when its
+    // bounded command queue is full, allowing a later delivery to be retried.
     const result = await this.engine.submitCommand({
       eventId,
       userId: 'tiktok:' + user.id,
@@ -401,7 +402,11 @@ export class TikTokAdapter {
     const user = userFrom(payload);
     const roomId = eventRoomId(payload, this.status.roomId);
     const eventId = stableEventId('LIKE', payload, roomId, { allowLikeTotal: true });
-    if (eventId && !this.markSeen(eventId)) {
+    if (!eventId) {
+      this.recordEvent('LIKE', 'Bỏ qua cập nhật like thiếu msgId/total ổn định');
+      return;
+    }
+    if (!this.markSeen(eventId)) {
       this.increment('duplicateEvents');
       this.publishStatusSoon();
       return;

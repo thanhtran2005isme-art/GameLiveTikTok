@@ -328,7 +328,7 @@ Chức năng dự kiến:
 | Realtime | Socket.IO 4.8.4 | Đã triển khai giữa backend và hai browser clients |
 | Simulation adapter | SimulationAdapter | Đã triển khai, dùng để test không cần TikTok |
 | Game rules | GameEngine + EventQueue | Đã triển khai; queue, dedupe, cooldown và rate limit |
-| TikTok adapter | TikTok-Live-Connector hoặc adapter phù hợp | Chưa triển khai; mục tiêu MVP 3 |
+| TikTok adapter | TikTokAdapter + optional connector bridge | Adapter foundation implemented; license + LIVE validation pending |
 | Validation | Runtime validation trong GameEngine | Đã triển khai cho command contract |
 | Persistence | Chưa có database | Match state đang lưu trong RAM |
 | Livestream | TikTok LIVE Studio | Dùng Window Capture cửa sổ /game |
