@@ -1,3 +1,10 @@
+## 2026-11-09 — Fix Windows launcher backend startup race
+
+- `run.bat` starts the full `npm run dev` workflow with Backend readiness gating; it no longer allows the browser-facing Vite server to run before Backend health is ready.
+- `npm run dev` now runs the Backend and a frontend command which waits for `/api/health` (`status=ok`, `phase=mvp2.6`, `inputMode=simulation`) before starting Vite.
+- If port 3001 is unreachable or serves a different app, startup fails with an actionable message instead of repeated Socket.IO proxy ECONNREFUSED noise.
+- Added Node built-in readiness tests; no new npm dependencies. TikTok integration remains disabled.
+
 ## 2026-11-09 — Return runtime to Simulation Mode only
 - Owner decision: defer TikTok LIVE API connection; Simulation Mode is the only active runtime input mode.
 - Removed TikTok connect/disconnect controls and TikTok status display from the Dashboard.

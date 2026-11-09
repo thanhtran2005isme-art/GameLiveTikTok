@@ -10,6 +10,19 @@
 
 ---
 
+## Khởi động nhanh trên Windows (Simulation Mode)
+
+1. Đồng bộ nhánh `main`: `git pull --ff-only origin main` (sau khi kiểm tra working tree sạch).
+2. Nhấp đúp `run.bat`, hoặc chạy `npm run dev` trong thư mục dự án.
+3. Launcher khởi động Backend trước, xác nhận `http://127.0.0.1:3001/api/health` trả về `status: ok`, `phase: mvp2.6` và `inputMode: simulation`, rồi mới mở Vite Frontend ở `http://127.0.0.1:5173/`.
+4. Mở `/game` để xem trận PvP; nhấn **BẬT GIẢ LẬP** trên Dashboard.
+
+Nếu Backend không mở được cổng 3001, launcher sẽ báo nguyên nhân thay vì để Vite liên tục báo `ECONNREFUSED`. Kiểm tra log `[dev:server]` và cài đặt `.env` (`HOST=127.0.0.1`, `PORT=3001`). Tắt các tiến trình dev cũ trước khi chạy lại `run.bat`. `npm run dev:web` chỉ chạy Frontend độc lập, không tự mở Backend.
+
+TikTok LIVE API vẫn tạm hoãn; không có kết nối TikTok thật ở chế độ này.
+
+---
+
 ## 1. Giới thiệu dự án
 
 **Boss Battle LIVE** là web game PvP tương tác dành cho streamer. MVP 2.6 có hai phe Player và Boss đối xứng; cả hai phe đều có fighter Zoro thật và cùng luật chiến đấu. Runtime hiện chỉ bật Simulation Mode: người xem ảo, comment và quà demo đi qua Game Server. TikTokAdapter source/tests được giữ lại cho giai đoạn sau nhưng hiện không được khởi tạo hoặc kết nối.

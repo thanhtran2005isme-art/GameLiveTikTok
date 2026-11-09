@@ -1,3 +1,15 @@
+## 2026-11-09 — Windows run.bat startup / ECONNREFUSED regression
+
+**Reported behavior:** Vite started on port 5173 and repeatedly proxied Socket.IO polling requests to 127.0.0.1:3001 while Backend was not listening. Manually running `npm run dev:server` produced `server.started` and resolved the proxy error.
+
+**Change:** preserve the one-command workflow, start the backend immediately, wait for the correct Simulation-only health response, then start the frontend. Apply the same behavior to both `run.bat` and `npm run dev`.
+
+**Safety:** do not change game rules, Socket.IO contracts or TikTok integration; do not add external dependencies. Add readiness regression tests and verify unit tests, typecheck and build in CI.
+
+**Manual Windows acceptance:** still required. Confirm run.bat starts two services, does not show initial Socket.IO ECONNREFUSED spam, and reports clearly if Backend cannot bind port 3001.
+
+---
+
 ## 2026-11-09 — Session: restore Simulation Mode as the only active input
 
 **Commit:** b8c7ccba40a6ae017910e0331698716917cd7e36 (main).
