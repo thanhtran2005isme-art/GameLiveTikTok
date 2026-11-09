@@ -41,7 +41,7 @@
 - Quick action buttons submit GameCommandRequest through SimulationAdapter.
 - Virtual viewers (3/6/9/12) join both factions and generate simulated chat-like actions while the match is active.
 - Simulation gift commands use the current demo Energy rule; they are not real TikTok gifts or monetized transactions.
-- `/api/health` exposes `inputMode: "simulation"` and SimulationAdapter status; it does not expose a TikTok connection state.
+- `/api/health` exposes `phase: "mvp2.6"`, `inputMode: "simulation"` and SimulationAdapter status; Socket.IO server status uses the same active phase. It does not expose a TikTok connection state.
 - Runtime does not import/instantiate TikTokAdapter or TikTokLiveConnectorProvider.
 - TikTokAdapter unit tests may remain in `npm test`; those tests do not create a platform connection.
 

@@ -165,7 +165,10 @@ Mốc 12–16 avatar hiển thị đồng thời chỉ là giá trị khởi đ�
 
 ---
 
-## 4. Tích hợp tương tác TikTok LIVE
+## 4. Tích hợp tương tác TikTok LIVE (THIẾT KẾ TƯƠNG LAI — ĐANG TẠM HOÃN)
+
+> Phần này chỉ lưu đặc tả nghiệp vụ và ý tưởng cho giai đoạn sau. **Runtime hiện tại không kết nối TikTok LIVE**; chỉ SimulationAdapter được bật. Không triển khai các luồng bên dưới cho đến khi chủ dự án yêu cầu rõ ràng.
+
 
 ### 4.1. Các nhóm sự kiện
 
@@ -182,7 +185,7 @@ Không phải mọi connector đều trả về mọi trường dữ liệu gi�
 
 ### 4.2. Bộ lệnh chat mặc định
 
-Các lệnh dưới đây là cấu hình gợi ý, có thể sửa trong Dashboard:
+Các lệnh dưới đây là đặc tả tham khảo cho giai đoạn tích hợp thật sau này; Dashboard hiện chỉ nhận comment giả lập và chưa có cấu hình lệnh TikTok:
 
 | Bình luận | Hành động |
 |---|---|
@@ -338,31 +341,32 @@ Runtime hiện tại chỉ sử dụng SimulationAdapter. Không có kết nối
 
 ~~~mermaid
 flowchart LR
-    subgraph External["Nguồn bên ngoài"]
-        T["TikTok LIVE"]
-        S["TikTok LIVE Studio"]
+    subgraph Inputs["Nguồn đầu vào"]
+        D["Dashboard / Simulation Mode"]
+        SA["SimulationAdapter — ACTIVE"]
+        T["TikTok LIVE — DEFERRED"]
+        TA["TikTokAdapter — DORMANT"]
+        D --> SA
+        T -.-> TA
     end
 
     subgraph Backend["Node.js Backend"]
-        C["TikTok Connector Adapter"]
-        N["Event Normalizer"]
         Q["Queue / Rate Limiter"]
         R["Game Rules Engine"]
-        M["Match State"]
+        M["Authoritative Match State"]
         W["Socket.IO Server"]
     end
 
     subgraph Frontend["Web Application"]
         P["React UI"]
         G["Phaser Game"]
-        D["Streamer Dashboard"]
     end
 
-    T --> C --> N --> Q --> R --> M --> W
+    SA --> Q --> R --> M --> W
+    TA -.->|future only| Q
     W <--> P
     P --> G
-    D <--> W
-    G --> S
+    G -.->|video capture only| S["TikTok LIVE Studio"]
 ~~~ 
 
 ### 6.3. Nguyên tắc kiến trúc
@@ -381,28 +385,33 @@ flowchart LR
 
 ## 7. Luồng xử lý một trận đánh
 
-Ví dụ người xem bình luận JOIN:
+### Luồng hiện tại — Simulation Mode
 
-1. TikTok Connector nhận sự kiện chat.
-2. Adapter chuẩn hóa username, nội dung và event ID.
-3. Bộ lọc kiểm tra sự kiện trùng, lệnh hợp lệ và giới hạn tần suất.
-4. Game Engine tìm người chơi trong phiên.
-5. Nếu chưa có, tạo hồ sơ phiên và chọn vai trò mặc định.
-6. Cập nhật số chiến binh.
-7. Backend phát sự kiện PLAYER_JOINED qua Socket.IO.
-8. Phaser hiển thị avatar hoặc cập nhật nhóm avatar đại diện.
+1. Streamer nhập comment hoặc bật 3/6/9/12 người xem ảo trên Dashboard.
+2. Dashboard gửi dữ liệu qua Socket.IO bằng các event thuộc namespace simulation.
+3. SimulationAdapter chuẩn hóa comment, nhận diện lệnh và tạo GameCommandRequest.
+4. GameEngine kiểm tra thành viên, phe đã chọn, trạng thái trận, event ID, cooldown, rate limit và queue.
+5. GameEngine cập nhật HP, shield, Energy, combat event và kết quả theo luật PvP hai phe.
+6. Backend phát authoritative snapshot tới Dashboard và Game Display.
+7. Phaser chỉ render snapshot/effect; không tự quyết định sát thương hoặc kết quả trận.
 
-Ví dụ người xem bình luận A:
+### Ví dụ lệnh JOIN / PLAYER / BOSS
 
-1. Xác định người chơi đã tham gia.
-2. Kiểm tra trận đang ở trạng thái BATTLE.
-3. Kiểm tra cooldown.
-4. Tính sát thương theo vai trò và trạng thái hiện tại.
-5. Cập nhật HP Boss và bảng xếp hạng.
-6. Phát kết quả tới frontend.
-7. Nếu HP Boss về 0, khóa hành động trận hiện tại và chuyển sang trạng thái VICTORY.
+- PLAYER / P / JOIN tạo fighter phe Player; BOSS / B tạo fighter phe Boss.
+- Người chơi bị khóa phe trong một vòng đấu; lệnh join trùng hoặc đổi phe bị từ chối.
+- Hai phe dùng chung role và combat rules.
 
-Luồng gift phải có thêm xử lý gift streak, số lượng, event ID và kiểm tra mapping trước khi tác động vào trận.
+### Ví dụ lệnh A / ATTACK
+
+1. SimulationAdapter phân tích comment và ánh xạ sang action ATTACK.
+2. GameEngine kiểm tra người gửi đã tham gia, trận đang BATTLE và cooldown hợp lệ.
+3. GameEngine xác định mục tiêu thuộc phe đối phương, tính sát thương và áp dụng shield.
+4. Backend phát snapshot và combat event; Game Display render hiệu ứng.
+5. Trận kết thúc khi một phe bị loại hoặc hết thời gian và phân định theo tổng HP phần trăm.
+
+### Quà giả lập
+
+GIFT trong Simulation Mode chỉ cộng Energy demo theo luật hiện tại. Không có dữ liệu quà thật, gift streak thật hoặc giao dịch TikTok nào được xử lý. Nếu tích hợp thật được yêu cầu sau này, phải duyệt mapping và cân bằng game trước khi đưa quà thật vào gameplay.
 
 ---
 
@@ -484,19 +493,17 @@ Cấu trúc này là mục tiêu kiến trúc, không phải danh sách file đ�
 
 **CI:** [13 tests, typecheck và build Passed](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/41766084807). Kiểm thử thủ công trên Windows/LIVE Studio vẫn chờ xác nhận.
 
-### MVP 3 — TikTok LIVE Connector
+### MVP 3 — TikTok LIVE Connector (DEFERRED; NOT ACTIVE)
 
-- [ ] Tạo adapter riêng cho connector.
-- [ ] Kết nối phòng LIVE bằng username hoặc cơ chế được thư viện hỗ trợ.
-- [ ] Nhận và chuẩn hóa chat.
-- [ ] Nhận và chuẩn hóa like.
-- [ ] Nhận gift và xử lý streak.
-- [ ] Nhận follow / member / viewer khi thư viện cung cấp.
-- [ ] Chống trùng sự kiện.
-- [ ] Tự kết nối lại khi mất kết nối.
-- [ ] Hiển thị trạng thái connector trên Dashboard.
+> Chưa triển khai trong giai đoạn hiện tại. Chỉ tiếp tục khi chủ dự án yêu cầu rõ ràng.
 
-**Tiêu chí hoàn thành:** sự kiện LIVE thực tế được chuyển thành hành động trong game và có log kiểm tra được.
+- [x] Xây dựng TikTokAdapter source tách biệt khỏi GameEngine.
+- [x] Chuẩn hóa CHAT thành command contract và viết unit tests bằng fake connector.
+- [x] Thiết kế telemetry cho LIKE và GIFT streak; chưa quy đổi quà thật thành Energy.
+- [ ] Chỉ xem xét runtime wiring sau khi có yêu cầu mới và duyệt provider/license.
+- [ ] Chỉ kiểm thử phiên LIVE thật sau khi có phê duyệt riêng.
+
+**Tiêu chí mở lại:** có quyết định rõ ràng của chủ dự án, đánh giá provider/license, kế hoạch bảo mật và regression test bảo đảm Simulation Mode vẫn hoạt động độc lập.
 
 ### MVP 4 — Hiệu ứng và vận hành livestream
 
@@ -516,7 +523,7 @@ Cấu trúc này là mục tiêu kiến trúc, không phải danh sách file đ�
 
 ## 10. Chạy dự án
 
-MVP 2 đã có frontend, backend Node.js, Socket.IO và SimulationAdapter. TikTok LIVE Connector thật thuộc MVP 3, chưa được tích hợp.
+MVP 2.6 hiện có frontend, backend Node.js, Socket.IO và SimulationAdapter. TikTok LIVE Connector thuộc MVP 3 nhưng đang tạm hoãn; runtime chỉ sử dụng Simulation Mode.
 
 ### Yêu cầu môi trường
 - Node.js 20.19+ hoặc 22.12+.

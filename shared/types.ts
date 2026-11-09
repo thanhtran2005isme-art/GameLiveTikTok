@@ -195,7 +195,7 @@ export interface ServerToClientEvents {
   'game:snapshot': (snapshot: GameSnapshot) => void;
   'game:action-result': (result: ActionResult) => void;
   'game:admin-result': (result: AdminResult) => void;
-  'server:status': (status: { state: 'online'; phase: 'mvp2' | 'mvp3'; queueDepth: number }) => void;
+  'server:status': (status: { state: 'online'; phase: 'mvp2' | 'mvp2.6' | 'mvp3'; queueDepth: number }) => void;
   'simulation:status': (status: SimulationStatus) => void;
 }
 

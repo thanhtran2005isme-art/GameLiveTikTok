@@ -10,7 +10,7 @@
 - Removed TikTok Socket.IO event handlers and status broadcasts from the active runtime contract.
 - Removed startup auto-connect and shutdown disconnect from server entrypoint.
 - Kept SimulationAdapter, simulated comments, quick actions and 3/6/9/12 virtual viewer flows.
-- Health now identifies inputMode: "simulation" and reports simulation status only.
+- Health and Socket.IO status identify the active phase as mvp2.6; health also reports inputMode: "simulation" and simulation status only.
 - Retained TikTokAdapter source and isolated unit tests as dormant future work; no connector dependency or credentials added.
 
 **Documentation**

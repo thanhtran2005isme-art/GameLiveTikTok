@@ -37,12 +37,14 @@ test('runtime defaults to Simulation Mode only and does not initialize TikTok in
   try {
     const response = await fetch(`http://127.0.0.1:${address.port}/api/health`);
     const health = await response.json() as {
+      phase?: string;
       inputMode?: string;
       simulation?: SimulationStatus;
       tiktokLive?: unknown;
     };
 
     assert.equal(response.status, 200);
+    assert.equal(health.phase, 'mvp2.6');
     assert.equal(health.inputMode, 'simulation');
     assert.deepEqual(health.simulation, { running: false, viewerCount: 0, intervalMs: 2_500 });
     assert.equal('tiktokLive' in health, false);

@@ -39,11 +39,11 @@ Read these in order:
 - Game output is landscape 16:9 and is captured using TikTok LIVE Studio.
 - MVP 2.6 is symmetric Player-vs-Boss PvP: both PLAYER and BOSS join as real Zoro fighters with equal HP and equivalent role/combat rules. Do not reintroduce the old 25k-HP attacking NPC or Boss-only spectator faction.
 - Backend `GameEngine` is authoritative. Do not move HP, damage, cooldown, faction, Energy, or match-result decisions into React or Phaser.
-- TikTok events must be normalized by the server-side adapter before they reach `GameEngine`.
-- Keep `SimulationAdapter` operational and independent when TikTok is disconnected.
+- **Current runtime input:** `SimulationAdapter` is the only active input adapter and routes all simulated commands through `GameEngine`.
+- If TikTok integration is explicitly resumed later, normalize platform events in a server-side adapter before they reach `GameEngine`; do not let platform payloads enter game rules directly.
 - **Current runtime is Simulation Mode only.** Do not instantiate `TikTokAdapter`/`TikTokLiveConnectorProvider`, expose TikTok connect/disconnect UI or Socket.IO events, add TikTok credentials to `.env.example`, or auto-connect. TikTok adapter source and isolated tests may remain for future work, but activation requires an explicit new owner request.
 - Do not treat TikTok LIVE Studio capture as a TikTok API connection: LIVE Studio may still be used only to capture the local `/game` window.
-- The TikTokAdapter foundation exists and is merged. The optional `tiktok-live-connector@2.5.0` package is not installed because its license is AGPL-3.0-only and requires explicit owner approval. No controlled real LIVE session has been verified.
+- TikTokAdapter source and isolated tests are retained but dormant. The optional `tiktok-live-connector@2.5.0` package is not installed; licensing/provider review and any real LIVE session are deferred until an explicit new owner request.
 - LIKE milestones and completed GIFT streaks are telemetry only. Never grant real-gift Energy until an explicit per-gift mapping and balance table is approved.
 - Never commit cookies, TikTok session IDs, access tokens, signing keys, or other secrets. Do not put secrets in Vite/client variables.
 - Backend currently binds to `127.0.0.1` and has no admin authentication. Do not expose it to LAN/Internet before implementing and testing authentication and authorization.

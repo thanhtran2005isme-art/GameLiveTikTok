@@ -24,7 +24,7 @@ export function createGameServer() {
       response.writeHead(200);
       response.end(JSON.stringify({
         status: 'ok',
-        phase: 'mvp3',
+        phase: 'mvp2.6',
         inputMode: 'simulation',
         queueDepth: engine.queueDepth,
         clients: io.engine.clientsCount,
@@ -60,7 +60,7 @@ export function createGameServer() {
     socket.emit('simulation:status', simulationAdapter.getStatus());
     socket.emit('server:status', {
       state: 'online',
-      phase: 'mvp3',
+      phase: 'mvp2.6',
       queueDepth: engine.queueDepth,
     });
 
