@@ -351,7 +351,9 @@ function Dashboard() {
             <div className="tiktok-live-stats">
               <span>Commands <b>{tiktokStatus.commandsApplied}</b></span>
               <span>Likes <b>{tiktokStatus.likesTotal.toLocaleString('vi-VN')}</b></span>
+              <span>Milestones <b>{tiktokStatus.likeMilestones}</b></span>
               <span>Gift streaks <b>{tiktokStatus.giftStreaksCompleted}</b></span>
+              <span>Rejected <b>{tiktokStatus.commandsRejected}</b></span>
               <span>Duplicates <b>{tiktokStatus.duplicateEvents}</b></span>
             </div>
             <small className="mode-footnote">{tiktokStatus.lastError ?? (tiktokStatus.state === 'CONNECTED'

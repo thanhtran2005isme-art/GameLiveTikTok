@@ -12,7 +12,9 @@
 - Connector tiktok-live-connector@2.5.0 is dynamically loaded only when requested. It is not added to package.json or package-lock because its package license is AGPL-3.0-only and the repository has no root license decision.
 - Automated fake-connection tests cover command routing, IDs, dedupe, likes, gift streaks and reconnect.
 
-**Not complete yet:** CI has not run on this commit; optional connector package is not installed; no controlled LIVE session has been tested; gift-to-Energy balance mapping is intentionally deferred; no TikTok session cookies are used.
+**Validation:** CI PASS — 39/39 tests, TypeScript PASS, production build PASS (commit 4133464).
+
+**Not complete yet:** optional connector package is not installed pending explicit AGPL-3.0-only license acceptance; no controlled LIVE session has been tested; gift-to-Energy balance mapping is intentionally deferred; no TikTok session cookies are used.
 
 ## 2026-11-09 — FE P1 complete in Draft PR #1
 

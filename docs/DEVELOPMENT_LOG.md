@@ -12,6 +12,7 @@
 
 **Validation design**
 - Fake connector tests cover chat routing, 64-bit ID preservation, duplicate events, ordinary comments, likes, completed gift streaks and reconnect.
+- CI on commit 4133464: 39/39 tests PASS, TypeScript PASS, production build PASS.
 - Live integration remains gated on optional package license acceptance and a controlled active LIVE session.
 
 **Risk decision**
