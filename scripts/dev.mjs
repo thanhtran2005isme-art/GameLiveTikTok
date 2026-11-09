@@ -1,22 +1,55 @@
 import { spawn } from 'node:child_process';
+import { mkdirSync, openSync, writeSync, closeSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createConnection } from 'node:net';
 import { waitForBackend } from './wait-for-backend.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const logsDir = resolve(root, 'logs');
+mkdirSync(logsDir, { recursive: true });
+const logPath = resolve(logsDir, 'dev-session.log');
+const logFd = openSync(logPath, 'w');
+
+function saveLog(content) {
+  try {
+    writeSync(logFd, content);
+  } catch (error) {
+    process.stderr.write('[launcher] Could not write startup log: ' + error.message + '\n');
+  }
+}
+process.once('exit', () => { try { closeSync(logFd); } catch { /* already closed */ } });
+
+function report(message, isError = false) {
+  const line = '[launcher] ' + message;
+  if (isError) console.error(line);
+  else console.log(line);
+  saveLog(new Date().toISOString() + ' ' + line + '\n');
+}
+
+report('Node version: ' + process.version + '; OS: ' + process.platform + '; working directory: ' + root);
+report('Diagnostic log: ' + logPath);
 let backend;
 let frontend;
 let stopping = false;
 
 function startNode(args, label) {
-  console.log('[launcher] Starting ' + label + '...');
-  return spawn(process.execPath, args, {
+  report('Starting ' + label + '...');
+  const child = spawn(process.execPath, args, {
     cwd: root,
     env: process.env,
-    stdio: 'inherit',
+    stdio: ['inherit', 'pipe', 'pipe'],
     windowsHide: false,
   });
+  child.stdout?.on('data', (chunk) => {
+    process.stdout.write(chunk);
+    saveLog(chunk);
+  });
+  child.stderr?.on('data', (chunk) => {
+    process.stderr.write(chunk);
+    saveLog(chunk);
+  });
+  return child;
 }
 
 function portIsInUse(port = 3001) {
@@ -72,18 +105,18 @@ async function main() {
   backend = startNode(['--import', 'tsx', 'server/src/index.ts'], 'Backend');
   backend.once('exit', (code, signal) => {
     if (!stopping) {
-      console.error('[launcher] Backend exited unexpectedly: ' + (signal ?? code));
+      report('Backend exited unexpectedly: ' + (signal ?? code), true);
       void shutdown(1);
     }
   });
   backend.once('error', (error) => {
     if (!stopping) {
-      console.error('[launcher] Backend launch failed: ' + error.message);
+      report('Backend launch failed: ' + error.message, true);
       void shutdown(1);
     }
   });
 
-  console.log('[launcher] Waiting for Backend health on 127.0.0.1:3001...');
+  report('Waiting for Backend health on 127.0.0.1:3001...');
   await Promise.race([
     waitForBackend({ timeoutMs: 30_000 }),
     new Promise((_, reject) => {
@@ -92,24 +125,24 @@ async function main() {
     }),
   ]);
   if (stopping) return;
-  console.log('[launcher] Backend ready: MVP 2.6 / Simulation Mode.');
+  report('Backend ready: MVP 2.6 / Simulation Mode.');
 
   frontend = startNode(['node_modules/vite/bin/vite.js'], 'Vite Frontend');
   frontend.once('exit', (code, signal) => {
     if (!stopping) {
-      console.error('[launcher] Frontend stopped: ' + (signal ?? code));
+      report('Frontend stopped: ' + (signal ?? code), true);
       void shutdown(code ?? 1);
     }
   });
   frontend.once('error', (error) => {
     if (!stopping) {
-      console.error('[launcher] Frontend launch failed: ' + error.message);
+      report('Frontend launch failed: ' + error.message, true);
       void shutdown(1);
     }
   });
 }
 
 main().catch((error) => {
-  console.error('[launcher] ERROR: ' + error.message);
+  report('ERROR: ' + error.message, true);
   void shutdown(1);
 });

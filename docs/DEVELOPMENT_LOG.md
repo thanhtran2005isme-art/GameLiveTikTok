@@ -1,3 +1,15 @@
+## 2026-11-09 — User reports auto-closing CMD on Windows 10
+
+**Symptom:** run.bat starts and the entire CMD window closes before an error can be read. Windows CI had verified normal startup, but not the user's host.
+
+**Confirmed script weakness:** the batch file bypassed the pause on exit code 0; a subprocess can terminate cleanly despite the user perceiving a failure. Other startup failure causes on the user's machine remain unverified without an error log.
+
+**Change:** always show exit code and hold CMD open after npm returns regardless of code. Save supervisor/Backend/Vite stdout/stderr to gitignored `logs/dev-session.log` for diagnosis.
+
+**Acceptance:** automated Windows startup plus Linux unit tests/typecheck/build; Windows 10 manual acceptance and real crash diagnosis still pending.
+
+---
+
 ## 2026-11-09 — Windows run.bat fails to start Backend under concurrently
 
 **User-reported log:** Windows 10, Node v24.21.0, `run.bat` prints `tsx watch server/src/index.ts` and the frontend readiness error after 30 seconds (`ECONNREFUSED 127.0.0.1:3001`). No backend `server.started` appears. The launcher then emits `. was unexpected at this time.` because of Windows CMD parenthesis parsing. Previously `npm run dev:server` worked when invoked alone.

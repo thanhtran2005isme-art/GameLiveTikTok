@@ -1,3 +1,11 @@
+## 2026-11-09 — Preserve Windows CMD after launcher exits and save diagnostic log
+
+- User reports run.bat window closes immediately on their Windows 10 machine, despite Windows CI startup smoke passing.
+- Previous batch script had an early `exit /b 0` that skipped `pause` for exit code 0. Removed the bypass: all normal/abnormal exits now show an exit code, log path and wait for a key.
+- Node supervisor now mirrors Backend, Vite and launcher stdout/stderr into a local diagnostic file `logs/dev-session.log`; directory is gitignored. Logging is local only and must be reviewed for sensitive information before sharing.
+- This improves diagnosis; it does not establish the underlying Windows 10 crash cause. Share a redacted session log if the crash recurs.
+- Windows failure-path CI coverage is planned.
+
 ## 2026-11-09 — Fix run.bat on Windows 10 after failed startup
 
 - User's CMD log: `tsx watch` never printed `server.started` when nested inside concurrently; the 30-second readiness check reported ECONNREFUSED, followed by CMD parse error `. was unexpected at this time.`.

@@ -26,7 +26,14 @@
 
 ## Next work — execute in this order
 
-### P0 — Manual acceptance of the current Simulation Mode gameplay and presentation
+### P0 — Diagnose Windows 10 launcher exit
+
+1. On a clean main working tree, pull the latest launcher fix and run `run.bat` on Windows 10.
+2. If it exits, copy the exit code shown on screen and inspect `logs/dev-session.log` (remove secrets before sharing). CMD must remain open until a key is pressed.
+3. Confirm Backend health `127.0.0.1:3001/api/health` and Vite `127.0.0.1:5173/` during the run.
+4. Only mark this fixed after reproducing success on the user's Windows 10 host; Windows GitHub Actions passing alone is insufficient.
+
+### P1 — Manual acceptance of the current Simulation Mode gameplay and presentation
 
 1. On Windows, sync the existing main branch and start with `run.bat` or `npm run dev`.
 2. Open Dashboard at `http://127.0.0.1:5173/` and Game Display at `http://127.0.0.1:5173/game`.

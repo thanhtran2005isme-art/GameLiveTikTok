@@ -8,3 +8,5 @@ dist/
 .DS_Store
 .idea/
 .vscode/
+# Local diagnostic logs from run.bat (never commit user environment logs)
+logs/

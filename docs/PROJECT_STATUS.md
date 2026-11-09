@@ -115,3 +115,10 @@ On Windows, `run.bat` starts the development workflow.
 - Launcher now starts a direct Node backend (`node --import tsx`), waits for the Simulation-only health endpoint, and starts Vite only after backend readiness.
 - The backend is run without watch mode for reliable startup. Restart the launcher after backend source edits; Vite frontend HMR is unaffected.
 - Automated startup smoke test is added to the CI workflow. Actual Windows acceptance is still required.
+
+
+## Windows 10 startup investigation
+
+- User reports run.bat auto-closing CMD. Normal Windows CI startup passed, but host failure is still undiagnosed.
+- New launcher records a local log at `logs/dev-session.log`, and `run.bat` waits for a key after all exits (including exit code 0). Log is gitignored.
+- Manual Windows 10 acceptance remains pending. Do not claim the crash is fixed without reviewing the host log.

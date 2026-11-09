@@ -41,13 +41,22 @@ echo Press Ctrl+C to stop both services.
 echo ------------------------------------------------------
 call npm run dev
 set "APP_EXIT_CODE=%ERRORLEVEL%"
-if "%APP_EXIT_CODE%"=="0" exit /b 0
 echo.
-echo [ERROR] Dev launcher stopped. Exit code: %APP_EXIT_CODE%
-echo [TIP] Check the Backend log above and the local .env file.
+if not "%APP_EXIT_CODE%"=="0" goto :app_failed
+echo [INFO] Development services stopped. Exit code: 0
+goto :app_end
+
+:app_failed
+echo [ERROR] Development services stopped. Exit code: %APP_EXIT_CODE%
+echo [TIP] Check the Backend error and the local .env file.
 echo [TIP] Expected HOST=127.0.0.1 and PORT=3001.
 echo [TIP] Port check: netstat -ano ^| findstr :3001
-pause
+
+:app_end
+echo [INFO] Session log: "%CD%\logs\dev-session.log"
+echo [INFO] This window will stay open so you can read errors.
+echo [INFO] Press any key when you have finished reading.
+pause >nul
 exit /b %APP_EXIT_CODE%
 
 :invalid_folder
@@ -64,5 +73,6 @@ echo [ERROR] Unsupported Node.js version. Requires 20.19+ or 22.12+.
 goto :failed
 :failed
 echo.
-pause
+echo [INFO] Window stays open until you press a key.
+pause >nul
 exit /b 1

@@ -26,6 +26,27 @@ try {
     Start-Sleep -Milliseconds 350
   }
   if (-not $success) { throw 'run.bat failed to start Backend and Frontend within 55 seconds.' }
+
+  # The supervisor must save diagnostics locally, even when running through CMD.
+  $sessionLog = Join-Path (Get-Location).Path 'logs/dev-session.log'
+  if (-not (Test-Path $sessionLog)) {
+    $success = $false
+    throw 'Launcher did not create logs/dev-session.log.'
+  }
+  $logText = Get-Content $sessionLog -Raw
+  if ($logText -notmatch 'Backend ready: MVP 2.6 / Simulation Mode') {
+    $success = $false
+    throw 'Launcher diagnostics are missing the Backend readiness confirmation.'
+  }
+
+  # Guard against accidentally reintroducing the zero-code exit-before-pause bug.
+  $batchText = Get-Content 'run.bat' -Raw
+  if ($batchText.Contains('if "%APP_EXIT_CODE%"=="0" exit /b 0') -or
+      $batchText -notmatch 'pause >nul') {
+    $success = $false
+    throw 'run.bat can close before showing its exit diagnostic.'
+  }
+  Write-Host '[smoke-windows] Diagnostic log and persistent error display checks passed.'
 } finally {
   if (-not $success) {
     Write-Host '[smoke-windows] Launcher stdout:'

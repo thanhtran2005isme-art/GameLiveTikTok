@@ -19,6 +19,8 @@
 
 Nếu Backend không mở được cổng 3001, launcher sẽ báo nguyên nhân thay vì để Vite liên tục báo `ECONNREFUSED`. Nếu cổng 3001 đã có tiến trình chiếm dụng, launcher yêu cầu đóng tiến trình cũ. **Backend chạy ở chế độ ổn định (không tự reload); khi sửa source backend hãy khởi động lại `run.bat`. Frontend vẫn hỗ trợ HMR.** Kiểm tra log `[dev:server]` và cài đặt `.env` (`HOST=127.0.0.1`, `PORT=3001`). Tắt các tiến trình dev cũ trước khi chạy lại `run.bat`. `npm run dev:web` chỉ chạy Frontend độc lập, không tự mở Backend.
 
+**Nếu cửa sổ CMD tự đóng hoặc lỗi:** chạy từ CMD đã mở sẵn bằng `cmd /k run.bat`. Từ bản này, `run.bat` sẽ dừng tại màn hình kết quả dù exit code là 0 hay khác 0; bản ghi Backend/Vite/launcher được lưu vào `logs/dev-session.log` (file chỉ lưu trên máy, đã thêm vào .gitignore). Nếu cần gửi log để hỗ trợ, hãy kiểm tra và ẩn thông tin cá nhân/bí mật trước khi chia sẻ. **Chưa xác định được nguyên nhân crash trên máy Windows 10 cho tới khi xem log thực tế.**
+
 TikTok LIVE API vẫn tạm hoãn; không có kết nối TikTok thật ở chế độ này.
 
 ---
