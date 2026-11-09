@@ -36,7 +36,7 @@ Date: 2026-11-09. Merged into `main` via [PR #1](https://github.com/thanhtran200
 
 ## Acceptance checklist
 
-1. Run npm test; npm run typecheck; npm run build. Latest main CI run [42580695424](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/42580695424) reports 41/41 pass, typecheck pass and build pass.
+1. Run npm test; npm run typecheck; npm run build. Latest main CI run [42582085484](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/42582085484) reports 41/41 pass, typecheck pass and build pass.
 2. Manually exercise 1v1, 3v3 and 6v6 via Dashboard and compare full server snapshots in both browser windows.
 3. Confirm same-role HP/damage/heal/shield across factions and locked faction behavior.
 4. Trigger each faction Ultimate; inspect Energy reset, damage and effects.
@@ -59,4 +59,4 @@ Player/green and Boss/red are two equal factions of Zoro fighters. The Boss is a
 
 The Socket.IO integration suite now exercises 1v1, 3v3, 6v6 and 8v8 rosters, full authoritative snapshots for freshly connected displays, and state consistency following reset. These assertions supplement existing PvP combat/faction/layout tests; they do **not** validate visible Spine animation, WebGL performance, responsive layout or LIVE Studio capture. All original manual acceptance gates remain open.
 
-**Automated verification of this addition:** [main CI run 42580695424](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/42580695424) passed 41/41 tests, TypeScript typecheck and production build. This is not visual/streaming acceptance.
+**Automated verification of this addition:** [main CI run 42582085484](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/42582085484) passed 41/41 tests, TypeScript typecheck and production build. This is not visual/streaming acceptance.

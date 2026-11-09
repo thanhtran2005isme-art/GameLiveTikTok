@@ -3,11 +3,12 @@
 - Removed TikTok connect/disconnect controls and TikTok status display from the Dashboard.
 - Removed TikTok adapter/provider wiring, connect/disconnect Socket.IO handlers and auto-connect path from the active server.
 - Added phase: "mvp2.6" and inputMode: "simulation" to health/Socket.IO status; regression coverage asserts the active phase and no TikTok adapter is instantiated.
-- GitHub Actions [run 42580695424](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/42580695424) passed 41/41 tests, TypeScript typecheck and production build.
+- GitHub Actions [run 42582085484](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/42582085484) passed 41/41 tests, TypeScript typecheck and production build.
 - Kept TikTokAdapter source and isolated fake-connection tests for future work; no connector dependency or credentials were added.
 - Removed TikTok connection/signing-key variables from .env.example.
 - TikTok LIVE Studio may still capture /game; this is video capture only, not API integration.
 - Updated AGENTS.md, README.md and handoff/status documents. No new branch or PR; changes are committed directly to main.
+- Follow-up: align health and Socket.IO phase with active MVP 2.6; label TikTok connector specifications and architecture as deferred.
 
 ## 2026-11-09 — Merge MVP 2.6 and MVP 3 foundations into main
 - Merged PR #1: symmetric Player-vs-Boss PvP; both factions create actual Zoro fighters with equivalent role/combat rules.

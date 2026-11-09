@@ -147,3 +147,12 @@ Báo cáo ngắn gọn, có bằng chứng:
 - Added integration coverage proving the runtime health endpoint reports inputMode=simulation and does not expose a TikTok adapter/connection state.
 - TikTok connection UI, Socket.IO handlers, adapter instantiation and auto-connect path are removed from runtime. Adapter source and isolated tests remain dormant.
 - Manual Windows/browser/Spine/WebGL/LIVE Studio checks remain NOT RUN.
+
+## 10. Active phase and current-flow clarification — 2026-11-09
+
+- Follow-up commit: 5dfc6c7b4a16d7144eed85640c77a0ae269318c7.
+- Health API and Socket.IO server status now report phase mvp2.6, matching the active PvP + Simulation Mode runtime; the inputMode remains simulation.
+- README's TikTok event specification and MVP 3 connector section are explicitly marked deferred. The active architecture diagram shows SimulationAdapter as the only live input path.
+- Regression test asserts health.phase is mvp2.6 in addition to inputMode=simulation and the absence of a TikTok runtime adapter.
+- [CI run 42582085484](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/42582085484) passed 41/41 tests, TypeScript typecheck and production build.
+- Manual Windows/browser/Spine/WebGL acceptance remains NOT RUN.

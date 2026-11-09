@@ -9,7 +9,7 @@
 - **Simulation-only runtime commit:** `b8c7ccba40a6ae017910e0331698716917cd7e36`.
 - **MVP 2.6:** symmetric Player-vs-Boss PvP merged into main via PR #1.
 - **MVP 3 TikTokAdapter foundation:** merged previously via PR #2. Source and isolated tests are retained, but the adapter is no longer wired into the running server.
-- **Latest main CI:** [run 42580695424](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/42580695424): 41/41 tests, TypeScript and production build passed.
+- **Latest main CI:** [run 42582085484](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/42582085484) on commit `5dfc6c7`: 41/41 tests, TypeScript and production build passed.
 - **Manual acceptance:** Windows browser, Spine/WebGL, 12-instance performance and TikTok LIVE Studio capture remain pending.
 
 ## Current runtime implementation
@@ -64,7 +64,7 @@ See [TIKTOK_INTEGRATION.md](TIKTOK_INTEGRATION.md) for archived technical resear
 
 ## Automated verification baseline
 
-Current Simulation-only main CI: [run 42580695424](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/42580695424) on commit `b8c7ccba40a6ae017910e0331698716917cd7e36`:
+Current Simulation-only main CI: [run 42582085484](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/42582085484) on commit `5dfc6c7b4a16d7144eed85640c77a0ae269318c7`:
 - Unit/integration tests: **41 passed, 0 failed**.
 - TypeScript typecheck: **passed**.
 - Production build: **passed**.

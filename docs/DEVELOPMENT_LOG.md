@@ -21,7 +21,7 @@
 
 **Verification**
 - Added an integration regression asserting inputMode: "simulation", SimulationAdapter initial state and absence of tiktokAdapter/tiktokLive runtime exposure.
-- GitHub Actions [run 42580695424](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/42580695424) passed 41/41 unit/integration tests, TypeScript typecheck and production build.
+- GitHub Actions [run 42582085484](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/42582085484) passed 41/41 unit/integration tests, TypeScript typecheck and production build.
 - Manual Windows/browser/Spine/WebGL/LIVE Studio acceptance remains NOT RUN.
 
 **Git workflow**
@@ -73,3 +73,12 @@
 **Next priority:** P0 Windows/Chrome/Edge + LIVE Studio acceptance with captured evidence, then P1 licensing decision.
 
 ---
+
+## 2026-11-09 — Follow-up: align active phase and deferred integration docs
+
+- Commit: 5dfc6c7b4a16d7144eed85640c77a0ae269318c7 (main).
+- Health and Socket.IO status phase changed from mvp3 to mvp2.6; shared contract updated and health regression asserts the value.
+- README now labels TikTok integration specifications and MVP 3 as deferred, illustrates SimulationAdapter as the only active input path, and documents the current PvP simulation flow.
+- AGENTS.md now states SimulationAdapter is the only active adapter; TikTokAdapter source/tests are dormant.
+- CI [run 42582085484](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/42582085484): 41/41 tests, typecheck and production build passed.
+- Manual Windows/browser/Spine/WebGL/LIVE Studio acceptance remains NOT RUN.
