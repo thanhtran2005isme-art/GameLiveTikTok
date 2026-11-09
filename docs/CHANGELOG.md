@@ -3,6 +3,7 @@
 - Removed TikTok connect/disconnect controls and TikTok status display from the Dashboard.
 - Removed TikTok adapter/provider wiring, connect/disconnect Socket.IO handlers and auto-connect path from the active server.
 - Added inputMode: "simulation" to the health response and a regression test asserting no TikTok adapter is instantiated.
+- GitHub Actions [run 42580695424](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/42580695424) passed 41/41 tests, TypeScript typecheck and production build.
 - Kept TikTokAdapter source and isolated fake-connection tests for future work; no connector dependency or credentials were added.
 - Removed TikTok connection/signing-key variables from .env.example.
 - TikTok LIVE Studio may still capture /game; this is video capture only, not API integration.

@@ -6,10 +6,10 @@
 
 - **Repository:** https://github.com/thanhtran2005isme-art/GameLiveTikTok
 - **Required branch:** `main` only; no new branches or PRs.
-- **Main HEAD before this Simulation-only change:** `a96cfabaf177430203286e850da1d95481b9b2da`.
+- **Current main HEAD:** `b8c7ccba40a6ae017910e0331698716917cd7e36`.
 - **MVP 2.6:** symmetric Player-vs-Boss PvP merged into main via PR #1.
 - **MVP 3 TikTokAdapter foundation:** merged previously via PR #2. Source and isolated tests are retained, but the adapter is no longer wired into the running server.
-- **Latest pre-switch CI:** [run 42578555402](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/42578555402): 40/40 tests, TypeScript and production build passed.
+- **Latest main CI:** [run 42580695424](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/42580695424): 41/41 tests, TypeScript and production build passed.
 - **Manual acceptance:** Windows browser, Spine/WebGL, 12-instance performance and TikTok LIVE Studio capture remain pending.
 
 ## Current runtime implementation
@@ -64,12 +64,12 @@ See [TIKTOK_INTEGRATION.md](TIKTOK_INTEGRATION.md) for archived technical resear
 
 ## Automated verification baseline
 
-Before the Simulation-only runtime change, [CI run 42578555402](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/42578555402) passed:
-- Unit/integration tests: **40 passed, 0 failed**.
+Current Simulation-only main CI: [run 42580695424](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/42580695424) on commit `b8c7ccba40a6ae017910e0331698716917cd7e36`:
+- Unit/integration tests: **41 passed, 0 failed**.
 - TypeScript typecheck: **passed**.
 - Production build: **passed**.
 
-The Simulation-only change adds a regression test asserting runtime input mode and the absence of an instantiated TikTok adapter. Update this section with the new main CI run after it completes. Automated CI does not prove browser rendering, Windows behavior, GPU performance or LIVE Studio capture.
+The added regression asserts the runtime health endpoint reports inputMode=simulation and does not expose a TikTok adapter/connection state. Automated CI does not prove browser rendering, Windows behavior, GPU performance or LIVE Studio capture.
 
 ## Outstanding acceptance gates
 

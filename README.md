@@ -1,6 +1,6 @@
 # BOSS BATTLE LIVE
 
-> **Current runtime mode (2026-11-09): SIMULATION ONLY.** MVP 2.6 symmetric PvP is active. TikTokAdapter source/tests are retained for future work, but the runtime has no TikTok connection controls, socket handlers or auto-connect path. Use local Simulation Mode only until the owner explicitly requests TikTok integration. Latest pre-switch main baseline: `a96cfab`; P0 manual browser/Spine/LIVE Studio acceptance remains pending.
+> **Current runtime mode (2026-11-09): SIMULATION ONLY.** MVP 2.6 symmetric PvP is active. TikTokAdapter source/tests are retained for future work, but the runtime has no TikTok connection controls, socket handlers or auto-connect path. Use local Simulation Mode only until the owner explicitly requests TikTok integration. Current main commit: `b8c7ccba40a6ae017910e0331698716917cd7e36`. CI [run 42580695424](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/42580695424) passed 41/41 tests, typecheck and production build. P0 manual browser/Spine/LIVE Studio acceptance remains pending.
 
 > Web game PvP hai phe, nhận tương tác giả lập trên máy streamer và phát hình ảnh qua TikTok LIVE Studio.
 

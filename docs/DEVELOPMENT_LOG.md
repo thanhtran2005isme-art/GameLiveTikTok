@@ -1,5 +1,7 @@
 ## 2026-11-09 — Session: restore Simulation Mode as the only active input
 
+**Commit:** b8c7ccba40a6ae017910e0331698716917cd7e36 (main).
+
 **Owner request:** do not connect TikTok yet; return the application to local Simulation Mode.
 
 **Runtime changes**
@@ -19,7 +21,7 @@
 
 **Verification**
 - Added an integration regression asserting inputMode: "simulation", SimulationAdapter initial state and absence of tiktokAdapter/tiktokLive runtime exposure.
-- Run npm test, npm run typecheck and npm run build on the resulting main commit; record exact CI evidence after completion.
+- GitHub Actions [run 42580695424](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/42580695424) passed 41/41 unit/integration tests, TypeScript typecheck and production build.
 - Manual Windows/browser/Spine/WebGL/LIVE Studio acceptance remains NOT RUN.
 
 **Git workflow**

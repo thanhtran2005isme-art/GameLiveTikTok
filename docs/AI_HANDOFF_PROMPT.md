@@ -44,9 +44,9 @@ Chủ repository yêu cầu:
 - PR #1 — MVP 2.6 symmetric Player-vs-Boss PvP — đã merge.
   - Merge commit: `cb0cb0083480945e96198eb1a1d8b0100b0ed43c`.
 - PR #2 — MVP 3 TikTok LIVE adapter foundation — đã merge sau PR #1.
-  - Main HEAD tại thời điểm bàn giao: `7f64399ff3631819434454e5969f0b8e2f52f152`.
-- Main CI run [42575258328](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/42575258328):
-  - 39/39 tests passed.
+  - Main HEAD sau khi chuyển runtime sang Simulation-only: `b8c7ccba40a6ae017910e0331698716917cd7e36`.
+- Main CI run [42580695424](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/42580695424) on the Simulation-only commit:
+  - 41/41 tests passed.
   - TypeScript typecheck passed.
   - Production build passed.
 - Chưa xác nhận thủ công browser/Spine/WebGL, hiệu năng 12 fighter, TikTok LIVE Studio capture hoặc phiên TikTok LIVE thật.
@@ -138,3 +138,12 @@ Báo cáo ngắn gọn, có bằng chứng:
 - [CI run 42578555402](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/42578555402) passed 40/40 tests, TypeScript typecheck and build.
 - New Socket.IO integration regression covers 1v1, 3v3, 6v6 and 8v8 full authoritative rosters, display reconnection and reset sync.
 - This does **not** complete P0: browser/Spine/GPU/16:9/TikTok LIVE Studio manual acceptance remains NOT RUN and is still the next priority.
+
+## 9. Simulation-only runtime verification — 2026-11-09
+
+- Commit: b8c7ccba40a6ae017910e0331698716917cd7e36 — direct commit to main; no branch or PR.
+- [GitHub Actions run 42580695424](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/42580695424) completed successfully.
+- 41/41 unit/integration tests passed, TypeScript typecheck passed, production build passed.
+- Added integration coverage proving the runtime health endpoint reports inputMode=simulation and does not expose a TikTok adapter/connection state.
+- TikTok connection UI, Socket.IO handlers, adapter instantiation and auto-connect path are removed from runtime. Adapter source and isolated tests remain dormant.
+- Manual Windows/browser/Spine/WebGL/LIVE Studio checks remain NOT RUN.
