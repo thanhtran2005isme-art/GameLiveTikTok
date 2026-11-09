@@ -88,7 +88,7 @@ function commitHit(snapshot: GameSnapshot, attacker: ArenaPlayer, target: ArenaP
 }
 export function createInitialSnapshot(now = Date.now()): GameSnapshot {
   return {
-    status: 'LOBBY', winner: null, round: 1, bossName: 'AZRAEL', bossSubtitle: 'ĐẤU TRƯỜNG HAI PHE',
+    status: 'LOBBY', winner: null, round: 1, bossName: 'PHE ĐỎ', bossSubtitle: 'ĐẤU TRƯỜNG HAI PHE',
     bossHp: 0, bossMaxHp: 0, teamHp: 100, teamShield: 0, bossTeamHp: 100, bossTeamShield: 0,
     playerEnergy: 0, bossEnergy: 0, playerEnergyReadyAt: null, bossEnergyReadyAt: null,
     factionMembers: [], factionEffects: [], remainingSeconds: ROUND_SECONDS, players: [],

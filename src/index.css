@@ -103,3 +103,21 @@
 .zoro-fighter-boss .zoro-fighter-hp i{background:#ed758c}
 .zoro-fighter-player .zoro-fighter-name{color:#9af3ca}
 @media(max-width:800px){.faction-battle-hud{top:16%;gap:6px}.faction-battle-team{padding:4px 6px;border-radius:5px}.faction-battle-team small{margin:2px 0 3px}.faction-battle-hp{height:4px}.faction-battle-energy{height:3px}.faction-versus{padding-top:8px}.faction-battle-bottom{gap:4px}.zoro-fighter{height:27%}}
+
+
+/* Both groups are PvP teams; these widgets no longer represent a single world Boss. */
+.faction-duel-summary .boss-emblem{background:linear-gradient(135deg,#1d624f 0%,#142839 48%,#713347 100%);color:#fff}
+.duel-progress{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:9px 0}
+.duel-progress>div{height:9px;overflow:hidden;border-radius:999px;background:#243343}
+.duel-progress i{display:block;height:100%;max-width:100%;border-radius:999px;transition:width .35s}
+.duel-progress>div:first-child i{background:#58dab0}
+.duel-progress>div:last-child i{background:#ee8298}
+.faction-roster-pvp{display:grid;gap:16px}
+.faction-roster-group{min-width:0}
+.faction-roster-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10px;font-weight:800;padding:4px 0 10px}
+.faction-roster-player .faction-roster-heading{color:#80e9ba}
+.faction-roster-boss .faction-roster-heading{color:#ff96a8}
+.faction-roster-group+.faction-roster-group{padding-top:15px;border-top:1px solid rgba(151,174,213,.16)}
+.faction-roster-heading span{font-size:9px;color:#b2bfd2}
+.faction-roster-boss .roster-item .roster-name strong{color:#ffd0da}
+.faction-roster-pvp .empty-roster{padding:14px 8px}

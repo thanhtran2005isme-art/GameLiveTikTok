@@ -51,3 +51,7 @@ Date: 2026-11-09. Feature branch: feat/mvp2-6-symmetric-factions. Draft PR: http
 - No persistent match history or admin authentication, loopback-only server.
 - No real TikTok comment/like/gift events, only Simulation Mode.
 - Current role balance values are provisional. Validate actual PvP pacing before public rollout.
+
+## Clarification: PvP, not a world Boss raid
+
+Player/green and Boss/red are two teams of viewer-controlled Zoro fighters fighting each other. There is no independent Azrael NPC health bar, boss-attack cycle, or damage target. The internal value bossHp is the sum of the **red team's fighter HP**, not a raid Boss. BOSS/B is retained as a legacy team-selection command; both teams have identical underlying combat rules. Dashboard and the arena present both teams on equal footing.

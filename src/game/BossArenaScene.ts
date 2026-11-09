@@ -3,7 +3,7 @@ import type { GameSnapshot, PlayerRole } from '../types';
 import { MAX_VISIBLE_PLAYERS } from '../types';
 
 const EMPTY: GameSnapshot = {
-  status: 'LOBBY', winner: null, round: 1, bossName: 'AZRAEL', bossSubtitle: 'ĐẤU TRƯỜNG HAI PHE',
+  status: 'LOBBY', winner: null, round: 1, bossName: 'PHE ĐỎ', bossSubtitle: 'ĐẤU TRƯỜNG HAI PHE',
   bossHp: 0, bossMaxHp: 0, teamHp: 100, teamShield: 0, bossTeamHp: 100, bossTeamShield: 0, playerEnergy: 0, bossEnergy: 0,
   playerEnergyReadyAt: null, bossEnergyReadyAt: null, factionMembers: [], factionEffects: [],
   remainingSeconds: 180, players: [], feed: [], actionSequence: 0, latestAction: null, totalDamage: 0,
@@ -29,7 +29,6 @@ export class BossArenaScene extends Phaser.Scene {
   private effectUntil = 0;
   private effectType: GameSnapshot['latestAction'] = null;
   private lastSequence = 0;
-  private bossHitAt = 0;
 
   constructor() { super('BossArena'); }
 
@@ -47,14 +46,14 @@ export class BossArenaScene extends Phaser.Scene {
         if (event.sequence <= this.lastCombatEventSequence) continue;
         const player = snapshot.players.find((item) => item.id === event.playerId);
         if (!player) continue;
-        this.bossHitAt = now;
         if (!event.damage) continue;
         const skill = event.action === 'SKILL';
-        const color = skill ? SKILL_COLORS[player.role] : 0x9cecff;
+        const color = skill ? SKILL_COLORS[player.role] : (event.faction === 'PLAYER' ? 0x63e5ba : 0xff879a);
         const targets = snapshot.players.filter(p => p.faction !== event.faction);
         const lane = Math.max(0, targets.findIndex(p => p.id === event.targetId));
-        const popupX = (event.faction === 'PLAYER' ? 940 : 660) + (lane % 6 - 2.5) * 30;
-        const popupY = 488 - Math.floor(lane / 6) * 24;
+        // Render damage above the targeted opponent rather than an obsolete NPC Boss center.
+        const popupX = (event.faction === 'PLAYER' ? 912 : 128) + (lane % 6) * 114;
+        const popupY = 625 - Math.floor(lane / 6) * 22;
         const popup = this.add.text(popupX, popupY, '-' + event.damage.toLocaleString('vi-VN'), {
           fontFamily: 'Arial, sans-serif', fontSize: skill ? '29px' : '24px',
           fontStyle: 'bold', color: '#' + color.toString(16).padStart(6, '0'),
@@ -113,39 +112,20 @@ export class BossArenaScene extends Phaser.Scene {
       const angle = Math.PI * 2 * i / 8 + time / 7000;
       g.fillStyle(0xb68cff, 0.55 + pulse * 0.2).fillCircle(800 + Math.cos(angle) * 225, 465 + Math.sin(angle) * 105, 4);
     }
-    this.drawCenterMark(g, time, pulse, now);
-    this.drawBossImpact(g, now);
+    this.drawCenterMark(g, time, pulse);
     this.drawPlayers(g, time, now);
     this.drawEffect(g, now);
   }
 
-  private drawCenterMark(g: Phaser.GameObjects.Graphics, time: number, pulse: number, now: number): void {
+  private drawCenterMark(g: Phaser.GameObjects.Graphics, time: number, pulse: number): void {
     const x = 800, y = 458;
-    const hit = Phaser.Math.Clamp(1 - (now - this.bossHitAt) / 430, 0, 1);
     g.fillStyle(0x090f1b, 0.88).fillCircle(x, y, 93);
     g.lineStyle(6, 0xd9b5ff, 0.6 + pulse * 0.2).strokeCircle(x, y, 93);
     g.lineStyle(3, 0x6be5b8, 0.6).beginPath().arc(x, y, 110, time / 2400, time / 2400 + Math.PI * .8).strokePath();
     g.lineStyle(3, 0xff7b98, 0.6).beginPath().arc(x, y, 110, time / 2400 + Math.PI, time / 2400 + Math.PI * 1.8).strokePath();
-    g.fillStyle(0x684782, 0.45 + pulse * .16 + hit * .2).fillCircle(x, y, 55);
+    g.fillStyle(0x684782, 0.45 + pulse * .16).fillCircle(x, y, 55);
     g.lineStyle(7, 0xe3c6ff, .75).beginPath().moveTo(x-28,y-30).lineTo(x+30,y+30).strokePath();
     g.lineStyle(7, 0xe3c6ff, .75).beginPath().moveTo(x+28,y-30).lineTo(x-30,y+30).strokePath();
-  }
-
-  private drawBossImpact(g: Phaser.GameObjects.Graphics, now: number): void {
-    const elapsed = now - this.bossHitAt;
-    if (elapsed < 0 || elapsed > 460) return;
-    const progress = elapsed / 460;
-    const alpha = 1 - progress;
-    g.lineStyle(7 - progress * 4, 0xff8196, alpha).strokeCircle(800, 520, 42 + progress * 92);
-    g.fillStyle(0xffd18c, alpha * 0.9).fillCircle(800, 518, 9 + (1 - alpha) * 10);
-    for (let i = 0; i < 8; i += 1) {
-      const angle = i * Math.PI / 4 + progress * 0.4;
-      const inner = 58 + progress * 14;
-      const outer = 94 + progress * 34;
-      g.lineStyle(4, 0xffc4a0, alpha * 0.8);
-      g.beginPath().moveTo(800 + Math.cos(angle) * inner, 520 + Math.sin(angle) * inner * 0.65)
-        .lineTo(800 + Math.cos(angle) * outer, 520 + Math.sin(angle) * outer * 0.65).strokePath();
-    }
   }
 
   private drawPlayers(g: Phaser.GameObjects.Graphics, _time: number, _now: number): void {
@@ -157,7 +137,7 @@ export class BossArenaScene extends Phaser.Scene {
     visible.forEach((player, index) => {
       const x = player.faction === 'PLAYER' ? 128 + index * 114 : 912 + (index-playerCount) * 114;
       const y = 790;
-      g.fillStyle(0x050a12, player.hp > 0 ? 0.48 : 0.2).fillEllipse(x, y, 110, 24);
+      g.fillStyle(player.faction === 'PLAYER' ? 0x1d6b52 : 0x8f3a51, player.hp > 0 ? 0.48 : 0.2).fillEllipse(x, y, 110, 24);
       if (player.hp <= 0) g.lineStyle(2, 0x8590a3, 0.6).strokeEllipse(x, y - 3, 66, 22);
     });
   }
