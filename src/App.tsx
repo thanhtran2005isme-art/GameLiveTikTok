@@ -11,6 +11,7 @@ import type {
   SimulationStatus,
 } from './types';
 import GameCanvas from './game/GameCanvas';
+import MatchResultPanel from './game/MatchResultPanel';
 import ZoroAnimationGallery from './game/ZoroAnimationGallery';
 
 type GameSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
@@ -413,50 +414,60 @@ function GameDisplay() {
     PLAYER: snapshot.players.filter(p => p.faction === 'PLAYER'),
     BOSS: snapshot.players.filter(p => p.faction === 'BOSS'),
   };
-  const outcome = snapshot.status === 'VICTORY' ? 'PHE PLAYER CHIẾN THẮNG' :
-    snapshot.status === 'DEFEAT' ? 'PHE BOSS CHIẾN THẮNG' :
-    snapshot.status === 'DRAW' ? 'HAI PHE HÒA NHAU' : '';
+  const over = snapshot.status === 'VICTORY' || snapshot.status === 'DEFEAT' || snapshot.status === 'DRAW';
+  const alive = {
+    PLAYER: teams.PLAYER.filter(p=>p.hp>0).length,
+    BOSS: teams.BOSS.filter(p=>p.hp>0).length,
+  };
+  const rotating = alive.PLAYER > 6 || alive.BOSS > 6;
   return (
     <main className="game-display-shell">
       <div className="game-display-frame">
         <GameCanvas snapshot={snapshot} />
         <div className="game-overlay">
           <header className="game-overlay-top">
-            <div className="game-brand"><span>⚔</span><div><strong>FACTION WAR LIVE</strong><small>ROUND #{String(snapshot.round).padStart(3, '0')}</small></div></div>
+            <div className="game-brand"><span>⚔</span><div><strong>FACTION WAR LIVE</strong><small>ROUND #{String(snapshot.round).padStart(3,'0')}</small></div></div>
             <StatusPill status={snapshot.status} />
             <div className="game-timer"><small>THỜI GIAN</small><strong>{formatTime(snapshot.remainingSeconds)}</strong></div>
           </header>
           <div className="faction-battle-hud">
             <section className="faction-battle-team faction-battle-player">
-              <div className="faction-battle-heading"><strong>🛡 PLAYER · XANH</strong><span>{teams.PLAYER.filter(p=>p.hp>0).length}/{teams.PLAYER.length} chiến binh</span></div>
-              <div className="faction-battle-hp"><i style={{ width: snapshot.teamHp + '%' }} /></div>
-              <small>HP {snapshot.teamHp}% · KHIÊN {snapshot.teamShield}</small>
-              <div className="faction-battle-energy"><i style={{ width: snapshot.playerEnergy + '%' }} /></div>
+              <div className="faction-battle-heading"><strong>🛡 PHE XANH · PLAYER</strong><span>{alive.PLAYER}/{teams.PLAYER.length} sống</span></div>
+              <div className="faction-battle-hp"><i style={{width:snapshot.teamHp+'%'}}/></div>
+              <small>HP {snapshot.teamHp}% · KHIÊN TRUNG BÌNH {snapshot.teamShield}</small>
+              <div className="faction-battle-energy"><i style={{width:snapshot.playerEnergy+'%'}}/></div>
               <small>ULTIMATE {snapshot.playerEnergy}/100</small>
             </section>
             <div className="faction-versus">VS</div>
             <section className="faction-battle-team faction-battle-boss">
-              <div className="faction-battle-heading"><strong>⚔ BOSS · ĐỎ</strong><span>{teams.BOSS.filter(p=>p.hp>0).length}/{teams.BOSS.length} chiến binh</span></div>
-              <div className="faction-battle-hp"><i style={{ width: snapshot.bossTeamHp + '%' }} /></div>
-              <small>HP {snapshot.bossTeamHp}% · KHIÊN {snapshot.bossTeamShield}</small>
-              <div className="faction-battle-energy"><i style={{ width: snapshot.bossEnergy + '%' }} /></div>
+              <div className="faction-battle-heading"><strong>⚔ PHE ĐỎ · BOSS</strong><span>{alive.BOSS}/{teams.BOSS.length} sống</span></div>
+              <div className="faction-battle-hp"><i style={{width:snapshot.bossTeamHp+'%'}}/></div>
+              <small>HP {snapshot.bossTeamHp}% · KHIÊN TRUNG BÌNH {snapshot.bossTeamShield}</small>
+              <div className="faction-battle-energy"><i style={{width:snapshot.bossEnergy+'%'}}/></div>
               <small>ULTIMATE {snapshot.bossEnergy}/100</small>
             </section>
           </div>
-          <div className="game-stage-callout">
-            {snapshot.status === 'LOBBY' && <><strong>CHỌN PHE · ĐẤU TRƯỜNG PVP</strong><span>Đội xanh: P / PLAYER · Đội đỏ: B / BOSS · mỗi phe cần 1 chiến binh</span></>}
-            {snapshot.status === 'BATTLE' && <><strong>PHE XANH ⚔ PHE ĐỎ · ĐÁNH LẪN NHAU</strong><span>A TẤN CÔNG · S SKILL · H HỒI MÁU · D PHÒNG THỦ · GIFT NẠP ENERGY</span></>}
-            {outcome && <><strong>{outcome}</strong><span>Vòng đấu kết thúc · chuẩn bị vòng mới</span></>}
-          </div>
-          <footer className="game-overlay-bottom faction-battle-bottom">
-            <div className="team-status"><span>🛡 ĐỘI XANH HP</span><div><i style={{ width: snapshot.teamHp + '%' }} /></div><b>{snapshot.teamHp}%</b></div>
-            <div className="energy-status player-energy-status"><span>PLAYER ENERGY</span><div><i style={{ width: snapshot.playerEnergy + '%' }} /></div><b>{snapshot.playerEnergy}%</b></div>
-            <div className="energy-status boss-energy-status"><span>BOSS ENERGY</span><div><i style={{ width: snapshot.bossEnergy + '%' }} /></div><b>{snapshot.bossEnergy}%</b></div>
-            <div className="team-status boss-team-status"><span>⚔ ĐỘI ĐỎ HP</span><div><i style={{ width: snapshot.bossTeamHp + '%' }} /></div><b>{snapshot.bossTeamHp}%</b></div>
+          {snapshot.status==='LOBBY'&&
+            <div className="game-stage-callout lobby-callout">
+              <strong>CHỌN PHE · ĐẤU TRƯỜNG PVP</strong>
+              <span>P / PLAYER VÀO PHE XANH · B / BOSS VÀO PHE ĐỎ</span>
+            </div>}
+          {over&&<MatchResultPanel snapshot={snapshot}/>}
+          <footer className="game-live-command-strip">
+            <span className="game-live-team game-live-player">🛡 XANH {alive.PLAYER}/{teams.PLAYER.length}</span>
+            <div className="game-live-controls">
+              <strong>P / B CHỌN PHE</strong>
+              <span>A ĐÁNH · S SKILL · H HỒI MÁU · D KHIÊN · GIFT NẠP ENERGY</span>
+              {rotating && snapshot.status==='BATTLE' && <small>ĐỔI LƯỢT HIỂN THỊ 10 GIÂY/LẦN</small>}
+            </div>
+            <span className="game-live-team game-live-boss">ĐỎ {alive.BOSS}/{teams.BOSS.length} ⚔</span>
           </footer>
         </div>
       </div>
-      <div className="display-caption"><span>GAME DISPLAY / 16:9 · {connection === 'connected' ? 'SERVER CONNECTED' : 'SERVER DISCONNECTED'}</span><span>Simulation Mode · TikTok LIVE chưa tích hợp</span></div>
+      <div className="display-caption">
+        <span>GAME DISPLAY · 16:9 · {connection==='connected'?'SERVER CONNECTED':'SERVER DISCONNECTED'}</span>
+        <span>SIMULATION MODE · TIKTOK LIVE CHƯA KẾT NỐI</span>
+      </div>
     </main>
   );
 }

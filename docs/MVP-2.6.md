@@ -72,3 +72,9 @@ Player/green and Boss/red are two teams of viewer-controlled Zoro fighters fight
 - Phaser renders HEAL / Shield popups only at visible correct recipients; latest actions no longer show fake center-of-map healing or defense effects.
 - Symmetric faction Ultimates show wave VFX on the opposing team, without fabricating individual damage when shields absorb a hit.
 - Each Zoro uses FIFO sequence-based animation playback and the red faction is mirrored visually. Team rosters rotate across six slots every ten battle seconds when more than six living members exist.
+
+### P1 Livestream HUD and score
+
+- `/game` no longer duplicates the top HP/Energy bars in the footer; the footer now shows concise viewer commands and actual alive members per faction.
+- Post-match displays win/draw team stats (remaining HP, alive/total, damage/healing), plus the highest-damage fighter. This is derived from the server snapshot, not fabricated stats.
+- The rotating six-slot roster is announced in the live command strip when more than six fighters are alive on either team.
