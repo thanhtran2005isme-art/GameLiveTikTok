@@ -230,7 +230,8 @@ export class TikTokAdapter {
   }
 
   private async openConnection(generation: number): Promise<void> {
-    if (!this.active || generation !== this.generation || !this.status.username) return;
+    const username = this.status.username;
+    if (!this.active || generation !== this.generation || !username) return;
     this.status = {
       ...this.status,
       state: this.status.reconnectAttempt > 0 ? 'RECONNECTING' : 'CONNECTING',
@@ -240,7 +241,7 @@ export class TikTokAdapter {
 
     let connection: TikTokLiveConnection | undefined;
     try {
-      connection = await this.connectionFactory(this.status.username);
+      connection = await this.connectionFactory(username);
       if (!this.active || generation !== this.generation) {
         await connection.disconnect().catch(() => undefined);
         return;
