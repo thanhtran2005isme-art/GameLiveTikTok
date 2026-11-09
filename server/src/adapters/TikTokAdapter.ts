@@ -260,7 +260,7 @@ export class TikTokAdapter {
       this.attachListeners(connection, generation);
       const state = await connection.connect();
       if (!this.isCurrent(connection, generation)) return;
-      const roomId = stringValue(asRecord(state).roomId, connection.roomId, this.status.roomId);
+      const roomId = identifierValue(asRecord(state).roomId, connection.roomId, this.status.roomId);
       this.status = {
         ...this.status,
         state: 'CONNECTED',
@@ -292,7 +292,7 @@ export class TikTokAdapter {
         this.publishImmediately();
         return;
       }
-      const retryAfter = safeCount(asRecord(error).retryAfter);
+      const retryAfter = safeCount(asRecord(error).retryAfter, 3_600_000);
       this.scheduleReconnect(generation, safeErrorMessage(error), retryAfter ?? undefined);
     }
   }
@@ -300,7 +300,7 @@ export class TikTokAdapter {
   private attachListeners(connection: TikTokLiveConnection, generation: number): void {
     connection.on('connected', (payload) => {
       if (!this.isCurrent(connection, generation)) return;
-      const roomId = stringValue(asRecord(payload).roomId, connection.roomId);
+      const roomId = identifierValue(asRecord(payload).roomId, connection.roomId);
       this.status = {
         ...this.status,
         state: 'CONNECTED',
@@ -518,7 +518,9 @@ export class TikTokAdapter {
     const baseDelay = this.options.baseReconnectDelayMs ?? 2_000;
     const maxDelay = this.options.maxReconnectDelayMs ?? 30_000;
     const exponentialDelay = Math.min(maxDelay, baseDelay * (2 ** (attempt - 1)));
-    const delay = Math.max(500, Math.min(120_000, retryAfterMs ?? exponentialDelay));
+    const delay = retryAfterMs === undefined
+      ? Math.max(500, Math.min(maxDelay, exponentialDelay))
+      : Math.max(500, Math.min(3_600_000, retryAfterMs));
     this.status = {
       ...this.status,
       state: 'RECONNECTING',
