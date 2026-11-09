@@ -4,7 +4,7 @@
 
 **Action:** replace the nested npm/concurrently/tsx-watch launcher with direct Node child processes. Backend is started first with the tsx import hook, health-checked, then Vite is started. Refuse an occupied port and propagate failures without swallowing server logs. Simplify batch error handling to avoid CMD parenthesis syntax failure.
 
-**Regression:** add a real startup smoke test for Backend + Frontend in GitHub Actions, alongside existing tests, typecheck, build. Windows 10 runtime must still be tested manually. The direct backend process does not auto-restart; use launcher restart after backend source changes.
+**Regression:** add a real startup smoke test for Backend + Frontend on Linux in GitHub Actions, plus a Windows Node 24 job that launches run.bat and checks both health and Vite HTTP endpoints, alongside existing tests, typecheck and build. Windows 10 runtime must still be tested manually. The direct backend process does not auto-restart; use launcher restart after backend source changes.
 
 ---
 

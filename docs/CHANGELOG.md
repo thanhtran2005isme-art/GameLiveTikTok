@@ -3,7 +3,7 @@
 - User's CMD log: `tsx watch` never printed `server.started` when nested inside concurrently; the 30-second readiness check reported ECONNREFUSED, followed by CMD parse error `. was unexpected at this time.`.
 - Replaced nested concurrently / npm script launching with a single Node.js process manager: start Backend using `node --import tsx`, wait for actual health, then spawn Vite. Check occupied port, terminate both child processes on exit and report early Backend failures.
 - Fixed run.bat error-handler CMD syntax (removed parenthesized echo text inside an `if (...)` block).
-- Added startup smoke check for real Backend + Vite on CI; no new dependencies and no TikTok integration.
+- Added startup smoke check for real Backend + Vite on Linux CI and a Windows runner test that executes run.bat and checks both local endpoints; no new dependencies and no TikTok integration.
 - Backend no longer auto-restarts on source edits under `npm run dev`; restart the launcher when backend code changes. Frontend Vite HMR remains available.
 - Windows 10 manual validation is still pending.
 
