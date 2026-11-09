@@ -124,8 +124,8 @@ export class BossArenaScene extends Phaser.Scene {
     const hit = Phaser.Math.Clamp(1 - (now - this.bossHitAt) / 430, 0, 1);
     g.fillStyle(0x090f1b, 0.88).fillCircle(x, y, 93);
     g.lineStyle(6, 0xd9b5ff, 0.6 + pulse * 0.2).strokeCircle(x, y, 93);
-    g.lineStyle(3, 0x6be5b8, 0.6).strokeArc(x, y, 110, time / 2400, time / 2400 + Math.PI * .8);
-    g.lineStyle(3, 0xff7b98, 0.6).strokeArc(x, y, 110, time / 2400 + Math.PI, time / 2400 + Math.PI * 1.8);
+    g.lineStyle(3, 0x6be5b8, 0.6).beginPath().arc(x, y, 110, time / 2400, time / 2400 + Math.PI * .8).strokePath();
+    g.lineStyle(3, 0xff7b98, 0.6).beginPath().arc(x, y, 110, time / 2400 + Math.PI, time / 2400 + Math.PI * 1.8).strokePath();
     g.fillStyle(0x684782, 0.45 + pulse * .16 + hit * .2).fillCircle(x, y, 55);
     g.lineStyle(7, 0xe3c6ff, .75).beginPath().moveTo(x-28,y-30).lineTo(x+30,y+30).strokePath();
     g.lineStyle(7, 0xe3c6ff, .75).beginPath().moveTo(x+28,y-30).lineTo(x-30,y+30).strokePath();
