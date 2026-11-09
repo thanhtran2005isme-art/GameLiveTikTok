@@ -1,6 +1,6 @@
 # BOSS BATTLE LIVE
 
-> **MVP 2.6:** [Two-faction symmetric PvP](docs/MVP-2.6.md) on [Draft PR #1](https://github.com/thanhtran2005isme-art/GameLiveTikTok/pull/1): both sides get Zoro fighters with equal HP, role rules and Ultimates. Earlier NPC Boss-raid descriptions below are historical.
+> **Current status (2026-11-09):** [MVP 2.6 symmetric PvP](docs/MVP-2.6.md) and the [MVP 3 TikTok LIVE adapter foundation](docs/TIKTOK_INTEGRATION.md) are merged into `main` via [PR #1](https://github.com/thanhtran2005isme-art/GameLiveTikTok/pull/1) and [PR #2](https://github.com/thanhtran2005isme-art/GameLiveTikTok/pull/2). Main CI passed 39/39 tests, TypeScript and production build. Manual browser/Spine/LIVE Studio acceptance and a controlled TikTok LIVE session remain pending.
 
 > Web game nhiều người cùng đánh Boss, nhận tương tác từ TikTok LIVE và phát hình ảnh qua TikTok LIVE Studio.
 
@@ -12,7 +12,7 @@
 
 ## 1. Giới thiệu dự án
 
-**Boss Battle LIVE** là một web game tương tác dành cho streamer TikTok. Ở MVP 2, game đã có backend Node.js authoritative và Simulation Mode để thử các lệnh tham gia, tấn công, hồi máu, phòng thủ và cổ vũ. Kết nối TikTok LIVE thật để đọc comment, like, gift và viewer là mục tiêu của MVP 3, chưa được triển khai.
+**Boss Battle LIVE** là web game tương tác dành cho streamer TikTok. MVP 2.6 hiện là trận PvP đối xứng giữa hai phe Player và Boss; cả hai phe đều có fighter Zoro thật và cùng luật chiến đấu. Backend Node.js authoritative và Simulation Mode cho phép kiểm thử độc lập. MVP 3 đã có TikTokAdapter foundation để chuẩn hóa CHAT/LIKE/GIFT, nhưng connector runtime vẫn chờ duyệt giấy phép AGPL-3.0-only và chưa được nghiệm thu bằng một phiên LIVE thật.
 
 Game chạy trên máy tính của streamer bằng trình duyệt. TikTok LIVE Studio chỉ dùng để capture cửa sổ game và phát livestream. Người xem chủ yếu xem bằng điện thoại, bình luận hoặc thả tim trực tiếp trên TikTok; họ không cần cài ứng dụng hay mở website riêng.
 
@@ -29,7 +29,7 @@ Game chạy trên máy tính của streamer bằng trình duyệt. TikTok LIVE S
 | Hạng mục | Định hướng |
 |---|---|
 | Sản phẩm | Web game chạy local trên PC streamer |
-| Thể loại | Co-op Boss Battle / Interactive Live Game |
+| Thể loại | Two-faction PvP / Interactive LIVE Game |
 | Khung hình game | Ngang 16:9 |
 | Độ phân giải thiết kế | 1920 × 1080 |
 | Phong cách hình ảnh | 2.5D Isometric là định hướng đề xuất |
@@ -38,7 +38,7 @@ Game chạy trên máy tính của streamer bằng trình duyệt. TikTok LIVE S
 | Game backend | Node.js + TypeScript |
 | Realtime | Socket.IO 4.8.4 |
 | Simulation adapter | Đã triển khai trong backend |
-| TikTok connector | Chưa tích hợp; dự kiến MVP 3 |
+| TikTok adapter | Foundation đã merge; connector runtime và LIVE acceptance còn chờ duyệt license / kiểm thử |
 | Phần mềm phát sóng | TikTok LIVE Studio |
 | Nguồn capture | Window Capture |
 | Ngôn ngữ tài liệu | Tiếng Việt |
@@ -689,7 +689,7 @@ Không nên đồng nhất viewer count với số người chơi thực tế.
 - Production sprites/animations, nhiều Boss và kết quả trận chi tiết.
 - Kiểm thử thủ công trên Windows và capture TikTok LIVE Studio.
 
-Bắt đầu tại [docs/README.md](docs/README.md), sau đó đọc [docs/NEXT_STEPS.md](docs/NEXT_STEPS.md). Chi tiết MVP 2 xem [docs/MVP-2.md](docs/MVP-2.md). Trạng thái chính nằm trong [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md).
+Bắt đầu tại [docs/README.md](docs/README.md), sau đó đọc [AGENTS.md](AGENTS.md), [docs/NEXT_STEPS.md](docs/NEXT_STEPS.md), [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) và [prompt tiếp tục dự án](docs/AI_HANDOFF_PROMPT.md). Chi tiết MVP 2.6 xem [docs/MVP-2.6.md](docs/MVP-2.6.md).
 
 
 ## Zoro Hero 69 model
@@ -710,12 +710,12 @@ Dự án hiện chạy được độc lập bằng **Simulation Mode**. Mở Da
 
 Dashboard cũng có khung **Khung bình luận LIVE**: nhập nickname và gõ comment như người xem TikTok (JOIN, A, S, H, D, GIFT hoặc câu như đánh boss). Comment thường vẫn hiển thị trong lịch sử nhưng không tác động gameplay; lệnh hợp lệ đi qua GameEngine. Các nút gửi lệnh nhanh được giữ trong phần mở rộng riêng.
 
-TikTok LIVE hiện được đánh dấu **Chưa kết nối**; không cần token/cookie hay tài khoản TikTok để thử game. Simulation Adapter dùng cùng GameCommandRequest và GameEngine với adapter TikTok dự kiến, vì vậy luật chiến đấu không phụ thuộc nền tảng sự kiện.
+TikTok LIVE chưa được kết nối với một phiên thật. TikTokAdapter foundation đã được triển khai riêng: CHAT được chuẩn hóa thành GameCommandRequest và đi qua GameEngine; LIKE/GIFT được thống kê telemetry. Connector runtime vẫn chưa cài do license AGPL-3.0-only cần chủ dự án duyệt. Không dùng cookie/session TikTok. SimulationAdapter vẫn chạy độc lập và dùng chung GameEngine.
 
 
 ## Hai phe tương tác: Player vs Boss
 
-Simulation Mode hiện hỗ trợ hai phe. Người xem bình luận `PLAYER` / `P` / `JOIN` để trở thành chiến binh; bình luận `BOSS` / `B` để ủng hộ Boss mà không tạo nhân vật chiến đấu. Người xem bị khóa phe trong một vòng đấu. Lệnh `GIFT` demo cộng 20 Energy cho phe đã chọn; đạt 100 Energy sẽ kích hoạt TEAM ULTIMATE (Player) hoặc Hắc Ám Nova (Boss). Đây vẫn là quà giả lập, chưa phải quà TikTok LIVE thật.
+Simulation Mode hiện hỗ trợ hai phe PvP đối xứng. Người xem bình luận `PLAYER` / `P` / `JOIN` để trở thành fighter phe Player; bình luận `BOSS` / `B` để trở thành fighter phe Boss. Cả hai phe đều có Zoro fighter, HP, role, cooldown, auto-combat và Ultimate theo cùng luật. Người xem bị khóa phe trong một vòng đấu. Lệnh `GIFT` demo cộng 20 Energy cho phe đã chọn; đây là quà giả lập, không phải quà TikTok LIVE thật.
 
 ## Character model strategy
 

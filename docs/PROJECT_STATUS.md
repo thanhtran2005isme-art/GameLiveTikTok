@@ -1,209 +1,108 @@
-## 2026-11-09 — P2 / MVP 3 TikTok adapter foundation
+# Project status — 2026-11-09
 
-**Branch:** feat/mvp3-tiktok-live-adapter (stacked on Draft PR #1 / P1 visual branch).
+> This file is the authoritative snapshot of what is implemented and what has actually been verified. Check the live repository and CI before relying on any SHA or status below.
 
-- Added a platform-neutral TikTokAdapter; it submits parsed CHAT commands to the existing authoritative GameEngine. SimulationAdapter remains separate.
-- Extracted a shared comment-command parser so Simulation and TikTok use the same aliases.
-- Added modern nested CHAT / LIKE / GIFT payload normalization. Platform user IDs remain strings; missing stable IDs/message IDs are ignored.
-- LIKE totals are deduplicated and batched into configurable telemetry milestones. No Energy reward is assumed.
-- Streakable GIFT packets are counted only at repeatEnd === 1, deduplicated by group/message ID, and recorded as telemetry only. Real gifts do not inherit the demo +20 Energy rule.
-- Added bounded reconnect with exponential backoff, offline/stream-end handling, status broadcasts, throttled Dashboard updates and safe error summaries.
-- Added Dashboard connect/disconnect controls, TikTok status counters, optional server-side .env configuration and health diagnostics.
-- Connector tiktok-live-connector@2.5.0 is dynamically loaded only when requested. It is not added to package.json or package-lock because its package license is AGPL-3.0-only and the repository has no root license decision.
-- Automated fake-connection tests cover command routing, IDs, dedupe, likes, gift streaks and reconnect.
+## Repository baseline
 
-**Validation:** CI PASS — 39/39 tests, TypeScript PASS, production build PASS (commit 4133464).
+- **Repository:** https://github.com/thanhtran2005isme-art/GameLiveTikTok
+- **Default and required working branch:** \`main\` only.
+- **Main HEAD at this snapshot:** \`7f64399ff3631819434454e5969f0b8e2f52f152\`.
+- **PR #1 merged:** MVP 2.6 symmetric Player-vs-Boss PvP; merge commit \`cb0cb0083480945e96198eb1a1d8b0100b0ed43c\`.
+- **PR #2 merged:** MVP 3 TikTok LIVE adapter foundation; merge commit \`7f64399ff3631819434454e5969f0b8e2f52f152\`.
+- **Main CI:** [run 42575258328](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/42575258328) — 39 tests passed, 0 failed; TypeScript and production build passed.
+- **Manual acceptance:** Windows browser, Spine/WebGL, 12-instance performance and TikTok LIVE Studio capture have not yet been confirmed.
 
-**Not complete yet:** optional connector package is not installed pending explicit AGPL-3.0-only license acceptance; no controlled LIVE session has been tested; gift-to-Energy balance mapping is intentionally deferred; no TikTok session cookies are used.
+## Current implementation
 
-## 2026-11-09 — FE P1 complete in Draft PR #1
-
-- Backend supportEvents now identifies actual HEAL/DEFEND source, target, amount and sequence. Shield caps send the actual granted amount.
-- Independent Zoro animation queues preserve ordering of Attack/Skill/Damage/Heal/Defend and symmetric Ultimate events; dead/win/lose states take precedence; buffered animations flush after Spine finishes initializing.
-- Boss-side Zoro models mirror toward Player; Phaser hit/heal/shield/Ultimate effects anchor to the correct fighter using shared coordinates.
-- More than 6 fighters per side: rotate a living-priority group of 6 every 10 battle seconds; invisible participants remain in server combat.
-- /game uses one main team HP/Energy HUD, a compact viewer-command strip, and end-of-round scoreboard showing HP, survivors, damage, healing, remaining shield and Gift contribution.
-- CI implementation run 42562437228 passed 34/34 tests, TypeScript and build.
-- Still required before merge: Chrome/Edge 1v1/3v3/6v6 visual review; actor rotation; correct combat/support popup; both Ultimate VFX; 16:9 TikTok LIVE Studio capture; 12-instance GPU/FPS test; reconnect and reset.
-- No real TikTok LIVE adapter.
-
----
-
-# Project Status
-
-## MVP 2.6 — Symmetric Two-Faction PvP (current, 2026-11-09)
-
-**Branch:** feat/mvp2-6-symmetric-factions · **Draft PR:** [#1](https://github.com/thanhtran2005isme-art/GameLiveTikTok/pull/1) · **CI:** [22 tests, typecheck, build PASSED](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/42557750977).
-
-**This supersedes earlier Boss-25k-HP co-op rules documented below.** PLAYER/P/JOIN and BOSS/B now each create a real 100-HP Zoro fighter. Both sides share the same Warrior, Guardian and Healer roles, cooldowns, attacks, skills, heals, shields and gift-driven Ultimate. Azrael is no longer an attacking privileged NPC; the game is a symmetric two-team battle.
-
-- Same-role damage is identical on each team: normal attacks Warrior 16 / Guardian 13 / Healer 10; skills Warrior 30 / Guardian 24 / Healer 20.
-- 100 Energy from five simulated GIFTs triggers an Ultimate dealing 24 raw damage to every surviving opponent before shield absorption, for either faction.
-- Win by eliminating the opposing team. At 180-second timeout, compare aggregate percentage HP; equal percentages mean DRAW.
-- Up to six Zoro fighters from each team are shown together in Game Display. Nonvisible participants still have server-side combat state.
-- Simulation Mode alternates virtual Player and Boss fighters; TikTok LIVE is still NOT connected.
-- No database or admin authentication; keep backend on loopback.
-- **Required before merge:** manual Chrome/Edge Spine rendering and 16:9 TikTok LIVE Studio capture/performance testing.
-
-Read [MVP-2.6.md](MVP-2.6.md). Historical previous-MVP sections below are retained for reference.
-
----
-
-
-**Updated:** 2026-11-04  
-**Branch:** main  
-**Phase:** MVP 2.3 — server-authoritative auto-combat  
-**Repository:** https://github.com/thanhtran2005isme-art/GameLiveTikTok
-
-## Summary
-
-Boss Battle LIVE is a browser game for TikTok streamers. The game runs on the streamer's PC, uses a separate landscape 16:9 Game Display, and is captured in TikTok LIVE Studio. The current system has a Node.js authoritative game server and a SimulationAdapter. Real TikTok LIVE events are not connected yet.
-
-## Component status
-
-| Component | Status | Notes |
+| Area | Status | Verified scope / boundary |
 |---|---|---|
-| React + Vite + TypeScript | Implemented | Frontend |
-| Windows launcher | Implemented | Root `run.bat` checks Node.js/dependencies and starts `npm run dev` |
-| Phaser 3 | Implemented | Arena renderer; Zoro Spine canvas is layered above it; audio disabled until game sound effects are added |
-| Dashboard / | Implemented | Sends admin and simulation commands via Socket.IO |
-| Game Display /game | Implemented | Connects separately and receives server snapshots |
-| Node.js + TypeScript backend | Implemented | Default 127.0.0.1:3001 |
-| Socket.IO 4.8.4 | Implemented | Shared typed event contracts |
-| Server-authoritative match state | Implemented | GameEngine is source of truth |
-| SimulationAdapter | Implemented | Manual controls + timed virtual viewers; all events reuse GameEngine command path |
-| Simulation Mode dashboard | Implemented | Select 3/6/9/12 bots and auto events; manual TikTok-style chat box parses JOIN/A/S/H/D/GIFT and shows ignored/rejected/applied comments |
-| TikTok LIVE mode | Not connected | Explicit unavailable state; no API credentials required for local simulation |
-| Serial event queue | Implemented | Maximum 500 pending events |
-| Event deduplication | Implemented | Event ID cache, 60-second TTL, capped at 10,000 |
-| Global rate limit | Implemented | 40 commands/second |
-| Structured JSON logs | Implemented | Server match/command events |
-| Individual player HP and shield | Implemented | Per-player state |
-| Warrior / Healer / Guardian | Implemented | Auto-balanced role assignment; each role has a distinct offensive skill |
-| Player cooldowns | Implemented | ATTACK, SKILL, HEAL, DEFEND |
-| Boss regular attack | Implemented | Single target, every 5 seconds |
-| Boss special skill | Implemented | Hắc Ám Nova every third Boss attack |
-| Dashboard ↔ Game Display | Verified by integration test | Two Socket.IO clients receive shared server snapshot |
-| Unit/integration tests | Verified | 20/20 passed, including virtual viewer creation, chat event forwarding, Socket.IO start/stop and auto-combat |
-| TypeScript typecheck | Verified | GitHub Actions passed |
-| Production build | Verified | GitHub Actions passed |
-| TikTok LIVE connector | Not started | No real LIVE connection |
-| Persistent storage | Not started | Backend state is in memory |
-| Admin authentication | Not started | Loopback-only use currently |
-| Zoro Hero 69 model | Initial integration | Spine 3.8.75 JSON + atlas + four PNG pages; browser visual check pending |
-| Zoro Animation Gallery `/zoro-test` | Implemented | Separate React route, one Spine 3.8 player, 14 animation controls, loop/play-once toggle and replay; manual browser inspection pending |
-| Player combat animation | Implemented | Phaser animates each event from the authoritative combat-event stream |
-| Automatic player combat | Implemented | Players attack on a role cadence and trigger role skills automatically during BATTLE; up to 16 due actions per server tick |
-| Boss art | Placeholder | Boss remains Phaser Graphics art |
-| Manual Windows test | Not verified | Needs user confirmation |
-| TikTok LIVE Studio capture | Not verified | Needs user confirmation |
+| Frontend | Implemented | React + TypeScript + Vite |
+| Game renderer | Implemented | Phaser 3 with a separate Spine 3.8 WebGL layer |
+| Dashboard | Implemented | Root route \`/\`; simulation and TikTok controls |
+| Game Display | Implemented | \`/game\`; capture-only landscape 16:9 surface |
+| Animation gallery | Implemented | \`/zoro-test\`; 14 Hero 69 animation controls |
+| Backend | Implemented | Node.js + TypeScript; default bind \`127.0.0.1:3001\` |
+| Realtime | Implemented | Socket.IO 4.8.4; Dashboard and Game Display receive server snapshots |
+| GameEngine | Implemented | Authoritative owner of match state, factions, HP, damage, cooldowns, shields, Energy and outcomes |
+| Symmetric PvP MVP 2.6 | Merged | Both PLAYER and BOSS join as real Zoro fighters; equal faction rules, role stats and Ultimates |
+| SimulationAdapter | Implemented | Independent local simulation path; must remain usable while TikTok is offline |
+| TikTokAdapter foundation | Merged | Server-side CHAT normalization and GameEngine routing; LIKE/GIFT telemetry, dedupe, status and bounded reconnect |
+| Optional TikTok connector package | Not installed | \`tiktok-live-connector@2.5.0\` is AGPL-3.0-only; explicit owner license approval is required |
+| Real TikTok LIVE session | Not verified | No controlled LIVE session has been tested |
+| Real gift economy | Deferred | No Energy reward for real gifts; per-gift mapping/balance requires approval |
+| Persistence | Not implemented | Match state is in memory and resets when backend restarts |
+| Admin authentication | Not implemented | Keep backend loopback-only; do not expose to LAN/Internet |
+| Browser/Spine/GPU acceptance | Pending | Manual checks listed in NEXT_STEPS.md |
+| TikTok LIVE Studio capture | Pending | Must inspect the actual 16:9 stream preview |
 
-## Zoro Animation Gallery
+## MVP 2.6 — accepted gameplay contract
 
-- Standalone route: `/zoro-test`; Dashboard includes a link named **ZORO ANIMATION LAB**.
-- Uses the same official Spine 3.8 WebGL Player and the existing Vite-served `/assets/zoro/` source files; the original `69/` exports are not modified or duplicated.
-- Exposes all 14 JSON animations: `idling`, `standby`, `run`, `beat`, `rise`, `swipe`, `damage`, `dead`, `win`, and `skill1`–`skill5`.
-- Supports looping, one-shot playback and replay of the selected animation. Loading failures are shown in the preview panel.
-- This page is isolated from Socket.IO, Phaser and GameEngine. It does not send gameplay actions or modify match state.
-- Visual correctness is not yet verified; manually inspect each clip in a browser, especially the five skills and the legacy 3.8.75 compatibility workaround.
+- PLAYER/P/JOIN creates a Player-faction Zoro fighter.
+- BOSS/B creates a Boss-faction Zoro fighter. Boss is not a spectator-only supporter role in this mode.
+- Both factions use the same Warrior, Guardian and Healer roles, HP, damage, cooldown, auto-combat, healing, shields and Ultimate rules.
+- The old privileged 25k-HP attacking NPC model is superseded.
+- Attack/skill target the opposing faction; heal/defend affect the actor's own faction according to GameEngine rules.
+- Both factions can earn simulated Energy; real TikTok gifts do not inherit the simulated +20 Energy behavior.
+- Up to six fighters per faction are visible concurrently; participants beyond the visual cap remain in server-side match state.
+- Detailed contract and manual checklist: [MVP-2.6.md](MVP-2.6.md).
 
-## TikTok-style comment simulator
+## MVP 3 — TikTok LIVE adapter foundation
 
-- Dashboard includes a nickname field, text-comment composer and local chat history.
-- Backend recognizes JOIN/THAM GIA, A/ATTACK/ĐÁNH/TẤN CÔNG, S/SKILL/TUYỆT KỸ, H/HEAL/HỒI MÁU, D/DEF/DEFEND/KHIÊN/PHÒNG THỦ, and GIFT/QUÀ aliases at the beginning of a comment.
-- Recognized comments pass through the existing GameEngine command validation, cooldown, queue and rate-limit path. Ordinary comments are displayed as ignored and do not affect gameplay.
-- A normalized nickname maps to one stable local simulation identity. This is not a TikTok platform user ID.
-- Direct action buttons remain available under a collapsed quick-test section.
+- TikTokAdapter is an input adapter only. It normalizes platform payloads and routes recognized CHAT commands through the shared GameCommandRequest/GameEngine path.
+- SimulationAdapter remains separate and functional without TikTok.
+- CHAT, LIKE and GIFT payloads are normalized; stable platform IDs remain strings to preserve 64-bit precision.
+- LIKE totals/milestones are deduplicated telemetry only.
+- Streakable GIFT events are counted only when completed and deduplicated; they are telemetry only.
+- Reconnect is bounded with exponential backoff; offline/stream-end state and safe status summaries are exposed.
+- Dashboard has connect/disconnect controls and status counters.
+- The candidate connector is dynamically loaded only when requested. It is not a dependency in package.json/package-lock due AGPL-3.0-only licensing.
+- Detailed contract and manual plan: [TIKTOK_INTEGRATION.md](TIKTOK_INTEGRATION.md).
 
-## Phaser audio policy
+## Automated verification
 
-- `src/game/GameCanvas.tsx` sets `audio.noAudio: true` because the current game has no sound assets or sound effects.
-- This selects Phaser's no-audio sound manager and avoids creating a Web Audio `AudioContext` that the game does not use.
-- When sound effects are introduced, remove this setting deliberately and test browser autoplay, focus/blur, and React mount/unmount behavior.
+Latest main workflow: [GitHub Actions run 42575258328](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/42575258328).
 
-## Zoro asset integration status
+- Unit/integration tests: **39 passed, 0 failed**.
+- TypeScript typecheck: **passed**.
+- Vite production build: **passed**.
 
-- Source folder: 69/ (kept unchanged).
-- Runtime: official Spine 3.8 Player/WebGL, pinned to upstream branch commit 8b4844bd4b193ba9e54487ed397a777993cbad56.
-- Vite serves the skeleton JSON, atlas and four texture pages in development and emits them into production output.
-- Animation mapping: JOIN → rise, ATTACK → swipe, SKILL → skill4, HEAL → skill3, DEFEND → skill2, GIFT → skill1, team damage → damage, VICTORY → win, DEFEAT → dead.
-- The Spine Player uses a separate transparent canvas layered over Phaser 3; the official 3.8 branch does not include a Phaser backend.
-- Runtime now has an asset-specific JSON compatibility exception for the legacy 3.8.75 export; the binary parser guard is unchanged.
-- The official runtime rejects 3.8.75 because that patch had export bugs. This model currently has no IK, transform or path constraints, but animation visuals must still be inspected.
-- Browser visual validation and LIVE Studio capture: pending.
+These results verify the automated CI pipeline only. They do not prove browser rendering, Windows behavior, GPU performance, a real TikTok LIVE connection, or LIVE Studio capture.
 
-## Previous verified CI baseline
+## Outstanding acceptance gates
 
-[GitHub Actions run 41766473845](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/41766473845), on the current repository tree (MVP 2 code from [18c4bda](https://github.com/thanhtran2005isme-art/GameLiveTikTok/commit/18c4bda101e2c9c0ae0bd8f99f4757cfb64ebfca)):
-- Dependency installation: Passed.
-- Unit and integration tests: 13 passed, 0 failed.
-- TypeScript: Passed.
-- Vite production build: Passed.
+1. **P0 — Visual/gameplay:** Chrome/Edge 1v1, 3v3 and 6v6; both faction fighters; animation order; target-specific hit/heal/shield/Ultimate effects; roster rotation; reset/reconnect.
+2. **P0 — Display/performance:** 16:9 at 1366×768 and 1920×1080 plus narrow viewport; up to 12 Spine/WebGL instances; no clipping/overlap; record FPS/GPU observations.
+3. **P0 — Broadcast:** capture only \`/game\` in TikTok LIVE Studio and verify the actual stream preview.
+4. **P1 — License:** owner explicitly accepts or rejects AGPL-3.0-only connector terms. Do not install before acceptance.
+5. **P2 — Real LIVE:** only after compatible connector/provider approval, test a controlled LIVE, CHAT/LIKE/GIFT, duplicates, reconnect, stream end and Simulation fallback.
+6. **Deferred — Gift balance:** define and approve a per-gift ID/value/streak/faction mapping before any real-gift gameplay reward.
 
-## Current Simulation Mode validation
+## Security and operational limitations
 
-[Final CI run 41793164950](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/41793164950) on commit [fd3885c](https://github.com/thanhtran2005isme-art/GameLiveTikTok/commit/fd3885c5c4f61f4e0fcfb57adc85cc3a1c559ad5) passed dependency installation, 20 unit/integration tests, TypeScript typecheck and Vite production build.
+- Backend binds to loopback by default and has no admin authentication. Never expose it to LAN/Internet before auth and deployment hardening.
+- Match state is in memory; backend restart resets the match.
+- Never commit \`.env\`, signing keys, TikTok cookies, session IDs or access tokens.
+- Do not log raw signed URLs or credentials.
+- Keep all gameplay decisions in GameEngine; clients render server-authoritative snapshots/events.
 
-[CI run 41792748835](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/41792748835) on commit [685f86d](https://github.com/thanhtran2005isme-art/GameLiveTikTok/commit/685f86de90b65158e8e904b9874fc2787a9d14a1) passed dependency installation, 19 unit/integration tests, TypeScript typecheck and Vite production build. Manual browser validation of the Simulation Mode controls is still required.
+## Local commands
 
-## Current auto-combat validation
+Requirements: Node.js \`^20.19.0 || >=22.12.0\`.
 
-[CI run 41791844486](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/41791844486) on commit [f3e91a7](https://github.com/thanhtran2005isme-art/GameLiveTikTok/commit/f3e91a719232a144636a8c3d5bd4da5bbd2b3025) passed dependency installation, 17 unit/integration tests, TypeScript typecheck and production build. Browser animation and LIVE Studio visuals still require manual confirmation.
+~~~bash
+npm ci
+npm run dev
+npm test
+npm run typecheck
+npm run build
+~~~
 
-## Current technology
+On Windows, \`run.bat\` starts the development workflow.
 
-Implemented:
-- React, TypeScript, Vite, Phaser 3.
-- Node.js, Socket.IO and shared typed contracts.
-- Serial event queue, event deduplication, rate limiting and structured logs.
+## Documentation ownership
 
-Planned:
-- TikTok connector adapter.
-- Persistent storage / match history.
-- Admin authentication if host binding ever expands beyond loopback.
-- Production sprites and animations.
-
-## Runtime/API
-
-- Dashboard: http://127.0.0.1:5173/
-- Windows startup: double-click `run.bat` in repository root.
-- Game Display: http://127.0.0.1:5173/game
-- Backend health via Vite proxy: http://127.0.0.1:5173/api/health
-- Backend direct health: http://127.0.0.1:3001/api/health
-- Snapshot endpoint: http://127.0.0.1:3001/api/snapshot
-
-## Limitations and security
-
-1. Match state is in memory; restarting backend resets the current match.
-2. Backend binds to 127.0.0.1 by default; no admin authentication exists. Do not expose to LAN or Internet.
-3. SimulationAdapter derives demo identity from nickname; real TikTok stable identity is not connected.
-4. GIFT is a simulation event that adds team energy; it is not a real TikTok gift.
-5. Boss art remains a Phaser Graphics placeholder. Player fighters are procedural Phaser characters with combat movement/VFX; Zoro uses the Spine overlay.
-6. No manual Windows/browser or TikTok LIVE Studio test has been confirmed.
-
-## MVP checklist
-
-- [x] MVP 1 — browser prototype and capture-only display.
-- [x] MVP 2 — authoritative backend, Socket.IO, combat rules, queue, dedupe, rate limit, tests and CI.
-- [ ] User verifies MVP 2 on Windows.
-- [ ] User verifies TikTok LIVE Studio capture.
-- [ ] MVP 3 — TikTok LIVE connector.
-- [ ] MVP 4 — gift mapping, production animation and more Boss content.
-- [ ] MVP 5 — persistence, analytics and production hardening.
-
-Update status with the affected component, commit, exact test result and remaining work.
-
-
-## 2026-11-06 — Two factions and shared Zoro fighters
-
-| Component | Status | Notes |
-|---|---|---|
-| Player / Boss factions | Implemented | PLAYER/P/JOIN creates a fighter; BOSS/B creates a supporter-only record; faction is locked for the round |
-| Faction gift Energy | Implemented in Simulation | +20 Energy and contribution points to the chosen side; 100 Player Energy triggers TEAM ULTIMATE; 100 Boss Energy triggers Hắc Ám Nova |
-| Faction supporter rankings | Implemented | Dashboard displays separate Player and Boss member counts and top contributors |
-| Shared Zoro fighter model | Initial implementation | Every Player fighter receives `characterId: zoro`; up to six individual Spine instances render from the same Hero 69 assets |
-| Character model extension point | Implemented | `src/game/characterModels.ts` maps asset URLs and animation names for future model IDs |
-| Real TikTok gifts | Not connected | Current GIFT is a text simulation command, not a platform gift event |
-| Browser / LIVE Studio visual validation | Pending | Verify six Zoro renders, animation mapping, 16:9 readability and GPU stability |
-
-The current `MAX_VISIBLE_PLAYERS` is 6 to limit concurrent Spine/WebGL instances. This is only a rendering cap: every Player fighter is still stored and simulated server-side. Boss supporters are separate faction members, not combat fighters.
+- NEXT_STEPS.md: authoritative next task and acceptance order.
+- PROJECT_STATUS.md: authoritative current implementation/verification snapshot.
+- DECISIONS.md: accepted product and technical decisions.
+- DEVELOPMENT_LOG.md and CHANGELOG.md: append-only history.
+- TIKTOK_INTEGRATION.md and MVP-2.6.md: specialist contracts and acceptance plans.

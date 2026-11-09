@@ -2,7 +2,7 @@
 
 ## Current implementation status
 
-The server-side TikTokAdapter foundation is implemented on feat/mvp3-tiktok-live-adapter.
+The server-side TikTokAdapter foundation was merged into main via PR #2 (merge commit \`7f64399ff3631819434454e5969f0b8e2f52f152\`). Main CI run [42575258328](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/42575258328) passed 39/39 tests, TypeScript and production build. A controlled real LIVE session is still unverified.
 
 - TikTok is an input adapter only. It does not own game rules or mutate match state directly.
 - Recognized chat commands are normalized to GameCommandRequest and submitted to the existing GameEngine.

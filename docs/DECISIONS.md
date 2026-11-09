@@ -53,61 +53,57 @@ Record decisions that affect product direction or architecture. Do not silently 
 - **Date:** 2026-11-04
 - **Decision:** game rules must not depend directly on a TikTok library payload.
 - **Reason:** community connector behavior/protocol can change.
-- **Consequence:** normalize to internal commands and retain SimulationAdapter.
 - **Status:** Accepted.
 
-## ADR-009 — Socket.IO is the MVP realtime transport
+## ADR-009 — Localhost-first server security
 - **Date:** 2026-11-04
-- **Decision:** Dashboard and Game Display are independent Socket.IO clients.
-- **Reason:** they must see one server-owned match state; BroadcastChannel only covered tabs in one browser.
-- **Consequence:** Vite proxies /socket.io to the Node backend in dev.
-- **Status:** Implemented.
+- **Decision:** bind the game server to loopback by default.
+- **Reason:** the Dashboard has no admin authentication yet.
+- **Consequence:** do not expose the server to LAN/Internet until authentication and authorization are implemented.
+- **Status:** Accepted.
 
-## ADR-010 — MVP 2 backend is local and in-memory
+## ADR-010 — Match state starts in memory
 - **Date:** 2026-11-04
-- **Decision:** bind backend to 127.0.0.1 and keep match state in process memory for MVP 2.
-- **Reason:** streamer runs one local machine; keep first backend iteration simple.
-- **Consequence:** restart resets the match; no LAN/Internet exposure until admin auth and persistence are added.
-- **Status:** Accepted for MVP 2.
+- **Decision:** keep match state in backend memory for the prototype.
+- **Reason:** validate gameplay before defining persistence semantics.
+- **Consequence:** backend restart resets the current match; persistence requires a separate product decision.
+- **Status:** Accepted for prototype.
 
+## ADR-011 — Spine model is rendered in a separate WebGL layer
+- **Date:** 2026-11-05
+- **Decision:** use the official Spine 3.8 WebGL Player in a transparent canvas layered over Phaser.
+- **Reason:** the official 3.8 runtime has no Phaser renderer integration.
+- **Status:** Implemented; manual visual verification pending.
 
-## ADR-011 — Reuse Zoro Hero 69 with the matching Spine 3.8 runtime
-- **Date:** 2026-11-04
-- **Decision:** keep the existing exports in 69/ and load the JSON, atlas and all four texture pages directly in the web game.
-- **Reason:** the skeleton is exported from Spine 3.8.75. Use a matching 3.8 runtime rather than an unsupported major/minor conversion.
-- **Implementation:** official spine-ts 3.8 WebGL Player on a transparent DOM canvas over the Phaser 3 canvas; the official 3.8 branch has no Phaser backend.
-- **Consequence:** Phaser still renders the arena; Spine renders Zoro separately above it. Vite serves the source assets in development and emits them for production.
-- **Status:** initial integration added; visual validation pending.
-
-
-## ADR-012 — Keep animation inspection in a separate browser gallery
-- **Date:** 2026-11-04
-- **Decision:** provide a standalone `/zoro-test` route for testing Hero 69 animation clips before changing gameplay mappings.
+## ADR-012 — Dedicated Zoro animation gallery
+- **Date:** 2026-11-06
+- **Decision:** provide a standalone /zoro-test route for testing Hero 69 animation clips before changing gameplay mappings.
 - **Reason:** inspect the legacy Spine 3.8.75 model independently from match events, Phaser scene state and backend commands.
-- **Implementation:** reuse the same Spine 3.8 WebGL Player, existing Vite asset URLs and one model instance; expose all 14 clips with loop / one-shot and replay controls.
-- **Consequence:** visual defects can be isolated from gameplay bugs. The gallery does not send Socket.IO messages or alter GameEngine state.
-- **Status:** implemented; manual browser visual validation pending.
-
+- **Status:** Implemented; manual browser visual validation pending.
 
 ## ADR-013 — Two viewer factions with side-specific gift Energy
 - **Date:** 2026-11-06
-- **Decision:** viewers choose either the Player fighter faction or the Boss supporter faction for each round. Their faction cannot change until the next round.
-- **Reason:** create a meaningful choice and competition between two groups while preserving the cooperative Boss battle for Player fighters.
-- **Implementation:** PLAYER/P/JOIN creates a fighter; BOSS/B creates a supporter only. Simulated gifts add 20 Energy to the chosen faction. Player Energy at 100 triggers TEAM ULTIMATE; Boss Energy at 100 triggers Hắc Ám Nova. Each side has separate contribution ranking.
-- **Consequence:** Boss supporters do not count as Player fighters and cannot use Player combat commands. Real TikTok gifts will be mapped to this system only after the LIVE adapter is implemented.
-- **Status:** implemented in Simulation Mode; game balance and visual effects require playtesting.
+- **Decision:** earlier MVP used Player fighters and Boss supporters, with simulated gift Energy.
+- **Status:** Historical; superseded by ADR-015.
 
 ## ADR-014 — Temporary shared Zoro model with a character registry
 - **Date:** 2026-11-06
-- **Decision:** all Player fighters initially use the same Hero 69/Zoro Spine model. The model ID is stored on each fighter and resolved through a central character registry.
+- **Decision:** all fighters initially use the same Hero 69/Zoro Spine model. The model ID is stored on each fighter and resolved through a central character registry.
 - **Reason:** reuse the available model now while allowing more characters to be added later without coupling combat rules to specific assets.
-- **Implementation:** `characterId: 'zoro'`, `src/game/characterModels.ts`, individual Spine animation instances per visible fighter.
-- **Consequence:** Game Display renders up to six Zoro fighters concurrently; all players remain in server combat calculations. Boss supporters do not render as fighters.
-- **Status:** implemented; browser/LIVE Studio visual and performance validation pending.
+- **Implementation:** \`characterId: 'zoro'\`, \`src/game/characterModels.ts\`, individual Spine animation instances per visible fighter.
+- **Status:** Implemented; browser/LIVE Studio visual and performance validation pending.
 
 ## ADR-015 — Symmetric Player/Boss PvP (2026-11-09)
 - Both sides must own actual fighters and follow identical role, health, cooldown and Ultimate rules.
 - BOSS/B joins with a Zoro fighter, not a spectator-only supporter.
 - 25k-HP NPC attacks are removed in this PvP mode; winner is based on elimination or timed aggregate HP percentage.
-- Keep one server-authoritative GameEngine and the SimulationAdapter while the TikTok connector is absent.
-- Status: implemented and CI verified in Draft PR #1; manual WebGL/LIVE Studio validation pending.
+- Keep one server-authoritative GameEngine and the SimulationAdapter while the TikTok connector is not live-verified.
+- **Status:** Implemented and merged into main via PR #1; manual WebGL/LIVE Studio validation pending.
+
+## ADR-016 — Direct-to-main development workflow (2026-11-09)
+
+- **Decision:** all future project work is performed directly on the existing \`main\` branch. Do not create feature/fix/release branches, worktree branches or pull requests for routine work.
+- **Reason:** explicit repository-owner workflow preference.
+- **Required safeguards:** inspect working-tree changes before syncing; fast-forward main only; preserve uncommitted work; make small scoped commits; run unit/integration tests, typecheck and production build; record manual acceptance separately; never force-push or rewrite history.
+- **Consequence:** direct-to-main does not mean unreviewed or untested code. The same engineering, security, regression and documentation gates remain mandatory.
+- **Status:** Accepted; documented in root AGENTS.md and docs/AI_HANDOFF_PROMPT.md.
