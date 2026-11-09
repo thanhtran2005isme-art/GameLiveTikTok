@@ -92,7 +92,7 @@ function stableEventId(
   const common = asRecord(payload.common);
   const groupId = stringValue(payload.groupId, payload.group_id);
   const messageId = stringValue(common.msgId, payload.msgId, payload.msg_id);
-  const total = options.allowLikeTotal ? stringValue(payload.total, payload.count) : null;
+  const total = options.allowLikeTotal ? stringValue(payload.total) : null;
   const rawId = options.preferGroupId
     ? groupId ?? messageId ?? total
     : messageId ?? groupId ?? total;
