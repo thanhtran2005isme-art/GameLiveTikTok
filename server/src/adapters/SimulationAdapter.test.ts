@@ -32,18 +32,18 @@ test('Simulation Mode sends chat-like actions through GameEngine while a match i
     const attack = await simulation.tickOnce();
     assert.equal(attack?.accepted, true);
     assert.equal(attack?.action, 'ATTACK');
-    assert.equal(engine.getSnapshot().players[0].damage, 260);
+    assert.equal(engine.getSnapshot().players[0].damage, 16);
 
     const gift = await simulation.tickOnce();
     assert.equal(gift?.accepted, true);
     assert.equal(gift?.action, 'GIFT');
-    assert.equal(engine.getSnapshot().playerEnergy, 20);
+    assert.equal(engine.getSnapshot().bossEnergy, 20);
 
     const skill = await simulation.tickOnce();
     assert.equal(skill?.accepted, true);
     assert.equal(skill?.action, 'SKILL');
-    assert.equal(engine.getSnapshot().players[2].role, 'GUARDIAN');
-    assert.equal(engine.getSnapshot().players[2].damage, 900);
+    assert.equal(engine.getSnapshot().players[2].role, 'HEALER');
+    assert.equal(engine.getSnapshot().players[2].damage, 20);
 
     simulation.stop();
     assert.equal(await simulation.tickOnce(), null);
@@ -81,11 +81,13 @@ test('typed comments create one stable viewer and send recognized commands throu
     assert.equal(repeatedJoin.status, 'REJECTED');
     assert.equal(engine.getSnapshot().players.length, 1);
 
+    const boss = await simulation.handleComment({ eventId: 'typed-comment-boss', displayName: 'Boss Opponent', text: 'BOSS' });
+    assert.equal(boss.status, 'APPLIED');
     assert.equal(engine.startBattle().accepted, true);
     const attack = await simulation.handleComment({ eventId: 'typed-comment-attack', displayName: 'Mèo Đen', text: 'A boss' });
     assert.equal(attack.status, 'APPLIED');
     assert.equal(attack.action, 'ATTACK');
-    assert.equal(engine.getSnapshot().bossHp, 25_000 - 260);
+    assert.equal(engine.getSnapshot().bossHp, 100 - 16);
 
     const normal = await simulation.handleComment({ eventId: 'typed-comment-normal', displayName: 'Người xem', text: 'game hay quá' });
     assert.equal(normal.status, 'IGNORED');

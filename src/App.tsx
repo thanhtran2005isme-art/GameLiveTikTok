@@ -212,7 +212,6 @@ function Dashboard() {
   };
   const hpPercent = snapshot.bossMaxHp > 0 ? Math.max(0, snapshot.bossHp / snapshot.bossMaxHp * 100) : 0;
   const topPlayers = snapshot.players.filter((player) => player.faction === 'PLAYER').sort((a, b) => b.damage - a.damage).slice(0, 5);
-  const alivePlayers = snapshot.players.filter((player) => player.faction === 'PLAYER' && player.hp > 0).length;
   const playerFighters = snapshot.players.filter((player) => player.faction === 'PLAYER');
   const bossFighters = snapshot.players.filter((player) => player.faction === 'BOSS');
   const topPlayerSupporters = snapshot.factionMembers.filter((member) => member.faction === 'PLAYER').sort((a, b) => b.contribution - a.contribution).slice(0, 5);

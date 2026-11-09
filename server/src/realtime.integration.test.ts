@@ -61,6 +61,9 @@ test('two Socket.IO clients receive the same authoritative match snapshot', asyn
     assert.equal(joinAck.accepted, true);
     assert.equal(joinedSnapshot.players.length, 1);
 
+    const bossJoinResult = nextActionResult(dashboard);
+    dashboard.emit('game:command', { eventId: 'integration-boss-join', userId: 'integration-boss', displayName: 'Boss Fighter', action: 'JOIN_BOSS' });
+    assert.equal((await bossJoinResult).accepted, true);
     const startResult = nextAdminResult(dashboard);
     const displayAfterStart = nextSnapshot(display);
     dashboard.emit('admin:start');
@@ -81,7 +84,7 @@ test('two Socket.IO clients receive the same authoritative match snapshot', asyn
     const updatedDisplay = await displayAfterAttack;
 
     assert.equal(attackAck.accepted, true);
-    assert.equal(updatedDisplay.bossHp, 25_000 - 260);
+    assert.equal(updatedDisplay.bossHp, 100 - 16);
     assert.equal(updatedDisplay.latestActorId, 'integration-user-1');
     assert.equal(updatedDisplay.combatEvents.at(-1)?.playerId, 'integration-user-1');
     assert.equal(server.engine.getSnapshot().bossHp, updatedDisplay.bossHp);
@@ -98,7 +101,7 @@ test('two Socket.IO clients receive the same authoritative match snapshot', asyn
     const skillSnapshot = await displayAfterSkill;
     assert.equal(skillAck.accepted, true);
     assert.equal(skillSnapshot.latestAction, 'SKILL');
-    assert.equal(skillSnapshot.bossHp, 25_000 - 260 - 1_100);
+    assert.equal(skillSnapshot.bossHp, 100 - 16 - 30);
     assert.equal(server.engine.getSnapshot().bossHp, skillSnapshot.bossHp);
   } finally {
     dashboard.disconnect();
@@ -166,11 +169,13 @@ test('Dashboard can send TikTok-style text comments and receive parsed action re
     assert.equal(join.action, 'JOIN');
     assert.equal(server.engine.getSnapshot().players.length, 1);
 
+    const boss = await sendComment({ eventId: 'socket-chat-boss', displayName: 'Boss Bot', text: 'B' });
+    assert.equal(boss.status, 'APPLIED');
     assert.equal(server.engine.startBattle().accepted, true);
     const attack = await sendComment({ eventId: 'socket-chat-attack', displayName: 'Chat Viewer', text: 'A' });
     assert.equal(attack.status, 'APPLIED');
     assert.equal(attack.action, 'ATTACK');
-    assert.equal(server.engine.getSnapshot().bossHp, 25_000 - 260);
+    assert.equal(server.engine.getSnapshot().bossHp, 100 - 16);
 
     const ordinary = await sendComment({ eventId: 'socket-chat-normal', displayName: 'Another Viewer', text: 'xin chào mọi người' });
     assert.equal(ordinary.status, 'IGNORED');
@@ -200,7 +205,8 @@ test('Socket.IO comments assign both factions, lock switching and route gifts to
     const bossJoin = await sendComment({ eventId: 'faction-boss-join', displayName: 'Boss Supporter', text: 'B' });
     assert.equal(bossJoin.status, 'APPLIED');
     assert.equal(bossJoin.action, 'JOIN_BOSS');
-    assert.equal(server.engine.getSnapshot().players.length, 0);
+    assert.equal(server.engine.getSnapshot().players.length, 1);
+    assert.equal(server.engine.getSnapshot().players[0]?.faction, 'BOSS');
     assert.equal(server.engine.getSnapshot().factionMembers[0]?.faction, 'BOSS');
 
     const bossGift = await sendComment({ eventId: 'faction-boss-gift', displayName: 'Boss Supporter', text: 'GIFT' });
@@ -214,8 +220,8 @@ test('Socket.IO comments assign both factions, lock switching and route gifts to
 
     const playerJoin = await sendComment({ eventId: 'faction-player-join', displayName: 'Player Fighter', text: 'P' });
     assert.equal(playerJoin.status, 'APPLIED');
-    assert.equal(server.engine.getSnapshot().players.length, 1);
-    assert.equal(server.engine.getSnapshot().players[0]?.characterId, 'zoro');
+    assert.equal(server.engine.getSnapshot().players.length, 2);
+    assert.equal(server.engine.getSnapshot().players[1]?.characterId, 'zoro');
 
     const playerGift = await sendComment({ eventId: 'faction-player-gift', displayName: 'Player Fighter', text: 'GIFT' });
     assert.equal(playerGift.status, 'APPLIED');

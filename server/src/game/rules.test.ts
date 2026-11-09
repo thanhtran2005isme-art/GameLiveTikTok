@@ -3,284 +3,141 @@ import { test } from 'node:test';
 import type { GameCommandRequest, GameSnapshot } from '../../../shared/types.js';
 import { applyPlayerAction, createInitialSnapshot, resetBattle, startBattle, tickBattle } from './rules.js';
 
-function request(
-  userId: string,
-  displayName: string,
-  action: GameCommandRequest['action'],
-  eventId = `${userId}-${action}-${Math.random()}`,
-): GameCommandRequest {
-  return { userId, displayName, action, eventId };
+function cmd(id: string, action: GameCommandRequest['action'], eventId = id + '-' + action): GameCommandRequest {
+  return { userId: id, displayName: id, eventId, action };
 }
-
-function apply(snapshot: GameSnapshot, command: GameCommandRequest, now: number) {
-  return applyPlayerAction(snapshot, command, now);
+function act(snapshot: GameSnapshot, id: string, action: GameCommandRequest['action'], at: number) {
+  return applyPlayerAction(snapshot, cmd(id, action, id + '-' + action + '-' + at), at);
 }
+function setup(now = 1000) {
+  let state = createInitialSnapshot(now);
+  state = act(state, 'p1', 'JOIN', now + 1).snapshot;
+  state = act(state, 'b1', 'JOIN_BOSS', now + 2).snapshot;
+  return state;
+}
+function begin(now = 1000) { return startBattle(setup(now), now + 5).snapshot; }
+function byId(state: GameSnapshot, id: string) { return state.players.find(p => p.id === id)!; }
 
-test('JOIN creates one player with an individual HP pool and balanced role', () => {
-  let snapshot = createInitialSnapshot(1_000);
-  const first = apply(snapshot, request('user-1', 'Thanh', 'JOIN'), 1_000);
+test('both factions JOIN as equal 100 HP Zoro fighters with independently balanced roles', () => {
+  let s = setup();
+  assert.equal(s.players.length, 2);
+  assert.deepEqual(s.players.map(p => p.faction), ['PLAYER', 'BOSS']);
+  assert.ok(s.players.every(p => p.hp === 100 && p.maxHp === 100 && p.characterId === 'zoro' && p.role === 'WARRIOR'));
+  s = act(s, 'p2', 'JOIN', 1004).snapshot;
+  s = act(s, 'b2', 'JOIN_BOSS', 1005).snapshot;
+  assert.equal(byId(s, 'p2').role, 'HEALER');
+  assert.equal(byId(s, 'b2').role, 'HEALER');
+  assert.equal(s.bossHp, 200);
+  assert.equal(s.bossMaxHp, 200);
+});
+test('cannot start until each side has at least one fighter', () => {
+  let s = createInitialSnapshot(1000);
+  s = act(s, 'p1', 'JOIN', 1001).snapshot;
+  assert.equal(startBattle(s, 1002).result.code, 'NO_PLAYERS');
+  s = act(s, 'b1', 'JOIN_BOSS', 1003).snapshot;
+  assert.equal(startBattle(s, 1004).result.accepted, true);
+});
+test('faction choice is locked and duplicate join is rejected', () => {
+  const s = setup();
+  assert.equal(act(s, 'p1', 'JOIN_BOSS', 1010).result.code, 'FACTION_LOCKED');
+  assert.equal(act(s, 'b1', 'JOIN', 1010).result.code, 'FACTION_LOCKED');
+  assert.equal(act(s, 'b1', 'JOIN_BOSS', 1011).result.code, 'ALREADY_JOINED');
+});
+test('ATTACK damages only the enemy and gives both factions identical damage', () => {
+  const s = begin();
+  const p = act(s, 'p1', 'ATTACK', 2000);
+  assert.equal(p.result.accepted, true);
+  assert.equal(byId(p.snapshot, 'b1').hp, 84);
+  assert.equal(byId(p.snapshot, 'p1').hp, 100);
+  assert.equal(p.snapshot.combatEvents.at(-1)?.targetId, 'b1');
+  const b = act(p.snapshot, 'b1', 'ATTACK', 2001);
+  assert.equal(b.result.accepted, true);
+  assert.equal(byId(b.snapshot, 'p1').hp, 84);
+  assert.equal(byId(b.snapshot, 'b1').damage, 16);
+  assert.equal(b.snapshot.combatEvents.at(-1)?.faction, 'BOSS');
+});
+test('skills have equal damage, shared cooldown and no one-hit kill at 100 HP', () => {
+  let s = begin();
+  const first = act(s, 'p1', 'SKILL', 2000);
   assert.equal(first.result.accepted, true);
-  assert.equal(first.snapshot.players.length, 1);
-  assert.equal(first.snapshot.players[0].hp, 100);
-  assert.equal(first.snapshot.players[0].role, 'WARRIOR');
-  snapshot = first.snapshot;
-
-  const duplicate = apply(snapshot, request('user-1', 'Thanh', 'JOIN'), 1_001);
-  assert.equal(duplicate.result.code, 'ALREADY_JOINED');
-  assert.equal(duplicate.snapshot.players.length, 1);
+  assert.equal(byId(first.snapshot, 'b1').hp, 70);
+  assert.equal(act(first.snapshot, 'p1', 'SKILL', 2001).result.code, 'COOLDOWN');
+  s = act(first.snapshot, 'b1', 'SKILL', 2002).snapshot;
+  assert.equal(byId(s, 'p1').hp, 70);
+  assert.equal(byId(s, 'b1').damage, 30);
 });
-
-test('ATTACK requires JOIN and an active battle', () => {
-  let snapshot = createInitialSnapshot(1_000);
-  const beforeStart = apply(snapshot, request('user-1', 'Thanh', 'ATTACK'), 1_001);
-  assert.equal(beforeStart.result.code, 'NOT_IN_BATTLE');
-
-  snapshot = apply(snapshot, request('user-1', 'Thanh', 'JOIN'), 1_002).snapshot;
-  const started = startBattle(snapshot, 1_003);
-  assert.equal(started.result.accepted, true);
-  const notJoined = apply(started.snapshot, request('user-2', 'Other', 'ATTACK'), 1_004);
-  assert.equal(notJoined.result.code, 'NOT_JOINED');
-
-  const attack = apply(started.snapshot, request('user-1', 'Thanh', 'ATTACK'), 1_005);
-  assert.equal(attack.result.accepted, true);
-  assert.equal(attack.snapshot.bossHp, snapshot.bossHp - 260);
-  assert.equal(attack.snapshot.players[0].damage, 260);
+test('both factions share the same shield and HEAL only treats allies', () => {
+  let s = begin();
+  s = act(s, 'p1', 'DEFEND', 1010).snapshot;
+  s = act(s, 'b1', 'ATTACK', 1200).snapshot;
+  assert.equal(byId(s, 'p1').hp, 99);
+  assert.equal(byId(s, 'p1').shield, 0);
+  assert.equal(act(s, 'p1', 'HEAL', 1300).snapshot.players.find(p=>p.id==='p1')?.hp, 100);
+  assert.equal(byId(s, 'b1').hp, 100);
 });
-
-test('SKILL deals role-specific burst damage and has its own cooldown', () => {
-  let snapshot = createInitialSnapshot(1_000);
-  snapshot = apply(snapshot, request('u1', 'Warrior', 'JOIN'), 1_000).snapshot;
-  snapshot = apply(snapshot, request('u2', 'Healer', 'JOIN'), 1_001).snapshot;
-  snapshot = startBattle(snapshot, 1_002).snapshot;
-
-  const warriorSkill = apply(snapshot, request('u1', 'Warrior', 'SKILL'), 2_000);
-  assert.equal(warriorSkill.result.accepted, true);
-  assert.equal(warriorSkill.snapshot.latestAction, 'SKILL');
-  assert.equal(warriorSkill.snapshot.players[0].damage, 1_100);
-  assert.equal(warriorSkill.snapshot.bossHp, 25_000 - 1_100);
-
-  const tooSoon = apply(warriorSkill.snapshot, request('u1', 'Warrior', 'SKILL'), 3_000);
-  assert.equal(tooSoon.result.code, 'COOLDOWN');
-  assert.equal(tooSoon.snapshot.bossHp, 25_000 - 1_100);
-
-  const healerSkill = apply(warriorSkill.snapshot, request('u2', 'Healer', 'SKILL'), 3_001);
-  assert.equal(healerSkill.result.accepted, true);
-  assert.equal(healerSkill.snapshot.players[1].damage, 780);
-  assert.equal(healerSkill.snapshot.bossHp, 25_000 - 1_100 - 780);
+test('GIFT energy is side-specific and both ultimates deal equal damage', () => {
+  let s = begin();
+  assert.equal(act(s, 'stranger', 'GIFT', 1100).result.code, 'FACTION_REQUIRED');
+  for (let i=0; i<5; i++) s = act(s,'p1','GIFT',1100+i).snapshot;
+  assert.equal(s.playerEnergy, 100);
+  assert.equal(s.bossEnergy, 0);
+  s = tickBattle(s, 1200);
+  assert.equal(byId(s,'b1').hp, 76);
+  assert.equal(s.playerEnergy, 0);
+  assert.equal(s.factionEffects.at(-1)?.faction, 'PLAYER');
+  for (let i=0; i<5; i++) s = act(s,'b1','GIFT',1300+i).snapshot;
+  s = tickBattle(s, 1400);
+  assert.equal(byId(s,'p1').hp, 76);
+  assert.equal(s.bossEnergy, 0);
+  assert.equal(s.factionEffects.at(-1)?.faction, 'BOSS');
 });
-
-test('players automatically attack after battle starts without manual commands', () => {
-  let snapshot = createInitialSnapshot(10_000);
-  snapshot = apply(snapshot, request('auto-warrior', 'Auto Warrior', 'JOIN'), 10_000).snapshot;
-  const started = startBattle(snapshot, 10_100);
-  assert.equal(started.result.accepted, true);
-  const firstAttack = tickBattle(started.snapshot, 11_050);
-  assert.equal(firstAttack.latestAction, 'ATTACK');
-  assert.equal(firstAttack.latestActorId, 'auto-warrior');
-  assert.equal(firstAttack.bossHp, 25_000 - 260);
-  assert.equal(firstAttack.players[0].damage, 260);
-  assert.equal(firstAttack.combatEvents.length, 1);
-  assert.equal(firstAttack.combatEvents[0].action, 'ATTACK');
-
-  const secondAttack = tickBattle(firstAttack, 13_850);
-  assert.equal(secondAttack.latestAction, 'ATTACK');
-  assert.equal(secondAttack.players[0].damage, 520);
-  assert.equal(secondAttack.bossHp, 25_000 - 520);
+test('two simultaneous auto attacks are processed and both sides can act', () => {
+  const s = begin(10_000);
+  const t = tickBattle(s, 11_200);
+  assert.equal(t.combatEvents.length, 2);
+  assert.deepEqual(new Set(t.combatEvents.map(e => e.faction)), new Set(['PLAYER','BOSS']));
+  assert.equal(byId(t,'p1').hp, 84);
+  assert.equal(byId(t,'b1').hp, 84);
+  assert.equal(byId(t,'p1').damage, 16);
+  assert.equal(byId(t,'b1').damage, 16);
 });
-
-test('auto-combat activates each role skill on its timer without a viewer command', () => {
-  let snapshot = createInitialSnapshot(20_000);
-  snapshot = apply(snapshot, request('auto-warrior', 'Auto Warrior', 'JOIN'), 20_000).snapshot;
-  snapshot = apply(snapshot, request('auto-healer', 'Auto Healer', 'JOIN'), 20_010).snapshot;
-  const started = startBattle(snapshot, 20_100).snapshot;
-  assert.equal(started.players[0].role, 'WARRIOR');
-  assert.equal(started.players[1].role, 'HEALER');
-
-  const firstSkill = tickBattle(started, 25_900);
-  assert.equal(firstSkill.latestAction, 'SKILL');
-  assert.equal(firstSkill.latestActorId, 'auto-healer');
-  assert.equal(firstSkill.players[0].damage, 1_100);
-  assert.equal(firstSkill.players[1].damage, 780);
-  assert.equal(firstSkill.bossHp, 25_000 - 1_100 - 780);
-  assert.equal(firstSkill.combatEvents[0].action, 'SKILL');
-  assert.equal(firstSkill.combatEvents[1].action, 'SKILL');
-  assert.equal(firstSkill.combatEvents[1].playerId, 'auto-healer');
-  assert.equal(firstSkill.combatEvents[1].damage, 780);
-  assert.equal(firstSkill.players[1].nextAutoSkillAt, 33_900);
+test('auto skill triggers for fighters from both factions', () => {
+  const s = begin(10_000);
+  const t = tickBattle(s, 15_800);
+  assert.equal(t.combatEvents.length, 2);
+  assert.ok(t.combatEvents.every(e => e.action === 'SKILL'));
+  assert.equal(byId(t,'p1').hp, 70);
+  assert.equal(byId(t,'b1').hp, 70);
 });
-
-test('multiple due fighters auto-attack in the same server tick and each combat event is preserved', () => {
-  let snapshot = createInitialSnapshot(30_000);
-  snapshot = apply(snapshot, request('auto-one', 'Auto One', 'JOIN'), 30_000).snapshot;
-  snapshot = apply(snapshot, request('auto-two', 'Auto Two', 'JOIN'), 30_010).snapshot;
-  const started = startBattle(snapshot, 30_100).snapshot;
-  const ticked = tickBattle(started, 31_200);
-  assert.equal(ticked.combatEvents.length, 2);
-  assert.deepEqual(ticked.combatEvents.map((event) => event.playerId), ['auto-one', 'auto-two']);
-  assert.equal(ticked.totalDamage, 260 + 150);
-  assert.equal(ticked.bossHp, 25_000 - 410);
+test('defeating enemy team resolves winner and disallows further battle actions', () => {
+  let s = begin();
+  s = { ...s, players: s.players.map(p=>p.faction==='BOSS'?{...p,hp:9}:p), bossHp:9, bossTeamHp:9 };
+  const won = act(s,'p1','ATTACK',2000);
+  assert.equal(won.snapshot.status,'VICTORY');
+  assert.equal(won.snapshot.winner,'PLAYER');
+  assert.equal(byId(won.snapshot,'b1').hp,0);
+  assert.equal(act(won.snapshot,'b1','ATTACK',2100).result.code,'NOT_IN_BATTLE');
 });
-
-test('per-action cooldown rejects rapid repeated actions', () => {
-  let snapshot = createInitialSnapshot(1_000);
-  snapshot = apply(snapshot, request('user-1', 'Thanh', 'JOIN'), 1_000).snapshot;
-  snapshot = startBattle(snapshot, 1_001).snapshot;
-  snapshot = apply(snapshot, request('user-1', 'Thanh', 'ATTACK', 'attack-1'), 2_000).snapshot;
-  const tooSoon = apply(snapshot, request('user-1', 'Thanh', 'ATTACK', 'attack-2'), 2_500);
-  assert.equal(tooSoon.result.code, 'COOLDOWN');
-  assert.equal(tooSoon.result.retryAfterMs, 700);
-  assert.equal(tooSoon.snapshot.bossHp, 25_000 - 260);
+test('round timeout chooses faction with higher proportional remaining HP or DRAW', () => {
+  const s=begin();
+  const draw=tickBattle(s,181_100);
+  assert.equal(draw.status,'DRAW');
+  assert.equal(draw.winner,'DRAW');
+  let damaged={ ...s, players:s.players.map(p=>p.faction==='PLAYER'?{...p,hp:50}:p), teamHp:50 };
+  damaged=tickBattle(damaged,181_100);
+  assert.equal(damaged.winner,'BOSS');
+  assert.equal(damaged.status,'DEFEAT');
 });
-
-test('HEAL restores the most injured living teammate and is recorded as healing', () => {
-  let snapshot = createInitialSnapshot(1_000);
-  snapshot = apply(snapshot, request('u1', 'Warrior', 'JOIN'), 1_000).snapshot;
-  snapshot = apply(snapshot, request('u2', 'Healer', 'JOIN'), 1_001).snapshot;
-  snapshot = startBattle(snapshot, 1_002).snapshot;
-
-  snapshot = tickBattle(snapshot, 6_002);
-  assert.equal(snapshot.players[0].hp, 78);
-  assert.ok(snapshot.players[0].hp < snapshot.players[1].hp);
-
-  const healed = apply(snapshot, request('u2', 'Healer', 'HEAL'), 6_003);
-  assert.equal(healed.result.accepted, true);
-  assert.equal(healed.snapshot.players[0].hp, 100);
-  assert.equal(healed.snapshot.players[1].healing, 22);
-});
-
-test('Guardian DEFEND creates personal shield that absorbs the next Boss hit', () => {
-  let snapshot = createInitialSnapshot(1_000);
-  snapshot = apply(snapshot, request('u1', 'Warrior', 'JOIN'), 1_000).snapshot;
-  snapshot = apply(snapshot, request('u2', 'Guardian', 'JOIN'), 1_001).snapshot;
-  snapshot = apply(snapshot, request('u3', 'Healer', 'JOIN'), 1_002).snapshot;
-  assert.equal(snapshot.players[2].role, 'GUARDIAN');
-
-  snapshot = startBattle(snapshot, 1_003).snapshot;
-  const defended = apply({ ...snapshot, bossTargetCursor: 2 }, request('u3', 'Healer', 'DEFEND'), 1_004);
-  assert.equal(defended.result.accepted, true);
-  assert.equal(defended.snapshot.players[2].shield, 30);
-
-  const attacked = tickBattle(defended.snapshot, 6_004);
-  assert.equal(attacked.players[2].hp, 100);
-  assert.equal(attacked.players[2].shield, 8);
-});
-
-test('Boss defeats the party when all player HP reaches zero', () => {
-  let snapshot = createInitialSnapshot(1_000);
-  snapshot = apply(snapshot, request('u1', 'OnlyPlayer', 'JOIN'), 1_000).snapshot;
-  snapshot = startBattle(snapshot, 1_001).snapshot;
-
-  for (let i = 1; i <= 5; i += 1) {
-    snapshot = tickBattle(snapshot, 1_001 + i * 5_000);
-  }
-  assert.equal(snapshot.players[0].hp, 0);
-  assert.equal(snapshot.status, 'DEFEAT');
-});
-
-test('Boss timeout ends the battle and reset revives the roster for next round', () => {
-  let snapshot = createInitialSnapshot(1_000);
-  snapshot = apply(snapshot, request('u1', 'Thanh', 'JOIN'), 1_000).snapshot;
-  snapshot = startBattle(snapshot, 1_001).snapshot;
-
-  snapshot = tickBattle(snapshot, 181_001);
-  assert.equal(snapshot.status, 'DEFEAT');
-  const nextRound = resetBattle(snapshot, 182_000);
-  assert.equal(nextRound.status, 'LOBBY');
-  assert.equal(nextRound.round, 2);
-  assert.equal(nextRound.bossHp, nextRound.bossMaxHp);
-  assert.equal(nextRound.players[0].hp, 100);
-  assert.equal(nextRound.players[0].damage, 0);
-});
-
-test('Boss victory stops further timer changes; a fresh round restores Boss HP', () => {
-  let snapshot = createInitialSnapshot(1_000);
-  snapshot = apply(snapshot, request('u1', 'Thanh', 'JOIN'), 1_000).snapshot;
-  snapshot = startBattle(snapshot, 1_001).snapshot;
-  snapshot = { ...snapshot, bossHp: 200 };
-  snapshot = apply(snapshot, request('u1', 'Thanh', 'ATTACK'), 2_000).snapshot;
-  assert.equal(snapshot.status, 'VICTORY');
-  assert.equal(snapshot.bossHp, 0);
-  const nextRound = resetBattle(snapshot, 3_000);
-  assert.equal(nextRound.bossHp, 25_000);
-  assert.equal(nextRound.status, 'LOBBY');
-});
-
-
-test('GIFT requires a faction and charges only the selected side', () => {
-  let snapshot = createInitialSnapshot(1_000);
-  const unassignedGift = apply(snapshot, request('supporter', 'Supporter', 'GIFT'), 1_001);
-  assert.equal(unassignedGift.result.code, 'FACTION_REQUIRED');
-  assert.equal(unassignedGift.snapshot.players.length, 0);
-
-  const playerJoin = apply(snapshot, request('player-one', 'Player One', 'JOIN'), 1_002);
-  snapshot = playerJoin.snapshot;
-  const playerGift = apply(snapshot, request('player-one', 'Player One', 'GIFT'), 1_003);
-  snapshot = playerGift.snapshot;
-  assert.equal(playerGift.result.accepted, true);
-  assert.equal(snapshot.playerEnergy, 20);
-  assert.equal(snapshot.bossEnergy, 0);
-  assert.equal(snapshot.players.length, 1);
-  assert.equal(snapshot.factionMembers.find((member) => member.id === 'player-one')?.contribution, 20);
-
-  const bossJoin = apply(snapshot, request('boss-one', 'Boss One', 'JOIN_BOSS'), 1_004);
-  snapshot = bossJoin.snapshot;
-  const bossGift = apply(snapshot, request('boss-one', 'Boss One', 'GIFT'), 1_005);
-  snapshot = bossGift.snapshot;
-  assert.equal(bossGift.result.accepted, true);
-  assert.equal(snapshot.playerEnergy, 20);
-  assert.equal(snapshot.bossEnergy, 20);
-  assert.equal(snapshot.players.length, 1);
-  assert.equal(snapshot.factionMembers.find((member) => member.id === 'boss-one')?.faction, 'BOSS');
-});
-
-test('viewers cannot switch factions during a match', () => {
-  let snapshot = createInitialSnapshot(1_000);
-  snapshot = apply(snapshot, request('locked-player', 'Locked Player', 'JOIN'), 1_001).snapshot;
-  const switched = apply(snapshot, request('locked-player', 'Locked Player', 'JOIN_BOSS'), 1_002);
-  assert.equal(switched.result.code, 'FACTION_LOCKED');
-  assert.equal(switched.snapshot.players.length, 1);
-  assert.equal(switched.snapshot.factionMembers[0].faction, 'PLAYER');
-});
-
-test('PLAYER faction ultimate damages Boss when its gift meter is full', () => {
-  let snapshot = createInitialSnapshot(1_000);
-  snapshot = apply(snapshot, request('p1', 'P1', 'JOIN'), 1_001).snapshot;
-  snapshot = startBattle(snapshot, 1_002).snapshot;
-  for (let i = 0; i < 5; i += 1) {
-    snapshot = apply(snapshot, request('p1', 'P1', 'GIFT', 'player-gift-' + i), 1_100 + i).snapshot;
-  }
-  assert.equal(snapshot.playerEnergy, 100);
-  const fired = tickBattle(snapshot, 1_400);
-  assert.equal(fired.bossHp, 25_000 - 2_500);
-  assert.equal(fired.playerEnergy, 0);
-  assert.equal(fired.factionEffects.at(-1)?.faction, 'PLAYER');
-});
-
-test('BOSS faction ultimate damages the whole Player team when its gift meter is full', () => {
-  let snapshot = createInitialSnapshot(1_000);
-  snapshot = apply(snapshot, request('p1', 'P1', 'JOIN'), 1_001).snapshot;
-  snapshot = apply(snapshot, request('b1', 'B1', 'JOIN_BOSS'), 1_002).snapshot;
-  snapshot = startBattle(snapshot, 1_003).snapshot;
-  for (let i = 0; i < 5; i += 1) {
-    snapshot = apply(snapshot, request('b1', 'B1', 'GIFT', 'boss-gift-' + i), 1_100 + i).snapshot;
-  }
-  const fired = tickBattle(snapshot, 1_400);
-  assert.equal(fired.players[0].hp, 100 - 35);
-  assert.equal(fired.bossEnergy, 0);
-  assert.equal(fired.factionEffects.at(-1)?.faction, 'BOSS');
-});
-
-
-test('Boss activates Hắc Ám Nova every third attack and hits all living players', () => {
-  let snapshot = createInitialSnapshot(1_000);
-  snapshot = apply(snapshot, request('u1', 'Warrior', 'JOIN'), 1_000).snapshot;
-  snapshot = apply(snapshot, request('u2', 'Healer', 'JOIN'), 1_001).snapshot;
-  snapshot = startBattle(snapshot, 1_002).snapshot;
-  snapshot = { ...snapshot, bossAttackCount: 2 };
-
-  const nova = tickBattle(snapshot, 6_002);
-  assert.equal(nova.bossAttackCount, 3);
-  assert.equal(nova.players[0].hp, 85);
-  assert.equal(nova.players[1].hp, 85);
-  assert.ok(nova.feed.some((item) => item.message.includes('HẮC ÁM NOVA')));
+test('reset preserves both teams but resets HP, stats, Energy and round outcome', () => {
+  let s=begin();
+  s=act(s,'b1','ATTACK',2000).snapshot;
+  s=act(s,'p1','GIFT',2010).snapshot;
+  s=resetBattle(s,3000);
+  assert.equal(s.status,'LOBBY');
+  assert.equal(s.winner,null);
+  assert.equal(s.round,2);
+  assert.deepEqual(s.players.map(p=>p.faction),['PLAYER','BOSS']);
+  assert.ok(s.players.every(p=>p.hp===100&&p.damage===0));
+  assert.equal(s.playerEnergy,0);
+  assert.equal(s.bossHp,100);
 });
