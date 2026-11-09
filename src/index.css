@@ -98,7 +98,7 @@
 .faction-battle-bottom{grid-template-columns:repeat(4,minmax(0,1fr))}
 .boss-team-status i{background:#ed758c!important}
 .zoro-fighter{width:10%;height:25%;bottom:8%}
-.zoro-fighter-boss .zoro-fighter-player .spine-player canvas{filter:drop-shadow(0 0 6px rgba(255,103,144,.35))}
+.zoro-fighter-boss .zoro-spine-host .spine-player canvas{filter:drop-shadow(0 0 6px rgba(255,103,144,.35))}
 .zoro-fighter-boss .zoro-fighter-name{color:#ffacba}
 .zoro-fighter-boss .zoro-fighter-hp i{background:#ed758c}
 .zoro-fighter-player .zoro-fighter-name{color:#9af3ca}
@@ -126,8 +126,8 @@
 /* FE P0: independent, readable overhead HP HUD + larger Spine characters at every 1v1–6v6 size.
    Per-fighter x/width/height comes from fighterLayout.ts (same 1600x900 coords as Phaser). */
 .zoro-fighter{z-index:2;pointer-events:none;isolation:isolate;transition:opacity .2s}
-.zoro-fighter-player{position:absolute;inset:auto auto 0 50%;transform:translateX(-50%);width:135%;height:91%;min-height:0;overflow:visible}
-.zoro-fighter-player .spine-player,.zoro-fighter-player .spine-player canvas{width:100%!important;height:100%!important}
+.zoro-spine-host{position:absolute;inset:auto auto 0 50%;transform:translateX(-50%);width:135%;height:91%;min-height:0;overflow:visible}
+.zoro-spine-host .spine-player,.zoro-spine-host .spine-player canvas{width:100%!important;height:100%!important}
 .zoro-fighter-hud{position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:4;width:100%;min-width:102px;max-width:185px;padding:6px 7px 5px;border:1px solid rgba(109,230,184,.7);border-radius:7px;background:rgba(5,15,25,.94);box-shadow:0 3px 16px rgba(0,0,0,.75);text-shadow:0 1px 2px #03090c}
 .zoro-fighter-boss .zoro-fighter-hud{border-color:rgba(246,116,148,.8)}
 .zoro-fighter-header{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0}
@@ -147,15 +147,15 @@
 .zoro-fighter-compact .zoro-fighter-hp{height:7px}
 .zoro-fighter-compact .zoro-fighter-details{font-size:8px}
 .zoro-fighter-state-tag{position:absolute;z-index:5;top:55%;left:50%;transform:translateX(-50%);white-space:nowrap;padding:5px 8px;border-radius:6px;border:1px solid rgba(255,255,255,.3);background:rgba(6,10,18,.86);font-size:11px;font-weight:900;text-shadow:0 2px 4px black;color:#fff;box-shadow:0 2px 14px rgba(0,0,0,.6)}
-.zoro-fighter-state-dead .zoro-fighter-player{opacity:.38;filter:grayscale(.95)}
+.zoro-fighter-state-dead .zoro-spine-host{opacity:.38;filter:grayscale(.95)}
 .zoro-fighter-state-dead .zoro-fighter-hud{border-color:#8a909d}
 .zoro-fighter-state-dead .zoro-fighter-hp i{width:0!important}
 .zoro-fighter-state-dead .zoro-fighter-state-tag{color:#c9cdd4}
-.zoro-fighter-state-lost .zoro-fighter-player{opacity:.7;filter:grayscale(.6)}
+.zoro-fighter-state-lost .zoro-spine-host{opacity:.7;filter:grayscale(.6)}
 .zoro-fighter-state-win .zoro-fighter-state-tag{color:#ffe197;border-color:#f4c166}
 .zoro-fighter-state-fighting .zoro-fighter-state-tag,.zoro-fighter-state-ready .zoro-fighter-state-tag{display:none}
 .zoro-fighter.is-hit .zoro-fighter-hud{animation:zoro-hud-hit .42s ease-out}
-.zoro-fighter.is-hit .zoro-fighter-player{animation:zoro-model-hit .4s ease-out}
+.zoro-fighter.is-hit .zoro-spine-host{animation:zoro-model-hit .4s ease-out}
 @keyframes zoro-hud-hit{0%,32%{filter:brightness(1.8)}100%{filter:brightness(1)}}
 @keyframes zoro-model-hit{0%{filter:brightness(2)}35%{filter:brightness(1.7)}100%{filter:brightness(1)}}
 @media(max-width:900px){.zoro-fighter-hud{padding:4px 5px;min-width:85px}.zoro-fighter-name{font-size:9px}.zoro-fighter-hp-value{font-size:8px}.zoro-fighter-hp{height:6px;margin:3px 0}.zoro-fighter-details{font-size:7px}.zoro-fighter-compact .zoro-fighter-hud{min-width:77px}.zoro-fighter-compact .zoro-fighter-name{font-size:8px}.zoro-fighter-state-tag{font-size:9px}}

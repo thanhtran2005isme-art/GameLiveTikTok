@@ -196,7 +196,7 @@ export default function ZoroFighter({ player, snapshot, position, compact }: Zor
           {player.shield > 0 && <span className="zoro-fighter-shield">🛡 {player.shield}</span>}
         </div>
       </div>
-      <div ref={hostRef} className="zoro-fighter-player" aria-hidden="true" />
+      <div ref={hostRef} className="zoro-spine-host" aria-hidden="true" />
       {stateLabel && <div className="zoro-fighter-state-tag">{stateLabel}</div>}
     </div>
   );
