@@ -63,3 +63,5 @@ Player/green and Boss/red are two teams of viewer-controlled Zoro fighters fight
 - Shared arena slot positioning (`fighterLayout.ts`) for Zoro and Phaser popup targets; 1v1–6v6 layout varies in size.
 - Spine rendering uses explicit host dimensions and stable Hero_69 viewport; visual tuning in Chrome/Edge and TikTok LIVE Studio still requires manual review.
 - Headless tests added for HP state, winner animation priority and exact visible target position.
+
+- Phaser damage popups and target flashes now resolve their exact `targetId` via the same `fighterLayout.ts` slots as Spine. Hidden fighters never cause a popup over another visible fighter. Shield-only hit events display block feedback.

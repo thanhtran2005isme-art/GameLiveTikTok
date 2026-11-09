@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { ArenaPlayer, Faction, GameSnapshot } from '../types';
-import { getFighterSlots, getVisibleTargetSlot, ARENA_WIDTH, FIGHTER_FEET_Y } from './fighterLayout';
-import { getFighterHpState, getFighterVisualState } from './fighterPresentation';
+import type { ArenaPlayer, Faction, GameSnapshot } from '../../../shared/types.js';
+import { getFighterSlots, getVisibleTargetSlot, ARENA_WIDTH, FIGHTER_FEET_Y } from '../../../src/game/fighterLayout.js';
+import { getFighterHpState, getFighterVisualState } from '../../../src/game/fighterPresentation.js';
 
 const makeFighter = (faction: Faction, index: number, hp = 100): ArenaPlayer => ({
   id: faction + '-' + index, displayName: faction + ' Viewer ' + index,

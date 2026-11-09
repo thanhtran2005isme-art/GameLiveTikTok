@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { GameSnapshot, PlayerRole } from '../types';
-import { MAX_VISIBLE_PLAYERS } from '../types';
+import { getFighterSlots, getVisibleTargetSlot } from './fighterLayout';
 
 const EMPTY: GameSnapshot = {
   status: 'LOBBY', winner: null, round: 1, bossName: 'PHE ĐỎ', bossSubtitle: 'ĐẤU TRƯỜNG HAI PHE',
@@ -17,6 +17,12 @@ interface DamagePopup {
   x: number;
   y: number;
 }
+interface HitFlash {
+  x: number;
+  y: number;
+  color: number;
+  startedAt: number;
+}
 const SKILL_COLORS: Record<PlayerRole, number> = {
   WARRIOR: 0xffbd68, HEALER: 0x65f0c0, GUARDIAN: 0x78aaff,
 };
@@ -25,6 +31,7 @@ export class BossArenaScene extends Phaser.Scene {
   private snapshot: GameSnapshot = EMPTY;
   private lastCombatEventSequence = 0;
   private damagePopups: DamagePopup[] = [];
+  private hitFlashes: HitFlash[] = [];
   private hasSnapshot = false;
   private effectUntil = 0;
   private effectType: GameSnapshot['latestAction'] = null;
@@ -39,28 +46,37 @@ export class BossArenaScene extends Phaser.Scene {
 
   setSnapshot(snapshot: GameSnapshot): void {
     const now = Date.now();
-    if (!this.hasSnapshot) {
+    if (!this.hasSnapshot || snapshot.round !== this.snapshot.round) {
+      // A new scene or round must never replay old hits.
       this.lastCombatEventSequence = snapshot.combatEvents.at(-1)?.sequence ?? 0;
+      this.damagePopups.forEach(popup => popup.object.destroy());
+      this.damagePopups = [];
+      this.hitFlashes = [];
     } else {
       for (const event of snapshot.combatEvents) {
         if (event.sequence <= this.lastCombatEventSequence) continue;
-        const player = snapshot.players.find((item) => item.id === event.playerId);
-        if (!player) continue;
-        if (!event.damage) continue;
+        const fighter = snapshot.players.find(player => player.id === event.playerId);
+        const target = snapshot.players.find(player => player.id === event.targetId);
+        const slot = getVisibleTargetSlot(snapshot, event.targetId);
+        // Off-screen fighters still take server damage, but should not display a hit
+        // over an unrelated on-screen character.
+        if (!slot || !fighter || !target || fighter.faction === target.faction) continue;
         const skill = event.action === 'SKILL';
-        const color = skill ? SKILL_COLORS[player.role] : (event.faction === 'PLAYER' ? 0x63e5ba : 0xff879a);
-        const targets = snapshot.players.filter(p => p.faction !== event.faction);
-        const lane = Math.max(0, targets.findIndex(p => p.id === event.targetId));
-        // Render damage above the targeted opponent rather than an obsolete NPC Boss center.
-        const popupX = (event.faction === 'PLAYER' ? 912 : 128) + (lane % 6) * 114;
-        const popupY = 625 - Math.floor(lane / 6) * 22;
-        const popup = this.add.text(popupX, popupY, '-' + event.damage.toLocaleString('vi-VN'), {
-          fontFamily: 'Arial, sans-serif', fontSize: skill ? '29px' : '24px',
+        const color = event.damage === 0 ? 0x9ccaff :
+          skill ? SKILL_COLORS[fighter.role] : (event.faction === 'PLAYER' ? 0x63e5ba : 0xff879a);
+        const x = slot.x;
+        const y = slot.feetY - Math.min(170, slot.height * 0.54);
+        const label = event.damage > 0 ? '-' + event.damage.toLocaleString('vi-VN') : 'ĐỠ ĐÒN';
+        const popup = this.add.text(x, y, label, {
+          fontFamily: 'Arial, sans-serif', fontSize: skill ? '26px' : '22px',
           fontStyle: 'bold', color: '#' + color.toString(16).padStart(6, '0'),
           stroke: '#09111f', strokeThickness: 6,
           shadow: { color: '#000000', blur: 8, fill: true },
-        }).setOrigin(0.5);
-        this.damagePopups.push({ object: popup, startedAt: now, x: popup.x, y: popup.y });
+        }).setOrigin(0.5).setDepth(10);
+        this.damagePopups.push({ object: popup, startedAt: now, x, y });
+        this.hitFlashes.push({ x, y: slot.feetY - Math.min(105, slot.height * .35), color, startedAt: now });
+        if (this.damagePopups.length > 24) this.damagePopups.shift()?.object.destroy();
+        if (this.hitFlashes.length > 24) this.hitFlashes.shift();
       }
     }
     const latestEvent = snapshot.combatEvents.at(-1);
@@ -113,7 +129,8 @@ export class BossArenaScene extends Phaser.Scene {
       g.fillStyle(0xb68cff, 0.55 + pulse * 0.2).fillCircle(800 + Math.cos(angle) * 225, 465 + Math.sin(angle) * 105, 4);
     }
     this.drawCenterMark(g, time, pulse);
-    this.drawPlayers(g, time, now);
+    this.drawPlayers(g);
+    this.drawHitFlashes(g, now);
     this.drawEffect(g, now);
   }
 
@@ -128,18 +145,28 @@ export class BossArenaScene extends Phaser.Scene {
     g.lineStyle(7, 0xe3c6ff, .75).beginPath().moveTo(x+28,y-30).lineTo(x-30,y+30).strokePath();
   }
 
-  private drawPlayers(g: Phaser.GameObjects.Graphics, _time: number, _now: number): void {
-    const visible = [
-      ...this.snapshot.players.filter(p => p.faction === 'PLAYER').slice(0, MAX_VISIBLE_PLAYERS),
-      ...this.snapshot.players.filter(p => p.faction === 'BOSS').slice(0, MAX_VISIBLE_PLAYERS),
-    ];
-    const playerCount = visible.filter(p => p.faction === 'PLAYER').length;
-    visible.forEach((player, index) => {
-      const x = player.faction === 'PLAYER' ? 128 + index * 114 : 912 + (index-playerCount) * 114;
-      const y = 790;
-      g.fillStyle(player.faction === 'PLAYER' ? 0x1d6b52 : 0x8f3a51, player.hp > 0 ? 0.48 : 0.2).fillEllipse(x, y, 110, 24);
-      if (player.hp <= 0) g.lineStyle(2, 0x8590a3, 0.6).strokeEllipse(x, y - 3, 66, 22);
-    });
+  private drawPlayers(g: Phaser.GameObjects.Graphics): void {
+    const players = new Map(this.snapshot.players.map(player => [player.id, player]));
+    for (const slot of getFighterSlots(this.snapshot)) {
+      const fighter = players.get(slot.id);
+      if (!fighter) continue;
+      const { x, feetY, width } = slot;
+      g.fillStyle(fighter.faction === 'PLAYER' ? 0x1d6b52 : 0x8f3a51, fighter.hp > 0 ? 0.48 : 0.2)
+        .fillEllipse(x, feetY, width * .78, 24);
+      if (fighter.hp <= 0) g.lineStyle(2, 0x8590a3, 0.6).strokeEllipse(x, feetY - 3, width * .5, 20);
+    }
+  }
+
+  private drawHitFlashes(g: Phaser.GameObjects.Graphics, now: number): void {
+    this.hitFlashes = this.hitFlashes.filter(effect => now - effect.startedAt < 420);
+    for (const effect of this.hitFlashes) {
+      const progress = Math.max(0, (now - effect.startedAt) / 420);
+      const alpha = 1 - progress;
+      const radius = 20 + 42 * progress;
+      g.lineStyle(5 - progress * 3, effect.color, alpha * .9)
+        .strokeCircle(effect.x, effect.y, radius);
+      g.fillStyle(effect.color, alpha * .22).fillCircle(effect.x, effect.y, 22 + progress * 18);
+    }
   }
 
   private drawEffect(g: Phaser.GameObjects.Graphics, now: number): void {

@@ -37,7 +37,7 @@ export default function GameCanvas({ snapshot, className = '' }: GameCanvasProps
   }, []);
 
   return (
-    <div className={'game-canvas-host ' + className} aria-label="Đấu trường Boss Battle">
+    <div className={'game-canvas-host ' + className} aria-label="Đấu trường PvP hai đội Zoro">
       <div ref={hostRef} className="game-phaser-host" />
       <ZoroFightersLayer snapshot={snapshot} />
     </div>
