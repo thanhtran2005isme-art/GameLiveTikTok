@@ -1,4 +1,4 @@
-export type GameStatus = 'LOBBY' | 'BATTLE' | 'VICTORY' | 'DEFEAT';
+export type GameStatus = 'LOBBY' | 'BATTLE' | 'VICTORY' | 'DEFEAT' | 'DRAW';
 export type PlayerRole = 'WARRIOR' | 'HEALER' | 'GUARDIAN';
 export type Faction = 'PLAYER' | 'BOSS';
 export type CharacterModelId = 'zoro';
@@ -8,6 +8,7 @@ export type FeedKind = 'join' | 'faction' | 'attack' | 'heal' | 'defend' | 'gift
 export interface ArenaPlayer {
   id: string;
   displayName: string;
+  faction: Faction;
   characterId: CharacterModelId;
   role: PlayerRole;
   hp: number;
@@ -50,13 +51,26 @@ export interface FeedItem {
 export interface CombatEvent {
   sequence: number;
   playerId: string;
+  targetId: string;
+  faction: Faction;
   action: 'ATTACK' | 'SKILL';
   damage: number;
   at: number;
 }
 
+export interface SupportEvent {
+  sequence: number;
+  playerId: string;
+  targetId: string;
+  faction: Faction;
+  action: 'HEAL' | 'DEFEND';
+  amount: number; // Actual healed HP / shield granted, not requested amount.
+  at: number;
+}
+
 export interface GameSnapshot {
   status: GameStatus;
+  winner: Faction | 'DRAW' | null;
   round: number;
   bossName: string;
   bossSubtitle: string;
@@ -64,6 +78,8 @@ export interface GameSnapshot {
   bossMaxHp: number;
   teamHp: number;
   teamShield: number;
+  bossTeamHp: number;
+  bossTeamShield: number;
   playerEnergy: number;
   bossEnergy: number;
   playerEnergyReadyAt: number | null;
@@ -77,6 +93,7 @@ export interface GameSnapshot {
   latestAction: GameAction | null;
   latestActorId: string | null;
   combatEvents: CombatEvent[];
+  supportEvents: SupportEvent[];
   totalDamage: number;
   lastTickAt: number;
   nextBossAttackAt: number;

@@ -2,6 +2,10 @@
 
 This folder is the project's working memory: product direction, current status, history, decisions and handoff instructions.
 
+## MVP 2.6 active game contract
+
+- [MVP-2.6.md](MVP-2.6.md) — symmetric Player/Boss combat, role stats and verification checklist. Earlier Boss-raid notes are historical.
+
 ## Start here
 When opening the repository or continuing after a context switch:
 1. [NEXT_STEPS.md](NEXT_STEPS.md) — **read first**; says what to do next.

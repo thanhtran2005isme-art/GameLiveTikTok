@@ -3,6 +3,10 @@ export namespace spine {
   export interface SpinePlayerConfig {
     jsonUrl?: string; skelUrl?: string; atlasUrl: string; animation?: string;
     defaultMix?: number; alpha?: boolean; backgroundColor?: string; showControls?: boolean;
+    viewport?: { x?: number; y?: number; width?: number; height?: number;
+      padLeft?: string | number; padRight?: string | number; padTop?: string | number; padBottom?: string | number;
+      transitionTime?: number; debugRender?: boolean; animations?: Record<string, unknown>;
+    };
     success?: (widget: SpinePlayer) => void;
     error?: (widget: SpinePlayer, message: string) => void;
   }

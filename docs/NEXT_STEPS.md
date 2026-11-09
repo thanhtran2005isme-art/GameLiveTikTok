@@ -1,4 +1,43 @@
+## 2026-11-09 — P1 visual acceptance after pull
+- Verify 3v3: Zoro is visibly larger, feet stay on the floor, and each name/HP plate sits directly above its own head without covering the sprite.
+- Verify 6v6: compact fighters and nameplates do not overlap adjacent lanes.
+- Verify the center marker is subtle and no longer competes with the fighters.
+- Resize Chrome and test 16:9 frame at 1366×768, 1920×1080 and a narrower window; no right-edge clipping or horizontal page scroll.
+- Recheck combat hit popups after visual zoom; Phaser world-space targets must remain unchanged.
+
+## 2026-11-09 — FE P1 complete in Draft PR #1
+
+- Backend supportEvents now identifies actual HEAL/DEFEND source, target, amount and sequence. Shield caps send the actual granted amount.
+- Independent Zoro animation queues preserve ordering of Attack/Skill/Damage/Heal/Defend and symmetric Ultimate events; dead/win/lose states take precedence; buffered animations flush after Spine finishes initializing.
+- Boss-side Zoro models mirror toward Player; Phaser hit/heal/shield/Ultimate effects anchor to the correct fighter using shared coordinates.
+- More than 6 fighters per side: rotate a living-priority group of 6 every 10 battle seconds; invisible participants remain in server combat.
+- /game uses one main team HP/Energy HUD, a compact viewer-command strip, and end-of-round scoreboard showing HP, survivors, damage, healing, remaining shield and Gift contribution.
+- CI implementation run 42562437228 passed 34/34 tests, TypeScript and build.
+- Still required before merge: Chrome/Edge 1v1/3v3/6v6 visual review; actor rotation; correct combat/support popup; both Ultimate VFX; 16:9 TikTok LIVE Studio capture; 12-instance GPU/FPS test; reconnect and reset.
+- No real TikTok LIVE adapter.
+
+---
+
 # Next Steps / Handoff
+
+## MVP 2.6 — Symmetric Two-Faction PvP (current, 2026-11-09)
+
+**Branch:** feat/mvp2-6-symmetric-factions · **Draft PR:** [#1](https://github.com/thanhtran2005isme-art/GameLiveTikTok/pull/1) · **CI:** [22 tests, typecheck, build PASSED](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/42557750977).
+
+**This supersedes earlier Boss-25k-HP co-op rules documented below.** PLAYER/P/JOIN and BOSS/B now each create a real 100-HP Zoro fighter. Both sides share the same Warrior, Guardian and Healer roles, cooldowns, attacks, skills, heals, shields and gift-driven Ultimate. Azrael is no longer an attacking privileged NPC; the game is a symmetric two-team battle.
+
+- Same-role damage is identical on each team: normal attacks Warrior 16 / Guardian 13 / Healer 10; skills Warrior 30 / Guardian 24 / Healer 20.
+- 100 Energy from five simulated GIFTs triggers an Ultimate dealing 24 raw damage to every surviving opponent before shield absorption, for either faction.
+- Win by eliminating the opposing team. At 180-second timeout, compare aggregate percentage HP; equal percentages mean DRAW.
+- Up to six Zoro fighters from each team are shown together in Game Display. Nonvisible participants still have server-side combat state.
+- Simulation Mode alternates virtual Player and Boss fighters; TikTok LIVE is still NOT connected.
+- No database or admin authentication; keep backend on loopback.
+- **Required before merge:** manual Chrome/Edge Spine rendering and 16:9 TikTok LIVE Studio capture/performance testing.
+
+Read [MVP-2.6.md](MVP-2.6.md). Historical previous-MVP sections below are retained for reference.
+
+---
+
 
 > Read this file first when continuing the project in a new session. Update it at the end of every meaningful session.
 

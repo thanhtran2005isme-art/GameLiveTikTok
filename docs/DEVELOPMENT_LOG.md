@@ -1,3 +1,27 @@
+## 2026-11-09 — FE P1 combat presentation
+
+Scope: ordered Zoro animations, two-team facing, Heal/Shield/Ultimate VFX, six-fighter view rotation, compact HUD and post-match scoreboard.
+
+Delivered in Draft PR #1: supportEvents contract; combat/support/faction-event sequence handlers; FIFO Zoro animation playback; target-specific side VFX; rotation every ten seconds with more than six active fighters; scoreboard. GitHub Actions run 42562437228 passed 34/34 tests, TypeScript and build.
+
+Known limitations: Chrome/Edge animation and 12 WebGL player performance are not yet verified on livestream hardware. Keep PR Draft until visual checks and capture are verified.
+
+---
+
+## 2026-11-09 — Session: symmetric PvP two-faction combat
+
+**Goal:** complete two real, equal teams instead of one Player team and Boss-only supporters.
+
+**Delivered:** backend/shared faction fields, Boss fighters, role matching, PvP balance, self-contained match lifecycle, team HP, event target/faction, equal Energy Ultimate, two Zoro armies, Game Display HUD, tests and CI.
+
+**Commits:** backend 69d1fbc, frontend 26eac32, tests 24b8794, fixes 3c5d1c1 and 48f5f8e.
+
+**Verification:** GitHub Actions [run 42557750977](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/42557750977) PASS: 22/22 tests, typecheck and build. **No verified browser/Windows/Spine capture yet.**
+
+**Next:** test manually 1v1, 3v3 and 6v6, 12 Spine WebGL instances, simultaneous Ultimate effects, reset and TikTok LIVE Studio 16:9 capture.
+
+---
+
 # Development Log
 
 

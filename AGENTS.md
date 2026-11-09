@@ -11,6 +11,7 @@ Before changing code, read:
 ## Project invariants
 - Browser game runs on streamer PC; Dashboard is / and capture-only Game Display is /game.
 - Game output is landscape 16:9 and captured using TikTok LIVE Studio.
+- MVP 2.6: PLAYER and BOSS both create full Zoro fighters. Each side has equal HP and role stats. No privileged 25k-HP attacking NPC remains. Read docs/MVP-2.6.md before changing combat.
 - Backend owns match state. Do not move damage, HP, cooldown or result decisions into React/Phaser.
 - TikTok events must be normalized by an adapter before reaching GameEngine.
 - Keep SimulationAdapter operational even when a TikTok connector is unavailable.

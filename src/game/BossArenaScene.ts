@@ -1,13 +1,13 @@
 import Phaser from 'phaser';
 import type { GameSnapshot, PlayerRole } from '../types';
-import { MAX_VISIBLE_PLAYERS } from '../types';
+import { getFighterSlots, getVisibleTargetSlot } from './fighterLayout';
 
 const EMPTY: GameSnapshot = {
-  status: 'LOBBY', round: 1, bossName: 'AZRAEL', bossSubtitle: 'RỒNG HẮC ÁM',
-  bossHp: 25000, bossMaxHp: 25000, teamHp: 72, teamShield: 0, playerEnergy: 0, bossEnergy: 0,
+  status: 'LOBBY', winner: null, round: 1, bossName: 'PHE ĐỎ', bossSubtitle: 'ĐẤU TRƯỜNG HAI PHE',
+  bossHp: 0, bossMaxHp: 0, teamHp: 100, teamShield: 0, bossTeamHp: 100, bossTeamShield: 0, playerEnergy: 0, bossEnergy: 0,
   playerEnergyReadyAt: null, bossEnergyReadyAt: null, factionMembers: [], factionEffects: [],
   remainingSeconds: 180, players: [], feed: [], actionSequence: 0, latestAction: null, totalDamage: 0,
-  latestActorId: null, combatEvents: [],
+  latestActorId: null, combatEvents: [], supportEvents: [],
   lastTickAt: 0, nextBossAttackAt: 0, bossAttackCount: 0, bossTargetCursor: 0,
 };
 
@@ -17,6 +17,17 @@ interface DamagePopup {
   x: number;
   y: number;
 }
+interface HitFlash {
+  x: number;
+  y: number;
+  color: number;
+  startedAt: number;
+}
+interface UltimateWave {
+  faction: 'PLAYER' | 'BOSS';
+  startedAt: number;
+  sequence: number;
+}
 const SKILL_COLORS: Record<PlayerRole, number> = {
   WARRIOR: 0xffbd68, HEALER: 0x65f0c0, GUARDIAN: 0x78aaff,
 };
@@ -25,11 +36,11 @@ export class BossArenaScene extends Phaser.Scene {
   private snapshot: GameSnapshot = EMPTY;
   private lastCombatEventSequence = 0;
   private damagePopups: DamagePopup[] = [];
+  private hitFlashes: HitFlash[] = [];
+  private ultimateWaves: UltimateWave[] = [];
+  private lastSupportSequence = 0;
+  private lastUltimateSequence = 0;
   private hasSnapshot = false;
-  private effectUntil = 0;
-  private effectType: GameSnapshot['latestAction'] = null;
-  private lastSequence = 0;
-  private bossHitAt = 0;
 
   constructor() { super('BossArena'); }
 
@@ -40,38 +51,73 @@ export class BossArenaScene extends Phaser.Scene {
 
   setSnapshot(snapshot: GameSnapshot): void {
     const now = Date.now();
-    if (!this.hasSnapshot) {
+    if (!this.hasSnapshot || snapshot.round !== this.snapshot.round) {
+      // A new scene or round must never replay old hits.
       this.lastCombatEventSequence = snapshot.combatEvents.at(-1)?.sequence ?? 0;
+      this.lastSupportSequence = snapshot.supportEvents.at(-1)?.sequence ?? 0;
+      this.lastUltimateSequence = snapshot.factionEffects.at(-1)?.sequence ?? 0;
+      this.ultimateWaves = [];
+      this.damagePopups.forEach(popup => popup.object.destroy());
+      this.damagePopups = [];
+      this.hitFlashes = [];
     } else {
       for (const event of snapshot.combatEvents) {
         if (event.sequence <= this.lastCombatEventSequence) continue;
-        const playerIndex = snapshot.players.findIndex((player) => player.id === event.playerId);
-        const player = snapshot.players[playerIndex];
-        if (!player) continue;
-        this.bossHitAt = now;
+        const fighter = snapshot.players.find(player => player.id === event.playerId);
+        const target = snapshot.players.find(player => player.id === event.targetId);
+        const slot = getVisibleTargetSlot(snapshot, event.targetId);
+        // Off-screen fighters still take server damage, but should not display a hit
+        // over an unrelated on-screen character.
+        if (!slot || !fighter || !target || fighter.faction === target.faction) continue;
         const skill = event.action === 'SKILL';
-        const color = skill ? SKILL_COLORS[player.role] : 0x9cecff;
-        const lane = Math.max(0, playerIndex);
-        const popupX = 800 + ((lane % 6) - 2.5) * 42;
-        const popupY = 488 - Math.floor(lane / 6) * 24;
-        const popup = this.add.text(popupX, popupY, '-' + event.damage.toLocaleString('vi-VN'), {
-          fontFamily: 'Arial, sans-serif', fontSize: skill ? '29px' : '24px',
+        const color = event.damage === 0 ? 0x9ccaff :
+          skill ? SKILL_COLORS[fighter.role] : (event.faction === 'PLAYER' ? 0x63e5ba : 0xff879a);
+        const x = slot.x;
+        const y = slot.feetY - Math.min(170, slot.height * 0.54);
+        const label = event.damage > 0 ? '-' + event.damage.toLocaleString('vi-VN') : 'ĐỠ ĐÒN';
+        const popup = this.add.text(x, y, label, {
+          fontFamily: 'Arial, sans-serif', fontSize: skill ? '26px' : '22px',
           fontStyle: 'bold', color: '#' + color.toString(16).padStart(6, '0'),
           stroke: '#09111f', strokeThickness: 6,
           shadow: { color: '#000000', blur: 8, fill: true },
-        }).setOrigin(0.5);
-        this.damagePopups.push({ object: popup, startedAt: now, x: popup.x, y: popup.y });
+        }).setOrigin(0.5).setDepth(10);
+        this.damagePopups.push({ object: popup, startedAt: now, x, y });
+        this.hitFlashes.push({ x, y: slot.feetY - Math.min(105, slot.height * .35), color, startedAt: now });
+        if (this.damagePopups.length > 24) this.damagePopups.shift()?.object.destroy();
+        if (this.hitFlashes.length > 24) this.hitFlashes.shift();
+      }
+      for (const event of snapshot.supportEvents) {
+        if (event.sequence <= this.lastSupportSequence) continue;
+        const caster = snapshot.players.find(p => p.id === event.playerId);
+        const target = snapshot.players.find(p => p.id === event.targetId);
+        const slot = getVisibleTargetSlot(snapshot, event.targetId);
+        if (!slot || !caster || !target || caster.faction !== target.faction) continue;
+        const color = event.action === 'HEAL' ? 0x67f0b1 : 0x8bc9ff;
+        const label = event.action === 'HEAL' ? '+' + event.amount + ' HP' : '+' + event.amount + ' KHIÊN';
+        this.spawnPopup(slot.x, slot.feetY - slot.height * .62, label, color, now);
+        this.hitFlashes.push({
+          x:slot.x, y:slot.feetY-Math.min(100, slot.height*.3), color, startedAt:now,
+        });
+      }
+      for (const effect of snapshot.factionEffects) {
+        if (effect.sequence <= this.lastUltimateSequence) continue;
+        this.ultimateWaves.push({ faction: effect.faction, sequence: effect.sequence, startedAt:now });
+        if (this.ultimateWaves.length > 6) this.ultimateWaves.shift();
+        const targetFaction = effect.faction === 'PLAYER' ? 'BOSS' : 'PLAYER';
+        const slots=getFighterSlots(snapshot).filter(slot => slot.faction === targetFaction);
+        // Do not show a fake damage number: the backend may absorb it via shields.
+        if (slots.length) this.spawnPopup(
+          slots.reduce((sum,slot)=>sum+slot.x,0)/slots.length,
+          380, 'ULTIMATE!', effect.faction==='PLAYER'?0x7debc0:0xff8fa5, now, 32,
+        );
       }
     }
     const latestEvent = snapshot.combatEvents.at(-1);
     if (latestEvent) this.lastCombatEventSequence = Math.max(this.lastCombatEventSequence, latestEvent.sequence);
+    this.lastSupportSequence = Math.max(this.lastSupportSequence, snapshot.supportEvents.at(-1)?.sequence ?? 0);
+    this.lastUltimateSequence = Math.max(this.lastUltimateSequence, snapshot.factionEffects.at(-1)?.sequence ?? 0);
     this.hasSnapshot = true;
     this.snapshot = snapshot;
-    if (snapshot.actionSequence !== this.lastSequence) {
-      this.lastSequence = snapshot.actionSequence;
-      this.effectType = snapshot.latestAction;
-      this.effectUntil = now + 620;
-    }
   }
 
   update(time: number): void {
@@ -106,93 +152,79 @@ export class BossArenaScene extends Phaser.Scene {
     g.lineStyle(5, 0x37566b, 0.75).strokeEllipse(800, 675, 1120, 310);
     g.lineStyle(2, 0x63d5c4, 0.27 + pulse * 0.12).strokeEllipse(800, 675, 860, 235);
     g.lineStyle(2, 0x9c71d7, 0.3).strokeEllipse(800, 675, 570, 155);
-    g.lineStyle(3, 0x8e5bd5, 0.35 + pulse * 0.16).strokeCircle(800, 465, 205 + pulse * 8);
-    g.lineStyle(1, 0xd58af4, 0.26).strokeCircle(800, 465, 245 + pulse * 12);
+    // Keep the central decoration subordinate to the actual PvP fighters.
+    g.lineStyle(2, 0x8e5bd5, 0.18 + pulse * 0.06).strokeCircle(800, 465, 132 + pulse * 5);
+    g.lineStyle(1, 0xd58af4, 0.13).strokeCircle(800, 465, 166 + pulse * 7);
     for (let i = 0; i < 8; i += 1) {
-      const angle = Math.PI * 2 * i / 8 + time / 7000;
-      g.fillStyle(0xb68cff, 0.55 + pulse * 0.2).fillCircle(800 + Math.cos(angle) * 225, 465 + Math.sin(angle) * 105, 4);
+      const angle = Math.PI * 2 * i / 8 + time / 9000;
+      g.fillStyle(0xb68cff, 0.25 + pulse * 0.08).fillCircle(800 + Math.cos(angle) * 150, 465 + Math.sin(angle) * 72, 3);
     }
-    this.drawBoss(g, time, pulse, now);
-    this.drawBossImpact(g, now);
-    this.drawPlayers(g, time, now);
-    this.drawEffect(g, now);
+    this.drawCenterMark(g, time, pulse);
+    this.drawPlayers(g);
+    this.drawHitFlashes(g, now);
+    this.drawUltimateWaves(g, now);
   }
 
-  private drawBoss(g: Phaser.GameObjects.Graphics, time: number, pulse: number, now: number): void {
-    const hit = Phaser.Math.Clamp(1 - (now - this.bossHitAt) / 430, 0, 1);
-    const x = 800 + Math.sin(time / 15) * hit * 10;
-    const y = 430 + Math.sin(time / 500) * 7;
-    const bodyColor = hit > 0.08 ? 0x542a46 : 0x251d36;
-    g.fillStyle(0x291b39, 1);
-    g.fillTriangle(x - 75, y - 30, x - 330, y - 170, x - 270, y + 105);
-    g.fillTriangle(x + 75, y - 30, x + 330, y - 170, x + 270, y + 105);
-    g.lineStyle(7, hit > 0.08 ? 0xff8b9e : 0x75456f, 0.85);
-    g.beginPath().moveTo(x - 75, y - 30).lineTo(x - 285, y - 115).lineTo(x - 270, y + 105);
-    g.moveTo(x + 75, y - 30).lineTo(x + 285, y - 115).lineTo(x + 270, y + 105).strokePath();
-    g.fillStyle(0x060b14, 0.48).fillEllipse(x, y + 180, 310, 72);
-    g.fillStyle(bodyColor, 1).fillEllipse(x, y + 68, 218, 245);
-    g.lineStyle(9, hit > 0.08 ? 0xff8b9e : 0x64436f, 1).strokeEllipse(x, y + 68, 218, 245);
-    g.fillStyle(hit > 0.08 ? 0x78405b : 0x3f2a50, 1).fillEllipse(x, y - 32, 176, 150);
-    g.lineStyle(5, 0x9362a6, 0.9).strokeEllipse(x, y - 32, 176, 150);
-    g.fillStyle(0x9f7b9c, 1);
-    g.fillTriangle(x - 60, y - 76, x - 122, y - 190, x - 25, y - 113);
-    g.fillTriangle(x + 60, y - 76, x + 122, y - 190, x + 25, y - 113);
-    g.fillStyle(0x211a2e, 1);
-    g.fillTriangle(x - 52, y - 84, x - 100, y - 165, x - 34, y - 111);
-    g.fillTriangle(x + 52, y - 84, x + 100, y - 165, x + 34, y - 111);
-    g.fillStyle(0xff5f71, 0.3 + pulse * 0.24 + hit * 0.35).fillCircle(x - 42, y - 37, 22).fillCircle(x + 42, y - 37, 22);
-    g.fillStyle(0xffc1a3, 1).fillEllipse(x - 42, y - 37, 8, 18).fillEllipse(x + 42, y - 37, 8, 18);
-    g.fillStyle(0xffb16a, 0.32 + pulse * 0.2).fillCircle(x, y + 73, 39);
-    g.fillStyle(0xffb36b, 1);
-    g.fillTriangle(x, y + 43, x - 20, y + 77, x + 20, y + 77);
-    g.fillTriangle(x, y + 102, x - 17, y + 76, x + 17, y + 76);
-    g.fillStyle(0x8a5b8b, 1);
-    g.fillTriangle(x - 72, y + 18, x - 145, y + 70, x - 77, y + 105);
-    g.fillTriangle(x + 72, y + 18, x + 145, y + 70, x + 77, y + 105);
-    g.lineStyle(3, 0xf2b2a0, 0.55).strokeCircle(x, y + 73, 43);
+  private drawCenterMark(g: Phaser.GameObjects.Graphics, time: number, pulse: number): void {
+    const x = 800, y = 458;
+    // "VS" is already displayed in the HTML HUD; keep only a quiet center marker.
+    g.fillStyle(0x090f1b, 0.48).fillCircle(x, y, 38);
+    g.lineStyle(2, 0xd9b5ff, 0.2 + pulse * 0.05).strokeCircle(x, y, 38);
+    g.lineStyle(2, 0x6be5b8, 0.24).beginPath()
+      .arc(x, y, 49, time / 3600, time / 3600 + Math.PI * .72).strokePath();
+    g.lineStyle(2, 0xff7b98, 0.24).beginPath()
+      .arc(x, y, 49, time / 3600 + Math.PI, time / 3600 + Math.PI * 1.72).strokePath();
+    g.fillStyle(0x684782, 0.18 + pulse * .05).fillCircle(x, y, 20);
   }
 
-  private drawBossImpact(g: Phaser.GameObjects.Graphics, now: number): void {
-    const elapsed = now - this.bossHitAt;
-    if (elapsed < 0 || elapsed > 460) return;
-    const progress = elapsed / 460;
-    const alpha = 1 - progress;
-    g.lineStyle(7 - progress * 4, 0xff8196, alpha).strokeCircle(800, 520, 42 + progress * 92);
-    g.fillStyle(0xffd18c, alpha * 0.9).fillCircle(800, 518, 9 + (1 - alpha) * 10);
-    for (let i = 0; i < 8; i += 1) {
-      const angle = i * Math.PI / 4 + progress * 0.4;
-      const inner = 58 + progress * 14;
-      const outer = 94 + progress * 34;
-      g.lineStyle(4, 0xffc4a0, alpha * 0.8);
-      g.beginPath().moveTo(800 + Math.cos(angle) * inner, 520 + Math.sin(angle) * inner * 0.65)
-        .lineTo(800 + Math.cos(angle) * outer, 520 + Math.sin(angle) * outer * 0.65).strokePath();
+  private drawPlayers(g: Phaser.GameObjects.Graphics): void {
+    const players = new Map(this.snapshot.players.map(player => [player.id, player]));
+    for (const slot of getFighterSlots(this.snapshot)) {
+      const fighter = players.get(slot.id);
+      if (!fighter) continue;
+      const { x, feetY, width } = slot;
+      g.fillStyle(fighter.faction === 'PLAYER' ? 0x1d6b52 : 0x8f3a51, fighter.hp > 0 ? 0.48 : 0.2)
+        .fillEllipse(x, feetY, width * .78, 24);
+      if (fighter.hp <= 0) g.lineStyle(2, 0x8590a3, 0.6).strokeEllipse(x, feetY - 3, width * .5, 20);
     }
   }
 
-  private drawPlayers(g: Phaser.GameObjects.Graphics, _time: number, _now: number): void {
-    const visible = this.snapshot.players.slice(0, MAX_VISIBLE_PLAYERS);
-    const startX = 800 - ((visible.length - 1) * 160) / 2;
-    visible.forEach((player, index) => {
-      const x = startX + index * 160;
-      const y = 790;
-      g.fillStyle(0x050a12, player.hp > 0 ? 0.48 : 0.2).fillEllipse(x, y, 110, 24);
-      if (player.hp <= 0) g.lineStyle(2, 0x8590a3, 0.6).strokeEllipse(x, y - 3, 66, 22);
-    });
+  private drawHitFlashes(g: Phaser.GameObjects.Graphics, now: number): void {
+    this.hitFlashes = this.hitFlashes.filter(effect => now - effect.startedAt < 420);
+    for (const effect of this.hitFlashes) {
+      const progress = Math.max(0, (now - effect.startedAt) / 420);
+      const alpha = 1 - progress;
+      const radius = 20 + 42 * progress;
+      g.lineStyle(5 - progress * 3, effect.color, alpha * .9)
+        .strokeCircle(effect.x, effect.y, radius);
+      g.fillStyle(effect.color, alpha * .22).fillCircle(effect.x, effect.y, 22 + progress * 18);
+    }
   }
 
-  private drawEffect(g: Phaser.GameObjects.Graphics, now: number): void {
-    const left = this.effectUntil - now;
-    if (left <= 0 || !this.effectType) return;
-    const alpha = Math.min(1, left / 620);
-    if (this.effectType === 'GIFT') {
-      g.lineStyle(9, 0xffc56d, alpha).beginPath().moveTo(800, 700).lineTo(800, 470).strokePath();
-      g.fillStyle(0xffe2a0, alpha).fillCircle(800, 430, 34);
-    } else if (this.effectType === 'HEAL') {
-      g.lineStyle(7, 0x65f0c0, alpha).strokeCircle(800, 665, 115 + (1 - alpha) * 55);
-      g.fillStyle(0x65f0c0, alpha * 0.28).fillCircle(800, 665, 105);
-    } else if (this.effectType === 'DEFEND') {
-      g.lineStyle(8, 0x75aaff, alpha).strokeEllipse(800, 680, 950, 205);
+  private drawUltimateWaves(g: Phaser.GameObjects.Graphics, now: number): void {
+    this.ultimateWaves = this.ultimateWaves.filter(effect => now - effect.startedAt < 1150);
+    for (const effect of this.ultimateWaves) {
+      const elapsed = Math.max(0, (now - effect.startedAt) / 1150);
+      const alpha = 1 - elapsed;
+      const color = effect.faction === 'PLAYER' ? 0x78e4b6 : 0xfb7899;
+      const x = effect.faction === 'PLAYER' ? 1165 : 435;
+      g.fillStyle(color, alpha * .07).fillEllipse(x, 615, 790, 480);
+      g.lineStyle(7 - elapsed * 5, color, alpha * .9)
+        .strokeEllipse(x, 620, 200 + elapsed * 620, 65 + elapsed * 300);
+      g.lineStyle(3, 0xfdf0ca, alpha * .6)
+        .strokeEllipse(x, 620, 140 + elapsed * 440, 35 + elapsed * 210);
     }
+  }
+
+  private spawnPopup(x: number, y: number, label: string, color: number, now: number, fontSize = 23): void {
+    const popup = this.add.text(x, y, label, {
+      fontFamily:'Arial, sans-serif', fontSize:fontSize+'px',
+      fontStyle:'bold', color:'#'+color.toString(16).padStart(6,'0'),
+      stroke:'#09111f', strokeThickness:6,
+      shadow:{color:'#000000',blur:8,fill:true},
+    }).setOrigin(.5).setDepth(10);
+    this.damagePopups.push({object:popup,startedAt:now,x,y});
+    if (this.damagePopups.length>24) this.damagePopups.shift()?.object.destroy();
   }
 
   private updateDamagePopups(now: number): void {

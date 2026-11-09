@@ -30,6 +30,13 @@
 **CI gate:** passed in [run 41766084807](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/41766084807).  
 **Manual gate:** still waiting for user's local verification.
 
+## MVP 2.6 — Symmetric two-faction PvP
+- [x] Two real Zoro fighter teams, symmetric HP/roles/skills/cooldowns/Ultimate and win rules.
+- [x] Render up to six fighters per side with independent HP/Energy.
+- [x] CI tests/typecheck/build passed for Draft PR #1.
+- [ ] Confirm browser/Spine WebGL and TikTok LIVE Studio capture at 16:9.
+- [ ] Validate GPU performance with twelve Spine instances and balance with uneven teams.
+
 ## MVP 3 — TikTok LIVE adapter
 
 - [ ] Verify connector release, protocol behavior and license.
