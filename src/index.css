@@ -78,3 +78,28 @@
 .boss-faction .event-icon{color:#ff8997;background:rgba(230,91,112,.13)}
 @media(max-width:700px){.faction-support-grid{grid-template-columns:1fr}}
 @media(max-width:980px){.game-overlay-bottom{grid-template-columns:1fr 1fr 1fr;gap:8px}.command-hint{grid-column:1/-1;justify-content:flex-end}}
+
+
+/* Symmetric faction battlefield, MVP 2.6 */
+.faction-battle-hud{position:absolute;top:13%;left:3%;right:3%;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:18px;align-items:start}
+.faction-battle-team{max-width:370px;padding:12px 16px;background:rgba(8,16,29,.84);border:1px solid rgba(180,220,210,.3);border-radius:12px;backdrop-filter:blur(5px)}
+.faction-battle-boss{justify-self:end;width:100%;border-color:rgba(255,140,165,.32);text-align:right}
+.faction-battle-player{width:100%}
+.faction-battle-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#a6f1d2;font-size:clamp(10px,1vw,18px)}
+.faction-battle-boss .faction-battle-heading{color:#ff9cac}
+.faction-battle-heading span{font-size:clamp(8px,.68vw,11px);color:#d3dce9}
+.faction-battle-team small{display:block;margin:4px 0 8px;color:#b9c9da;font-size:clamp(8px,.65vw,11px)}
+.faction-battle-hp,.faction-battle-energy{height:9px;overflow:hidden;border-radius:99px;background:#2a3747}
+.faction-battle-hp i,.faction-battle-energy i{display:block;height:100%;border-radius:inherit;background:#68d8ad;transition:width .35s}
+.faction-battle-boss .faction-battle-hp i{background:#ed758c}
+.faction-battle-energy{height:5px}
+.faction-battle-energy i{background:#e6c37a}
+.faction-versus{font:900 clamp(23px,2.8vw,49px)/1 'Barlow Condensed',Arial,sans-serif;color:#fff0cf;text-shadow:0 0 20px #d69946;padding-top:19px}
+.faction-battle-bottom{grid-template-columns:repeat(4,minmax(0,1fr))}
+.boss-team-status i{background:#ed758c!important}
+.zoro-fighter{width:10%;height:25%;bottom:8%}
+.zoro-fighter-boss .zoro-fighter-player .spine-player canvas{filter:drop-shadow(0 0 6px rgba(255,103,144,.35))}
+.zoro-fighter-boss .zoro-fighter-name{color:#ffacba}
+.zoro-fighter-boss .zoro-fighter-hp i{background:#ed758c}
+.zoro-fighter-player .zoro-fighter-name{color:#9af3ca}
+@media(max-width:800px){.faction-battle-hud{top:16%;gap:6px}.faction-battle-team{padding:4px 6px;border-radius:5px}.faction-battle-team small{margin:2px 0 3px}.faction-battle-hp{height:4px}.faction-battle-energy{height:3px}.faction-versus{padding-top:8px}.faction-battle-bottom{gap:4px}.zoro-fighter{height:27%}}

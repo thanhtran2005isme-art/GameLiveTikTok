@@ -3,8 +3,8 @@ import type { GameSnapshot, PlayerRole } from '../types';
 import { MAX_VISIBLE_PLAYERS } from '../types';
 
 const EMPTY: GameSnapshot = {
-  status: 'LOBBY', round: 1, bossName: 'AZRAEL', bossSubtitle: 'RỒNG HẮC ÁM',
-  bossHp: 25000, bossMaxHp: 25000, teamHp: 72, teamShield: 0, playerEnergy: 0, bossEnergy: 0,
+  status: 'LOBBY', winner: null, round: 1, bossName: 'AZRAEL', bossSubtitle: 'ĐẤU TRƯỜNG HAI PHE',
+  bossHp: 0, bossMaxHp: 0, teamHp: 100, teamShield: 0, bossTeamHp: 100, bossTeamShield: 0, playerEnergy: 0, bossEnergy: 0,
   playerEnergyReadyAt: null, bossEnergyReadyAt: null, factionMembers: [], factionEffects: [],
   remainingSeconds: 180, players: [], feed: [], actionSequence: 0, latestAction: null, totalDamage: 0,
   latestActorId: null, combatEvents: [],
@@ -45,14 +45,15 @@ export class BossArenaScene extends Phaser.Scene {
     } else {
       for (const event of snapshot.combatEvents) {
         if (event.sequence <= this.lastCombatEventSequence) continue;
-        const playerIndex = snapshot.players.findIndex((player) => player.id === event.playerId);
-        const player = snapshot.players[playerIndex];
+        const player = snapshot.players.find((item) => item.id === event.playerId);
         if (!player) continue;
         this.bossHitAt = now;
+        if (!event.damage) continue;
         const skill = event.action === 'SKILL';
         const color = skill ? SKILL_COLORS[player.role] : 0x9cecff;
-        const lane = Math.max(0, playerIndex);
-        const popupX = 800 + ((lane % 6) - 2.5) * 42;
+        const targets = snapshot.players.filter(p => p.faction !== event.faction);
+        const lane = Math.max(0, targets.findIndex(p => p.id === event.targetId));
+        const popupX = (event.faction === 'PLAYER' ? 940 : 660) + (lane % 6 - 2.5) * 30;
         const popupY = 488 - Math.floor(lane / 6) * 24;
         const popup = this.add.text(popupX, popupY, '-' + event.damage.toLocaleString('vi-VN'), {
           fontFamily: 'Arial, sans-serif', fontSize: skill ? '29px' : '24px',
@@ -112,44 +113,22 @@ export class BossArenaScene extends Phaser.Scene {
       const angle = Math.PI * 2 * i / 8 + time / 7000;
       g.fillStyle(0xb68cff, 0.55 + pulse * 0.2).fillCircle(800 + Math.cos(angle) * 225, 465 + Math.sin(angle) * 105, 4);
     }
-    this.drawBoss(g, time, pulse, now);
+    this.drawCenterMark(g, time, pulse, now);
     this.drawBossImpact(g, now);
     this.drawPlayers(g, time, now);
     this.drawEffect(g, now);
   }
 
-  private drawBoss(g: Phaser.GameObjects.Graphics, time: number, pulse: number, now: number): void {
+  private drawCenterMark(g: Phaser.GameObjects.Graphics, time: number, pulse: number, now: number): void {
+    const x = 800, y = 458;
     const hit = Phaser.Math.Clamp(1 - (now - this.bossHitAt) / 430, 0, 1);
-    const x = 800 + Math.sin(time / 15) * hit * 10;
-    const y = 430 + Math.sin(time / 500) * 7;
-    const bodyColor = hit > 0.08 ? 0x542a46 : 0x251d36;
-    g.fillStyle(0x291b39, 1);
-    g.fillTriangle(x - 75, y - 30, x - 330, y - 170, x - 270, y + 105);
-    g.fillTriangle(x + 75, y - 30, x + 330, y - 170, x + 270, y + 105);
-    g.lineStyle(7, hit > 0.08 ? 0xff8b9e : 0x75456f, 0.85);
-    g.beginPath().moveTo(x - 75, y - 30).lineTo(x - 285, y - 115).lineTo(x - 270, y + 105);
-    g.moveTo(x + 75, y - 30).lineTo(x + 285, y - 115).lineTo(x + 270, y + 105).strokePath();
-    g.fillStyle(0x060b14, 0.48).fillEllipse(x, y + 180, 310, 72);
-    g.fillStyle(bodyColor, 1).fillEllipse(x, y + 68, 218, 245);
-    g.lineStyle(9, hit > 0.08 ? 0xff8b9e : 0x64436f, 1).strokeEllipse(x, y + 68, 218, 245);
-    g.fillStyle(hit > 0.08 ? 0x78405b : 0x3f2a50, 1).fillEllipse(x, y - 32, 176, 150);
-    g.lineStyle(5, 0x9362a6, 0.9).strokeEllipse(x, y - 32, 176, 150);
-    g.fillStyle(0x9f7b9c, 1);
-    g.fillTriangle(x - 60, y - 76, x - 122, y - 190, x - 25, y - 113);
-    g.fillTriangle(x + 60, y - 76, x + 122, y - 190, x + 25, y - 113);
-    g.fillStyle(0x211a2e, 1);
-    g.fillTriangle(x - 52, y - 84, x - 100, y - 165, x - 34, y - 111);
-    g.fillTriangle(x + 52, y - 84, x + 100, y - 165, x + 34, y - 111);
-    g.fillStyle(0xff5f71, 0.3 + pulse * 0.24 + hit * 0.35).fillCircle(x - 42, y - 37, 22).fillCircle(x + 42, y - 37, 22);
-    g.fillStyle(0xffc1a3, 1).fillEllipse(x - 42, y - 37, 8, 18).fillEllipse(x + 42, y - 37, 8, 18);
-    g.fillStyle(0xffb16a, 0.32 + pulse * 0.2).fillCircle(x, y + 73, 39);
-    g.fillStyle(0xffb36b, 1);
-    g.fillTriangle(x, y + 43, x - 20, y + 77, x + 20, y + 77);
-    g.fillTriangle(x, y + 102, x - 17, y + 76, x + 17, y + 76);
-    g.fillStyle(0x8a5b8b, 1);
-    g.fillTriangle(x - 72, y + 18, x - 145, y + 70, x - 77, y + 105);
-    g.fillTriangle(x + 72, y + 18, x + 145, y + 70, x + 77, y + 105);
-    g.lineStyle(3, 0xf2b2a0, 0.55).strokeCircle(x, y + 73, 43);
+    g.fillStyle(0x090f1b, 0.88).fillCircle(x, y, 93);
+    g.lineStyle(6, 0xd9b5ff, 0.6 + pulse * 0.2).strokeCircle(x, y, 93);
+    g.lineStyle(3, 0x6be5b8, 0.6).strokeArc(x, y, 110, time / 2400, time / 2400 + Math.PI * .8);
+    g.lineStyle(3, 0xff7b98, 0.6).strokeArc(x, y, 110, time / 2400 + Math.PI, time / 2400 + Math.PI * 1.8);
+    g.fillStyle(0x684782, 0.45 + pulse * .16 + hit * .2).fillCircle(x, y, 55);
+    g.lineStyle(7, 0xe3c6ff, .75).beginPath().moveTo(x-28,y-30).lineTo(x+30,y+30).strokePath();
+    g.lineStyle(7, 0xe3c6ff, .75).beginPath().moveTo(x+28,y-30).lineTo(x-30,y+30).strokePath();
   }
 
   private drawBossImpact(g: Phaser.GameObjects.Graphics, now: number): void {
@@ -170,10 +149,13 @@ export class BossArenaScene extends Phaser.Scene {
   }
 
   private drawPlayers(g: Phaser.GameObjects.Graphics, _time: number, _now: number): void {
-    const visible = this.snapshot.players.slice(0, MAX_VISIBLE_PLAYERS);
-    const startX = 800 - ((visible.length - 1) * 160) / 2;
+    const visible = [
+      ...this.snapshot.players.filter(p => p.faction === 'PLAYER').slice(0, MAX_VISIBLE_PLAYERS),
+      ...this.snapshot.players.filter(p => p.faction === 'BOSS').slice(0, MAX_VISIBLE_PLAYERS),
+    ];
+    const playerCount = visible.filter(p => p.faction === 'PLAYER').length;
     visible.forEach((player, index) => {
-      const x = startX + index * 160;
+      const x = player.faction === 'PLAYER' ? 128 + index * 114 : 912 + (index-playerCount) * 114;
       const y = 790;
       g.fillStyle(0x050a12, player.hp > 0 ? 0.48 : 0.2).fillEllipse(x, y, 110, 24);
       if (player.hp <= 0) g.lineStyle(2, 0x8590a3, 0.6).strokeEllipse(x, y - 3, 66, 22);

@@ -102,8 +102,8 @@ export default function ZoroFighter({ player, snapshot, left }: ZoroFighterProps
       .at(-1);
     const latestFactionSequence = snapshot.factionEffects.at(-1)?.sequence ?? lastFactionSequenceRef.current;
     lastFactionSequenceRef.current = Math.max(lastFactionSequenceRef.current, latestFactionSequence);
-    if (latestFactionEffect) {
-      triggerRef.current(latestFactionEffect.faction === 'PLAYER' ? model.ultimate : model.damage, false, true);
+    if (latestFactionEffect && latestFactionEffect.faction === player.faction) {
+      triggerRef.current(model.ultimate, false, true);
       return;
     }
 
@@ -136,11 +136,11 @@ export default function ZoroFighter({ player, snapshot, left }: ZoroFighterProps
   const hpPercent = player.maxHp > 0 ? Math.max(0, Math.min(100, player.hp / player.maxHp * 100)) : 0;
 
   return (
-    <div className="zoro-fighter" style={{ left: left + '%' }} aria-hidden="true">
+    <div className={'zoro-fighter zoro-fighter-' + player.faction.toLowerCase()} style={{ left: left + '%' }} aria-hidden="true">
       <div ref={hostRef} className="zoro-fighter-player" />
       <div className="zoro-fighter-meta">
         <strong className="zoro-fighter-name">{player.displayName}</strong>
-        <span className="zoro-fighter-role">{player.role}</span>
+        <span className="zoro-fighter-role">{player.faction} · {player.role}</span>
         <div className="zoro-fighter-hp"><i style={{ width: hpPercent + '%' }} /></div>
       </div>
     </div>
