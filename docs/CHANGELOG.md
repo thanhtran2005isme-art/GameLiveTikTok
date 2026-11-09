@@ -1,3 +1,12 @@
+## 2026-11-09 — MVP 2.6 symmetric two-faction PvP
+- Both Player and Boss joins create full 100-HP Zoro fighters.
+- Equal role-based PvP damage, skills, cooldowns, heals, shields, target selection and auto-combat.
+- Both factions receive +20 Energy per simulated Gift and activate the same 24-damage-per-opponent Ultimate.
+- Victory by elimination or higher team-HP percentage at timeout, including DRAW.
+- Mirrored Game Display: up to six Zoro fighters per faction, independent HP and Energy bars, centered neutral VS arena.
+- Simulation Mode alternates bot sides; updated tests and Socket.IO integration.
+- Draft PR #1 passed 22 tests, typecheck and production build. Browser/GPU/LIVE Studio manual verification pending.
+
 ## 2026-11-06 — Two-faction gift battle and shared Zoro fighter model
 - Split viewers into PLAYER and BOSS factions. PLAYER/P/JOIN creates a fighter; BOSS/B creates a supporter only.
 - Lock faction selection for the current round and reject cross-faction switching.

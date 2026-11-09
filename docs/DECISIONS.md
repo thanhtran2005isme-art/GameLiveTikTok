@@ -104,3 +104,10 @@ Record decisions that affect product direction or architecture. Do not silently 
 - **Implementation:** `characterId: 'zoro'`, `src/game/characterModels.ts`, individual Spine animation instances per visible fighter.
 - **Consequence:** Game Display renders up to six Zoro fighters concurrently; all players remain in server combat calculations. Boss supporters do not render as fighters.
 - **Status:** implemented; browser/LIVE Studio visual and performance validation pending.
+
+## ADR-015 — Symmetric Player/Boss PvP (2026-11-09)
+- Both sides must own actual fighters and follow identical role, health, cooldown and Ultimate rules.
+- BOSS/B joins with a Zoro fighter, not a spectator-only supporter.
+- 25k-HP NPC attacks are removed in this PvP mode; winner is based on elimination or timed aggregate HP percentage.
+- Keep one server-authoritative GameEngine and the SimulationAdapter while the TikTok connector is absent.
+- Status: implemented and CI verified in Draft PR #1; manual WebGL/LIVE Studio validation pending.

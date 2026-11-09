@@ -1,3 +1,17 @@
+## 2026-11-09 — Session: symmetric PvP two-faction combat
+
+**Goal:** complete two real, equal teams instead of one Player team and Boss-only supporters.
+
+**Delivered:** backend/shared faction fields, Boss fighters, role matching, PvP balance, self-contained match lifecycle, team HP, event target/faction, equal Energy Ultimate, two Zoro armies, Game Display HUD, tests and CI.
+
+**Commits:** backend 69d1fbc, frontend 26eac32, tests 24b8794, fixes 3c5d1c1 and 48f5f8e.
+
+**Verification:** GitHub Actions [run 42557750977](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/42557750977) PASS: 22/22 tests, typecheck and build. **No verified browser/Windows/Spine capture yet.**
+
+**Next:** test manually 1v1, 3v3 and 6v6, 12 Spine WebGL instances, simultaneous Ultimate effects, reset and TikTok LIVE Studio 16:9 capture.
+
+---
+
 # Development Log
 
 

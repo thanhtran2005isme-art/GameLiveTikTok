@@ -1,5 +1,7 @@
 # BOSS BATTLE LIVE
 
+> **MVP 2.6:** [Two-faction symmetric PvP](docs/MVP-2.6.md) on [Draft PR #1](https://github.com/thanhtran2005isme-art/GameLiveTikTok/pull/1): both sides get Zoro fighters with equal HP, role rules and Ultimates. Earlier NPC Boss-raid descriptions below are historical.
+
 > Web game nhiều người cùng đánh Boss, nhận tương tác từ TikTok LIVE và phát hình ảnh qua TikTok LIVE Studio.
 
 <p align="center">
