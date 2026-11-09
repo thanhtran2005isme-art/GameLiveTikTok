@@ -201,3 +201,71 @@
 .match-result-mvp small{color:#c7d4e7}
 .match-result-next{padding-top:8px;border-top:1px solid rgba(183,207,228,.2);font-size:clamp(8px,.68vw,11px);font-weight:800;color:#aabed7}
 @media(max-width:900px){.game-live-command-strip{gap:7px;padding:4px 7px}.game-live-controls{gap:5px;font-size:8px}.game-live-controls small{font-size:8px}.match-result-panel{top:32%;width:72%;padding:10px 12px}.match-result-title{margin-bottom:7px}.match-result-mvp{margin:6px 0}.match-result-side{padding:5px}}
+
+
+/* P1 visual polish: enlarge the actual Spine drawing without changing its world-space hit target.
+   Canvas transform is bottom-anchored so the fighter's feet stay on the arena floor. */
+.zoro-spine-host{overflow:visible}
+.zoro-spine-host .spine-player{overflow:visible}
+.zoro-spine-host .spine-player canvas{
+  transform:scale(1.5);
+  transform-origin:50% 100%;
+}
+.zoro-fighter-compact .zoro-spine-host .spine-player canvas{
+  transform:scale(1.2);
+}
+.zoro-fighter-hud{
+  top:34%;
+  width:100%;
+  min-width:0;
+  max-width:185px;
+}
+.zoro-fighter-compact .zoro-fighter-hud{
+  width:100%;
+  min-width:0;
+  padding:4px 4px 4px;
+}
+.zoro-fighter-compact .zoro-fighter-name{font-size:clamp(8px,.58vw,9px)}
+.zoro-fighter-compact .zoro-fighter-hp-value{font-size:clamp(7px,.54vw,8px)}
+.zoro-fighter-compact .zoro-fighter-hp{height:6px;margin:3px 0}
+.zoro-fighter-compact .zoro-fighter-details{font-size:clamp(6px,.46vw,7px)}
+
+/* The stage is always centered and constrained by BOTH available viewport axes. */
+.game-display-shell{
+  width:100%;
+  max-width:100vw;
+  min-height:100dvh;
+  box-sizing:border-box;
+  padding:clamp(8px,1.4vw,22px);
+  justify-items:center;
+  align-content:center;
+  overflow-x:hidden;
+}
+.game-display-frame{
+  width:min(1600px,calc(100vw - 32px),calc((100dvh - 90px)*16/9));
+  max-width:100%;
+  min-width:0;
+  margin-inline:auto;
+}
+.display-caption{
+  width:min(1600px,calc(100vw - 32px),calc((100dvh - 90px)*16/9));
+  max-width:100%;
+  min-width:0;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:6px 16px;
+  line-height:1.5;
+}
+.display-caption span{min-width:0;overflow-wrap:anywhere}
+.display-caption span:last-child{text-align:right;margin-left:auto}
+@media(max-width:720px){
+  .game-display-shell{padding:8px;gap:8px}
+  .game-display-frame{
+    width:min(calc(100vw - 16px),calc((100dvh - 68px)*16/9));
+  }
+  .display-caption{
+    width:min(calc(100vw - 16px),calc((100dvh - 68px)*16/9));
+    font-size:clamp(6px,1.4vw,8px);
+  }
+  .game-overlay{padding:2%}
+}

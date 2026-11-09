@@ -152,11 +152,12 @@ export class BossArenaScene extends Phaser.Scene {
     g.lineStyle(5, 0x37566b, 0.75).strokeEllipse(800, 675, 1120, 310);
     g.lineStyle(2, 0x63d5c4, 0.27 + pulse * 0.12).strokeEllipse(800, 675, 860, 235);
     g.lineStyle(2, 0x9c71d7, 0.3).strokeEllipse(800, 675, 570, 155);
-    g.lineStyle(3, 0x8e5bd5, 0.35 + pulse * 0.16).strokeCircle(800, 465, 205 + pulse * 8);
-    g.lineStyle(1, 0xd58af4, 0.26).strokeCircle(800, 465, 245 + pulse * 12);
+    // Keep the central decoration subordinate to the actual PvP fighters.
+    g.lineStyle(2, 0x8e5bd5, 0.18 + pulse * 0.06).strokeCircle(800, 465, 132 + pulse * 5);
+    g.lineStyle(1, 0xd58af4, 0.13).strokeCircle(800, 465, 166 + pulse * 7);
     for (let i = 0; i < 8; i += 1) {
-      const angle = Math.PI * 2 * i / 8 + time / 7000;
-      g.fillStyle(0xb68cff, 0.55 + pulse * 0.2).fillCircle(800 + Math.cos(angle) * 225, 465 + Math.sin(angle) * 105, 4);
+      const angle = Math.PI * 2 * i / 8 + time / 9000;
+      g.fillStyle(0xb68cff, 0.25 + pulse * 0.08).fillCircle(800 + Math.cos(angle) * 150, 465 + Math.sin(angle) * 72, 3);
     }
     this.drawCenterMark(g, time, pulse);
     this.drawPlayers(g);
@@ -166,13 +167,14 @@ export class BossArenaScene extends Phaser.Scene {
 
   private drawCenterMark(g: Phaser.GameObjects.Graphics, time: number, pulse: number): void {
     const x = 800, y = 458;
-    g.fillStyle(0x090f1b, 0.88).fillCircle(x, y, 93);
-    g.lineStyle(6, 0xd9b5ff, 0.6 + pulse * 0.2).strokeCircle(x, y, 93);
-    g.lineStyle(3, 0x6be5b8, 0.6).beginPath().arc(x, y, 110, time / 2400, time / 2400 + Math.PI * .8).strokePath();
-    g.lineStyle(3, 0xff7b98, 0.6).beginPath().arc(x, y, 110, time / 2400 + Math.PI, time / 2400 + Math.PI * 1.8).strokePath();
-    g.fillStyle(0x684782, 0.45 + pulse * .16).fillCircle(x, y, 55);
-    g.lineStyle(7, 0xe3c6ff, .75).beginPath().moveTo(x-28,y-30).lineTo(x+30,y+30).strokePath();
-    g.lineStyle(7, 0xe3c6ff, .75).beginPath().moveTo(x+28,y-30).lineTo(x-30,y+30).strokePath();
+    // "VS" is already displayed in the HTML HUD; keep only a quiet center marker.
+    g.fillStyle(0x090f1b, 0.48).fillCircle(x, y, 38);
+    g.lineStyle(2, 0xd9b5ff, 0.2 + pulse * 0.05).strokeCircle(x, y, 38);
+    g.lineStyle(2, 0x6be5b8, 0.24).beginPath()
+      .arc(x, y, 49, time / 3600, time / 3600 + Math.PI * .72).strokePath();
+    g.lineStyle(2, 0xff7b98, 0.24).beginPath()
+      .arc(x, y, 49, time / 3600 + Math.PI, time / 3600 + Math.PI * 1.72).strokePath();
+    g.fillStyle(0x684782, 0.18 + pulse * .05).fillCircle(x, y, 20);
   }
 
   private drawPlayers(g: Phaser.GameObjects.Graphics): void {

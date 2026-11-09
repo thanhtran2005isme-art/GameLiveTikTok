@@ -1,3 +1,9 @@
+## 2026-11-09 — P1 visual polish
+- Enlarge Spine fighters 1.5x, with a compact 1.2x scale for 5–6 fighter rows while anchoring the feet.
+- Move individual HP/name/role HUD to the head area and fit compact labels to narrow lanes.
+- Reduce the center X emblem and orbit decoration.
+- Constrain and center the 16:9 display against viewport width and height; wrap caption safely.
+
 ## 2026-11-09 — MVP 2.6 FE P1
 - Server-authoritative HEAL/DEFEND support events and target-bound VFX.
 - Ordered per-fighter animation queues for combat and Ultimate with terminal-state priority; buffer flushes after Spine load.

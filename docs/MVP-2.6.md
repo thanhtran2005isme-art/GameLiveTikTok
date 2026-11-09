@@ -80,3 +80,11 @@ Player/green and Boss/red are two teams of viewer-controlled Zoro fighters fight
 - The rotating six-slot roster is announced in the live command strip when more than six fighters are alive on either team.
 
 **FE P1 acceptance:** Verify 1v1, 3v3, 6v6, multiple hits in one snapshot, correct Heal/Shield recipient/amount, per-side ultimate waves, rotation with >6 fighters, Gift contributions in final results, reset and browser reconnect. Real TikTok API remains disconnected.
+
+### P1 Visual polish — 2026-11-09
+
+- Spine canvas is enlarged 1.5x (1.2x in compact 5–6 fighter lanes), scaled from the feet so ground contact and world-space target coordinates remain unchanged.
+- Per-fighter name/HP/role HUD is moved from the top of the full slot to the character head area; compact HUD widths now fit narrow 6v6 lanes.
+- Central X emblem and orbit rings are reduced substantially; the HTML VS label remains the primary center marker.
+- Game display frame and caption are constrained by both viewport width and dynamic viewport height, centered, and prevented from causing horizontal page overflow.
+- Visual acceptance still requires browser confirmation at 3v3 and 6v6 because this repository update is verified by CI, not a live Chrome screenshot.

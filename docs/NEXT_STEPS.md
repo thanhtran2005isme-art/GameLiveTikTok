@@ -1,3 +1,10 @@
+## 2026-11-09 — P1 visual acceptance after pull
+- Verify 3v3: Zoro is visibly larger, feet stay on the floor, and each name/HP plate sits directly above its own head without covering the sprite.
+- Verify 6v6: compact fighters and nameplates do not overlap adjacent lanes.
+- Verify the center marker is subtle and no longer competes with the fighters.
+- Resize Chrome and test 16:9 frame at 1366×768, 1920×1080 and a narrower window; no right-edge clipping or horizontal page scroll.
+- Recheck combat hit popups after visual zoom; Phaser world-space targets must remain unchanged.
+
 ## 2026-11-09 — FE P1 complete in Draft PR #1
 
 - Backend supportEvents now identifies actual HEAL/DEFEND source, target, amount and sequence. Shield caps send the actual granted amount.
