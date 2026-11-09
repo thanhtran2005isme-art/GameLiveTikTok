@@ -152,11 +152,12 @@ test('HEAL emits authoritative target-specific positive HP support event', () =>
   assert.equal(heal.snapshot.supportEvents.length, 1);
   const support = heal.snapshot.supportEvents[0];
   assert.equal(support.playerId, 'p2');
-  assert.equal(support.targetId, 'p1');
+  const injured = s.players.find(p => p.faction === 'PLAYER' && p.hp < p.maxHp)!;
+  assert.equal(support.targetId, injured.id);
   assert.equal(support.faction, 'PLAYER');
   assert.equal(support.action, 'HEAL');
   assert.equal(support.amount, 16);
-  assert.equal(byId(heal.snapshot, 'p1').hp, 100);
+  assert.equal(byId(heal.snapshot, injured.id).hp, 100);
   assert.equal(byId(heal.snapshot, 'b1').hp, 100);
 });
 

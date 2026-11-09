@@ -65,3 +65,10 @@ Player/green and Boss/red are two teams of viewer-controlled Zoro fighters fight
 - Headless tests added for HP state, winner animation priority and exact visible target position.
 
 - Phaser damage popups and target flashes now resolve their exact `targetId` via the same `fighterLayout.ts` slots as Spine. Hidden fighters never cause a popup over another visible fighter. Shield-only hit events display block feedback.
+
+### P1 realtime support visuals
+
+- HEAL and DEFEND now emit server-authoritative per-target supportEvents (actual HP/shield gained), with sequence, source, target and faction.
+- Phaser renders HEAL / Shield popups only at visible correct recipients; latest actions no longer show fake center-of-map healing or defense effects.
+- Symmetric faction Ultimates show wave VFX on the opposing team, without fabricating individual damage when shields absorb a hit.
+- Each Zoro uses FIFO sequence-based animation playback and the red faction is mirrored visually. Team rosters rotate across six slots every ten battle seconds when more than six living members exist.
