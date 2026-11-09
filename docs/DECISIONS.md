@@ -90,7 +90,7 @@ Record decisions that affect product direction or architecture. Do not silently 
 - **Date:** 2026-11-06
 - **Decision:** all fighters initially use the same Hero 69/Zoro Spine model. The model ID is stored on each fighter and resolved through a central character registry.
 - **Reason:** reuse the available model now while allowing more characters to be added later without coupling combat rules to specific assets.
-- **Implementation:** \`characterId: 'zoro'\`, \`src/game/characterModels.ts\`, individual Spine animation instances per visible fighter.
+- **Implementation:** `characterId: 'zoro'`, `src/game/characterModels.ts`, individual Spine animation instances per visible fighter.
 - **Status:** Implemented; browser/LIVE Studio visual and performance validation pending.
 
 ## ADR-015 — Symmetric Player/Boss PvP (2026-11-09)
@@ -102,8 +102,18 @@ Record decisions that affect product direction or architecture. Do not silently 
 
 ## ADR-016 — Direct-to-main development workflow (2026-11-09)
 
-- **Decision:** all future project work is performed directly on the existing \`main\` branch. Do not create feature/fix/release branches, worktree branches or pull requests for routine work.
+- **Decision:** all future project work is performed directly on the existing `main` branch. Do not create feature/fix/release branches, worktree branches or pull requests for routine work.
 - **Reason:** explicit repository-owner workflow preference.
 - **Required safeguards:** inspect working-tree changes before syncing; fast-forward main only; preserve uncommitted work; make small scoped commits; run unit/integration tests, typecheck and production build; record manual acceptance separately; never force-push or rewrite history.
 - **Consequence:** direct-to-main does not mean unreviewed or untested code. The same engineering, security, regression and documentation gates remain mandatory.
 - **Status:** Accepted; documented in root AGENTS.md and docs/AI_HANDOFF_PROMPT.md.
+
+## ADR-017 — Simulation-only runtime; TikTok LIVE integration deferred (2026-11-09)
+
+- **Decision:** the active application must run in Simulation Mode only. Do not connect to TikTok LIVE in the current phase.
+- **Runtime contract:** SimulationAdapter is the only active input adapter. The server must not instantiate TikTokAdapter or TikTokLiveConnectorProvider, expose TikTok connect/disconnect UI or Socket.IO events, load TikTok credentials, or auto-connect.
+- **Retention:** keep TikTokAdapter source and isolated unit tests for possible future work; do not delete or wire them into runtime without a new explicit owner request.
+- **Capture distinction:** TikTok LIVE Studio may still capture the local /game window. This does not authorize a TikTok API connection.
+- **Reason:** finish and validate gameplay/presentation using deterministic local simulation before adding external platform dependencies.
+- **Required safeguards:** expose inputMode: "simulation" in health status, add regression coverage proving no runtime TikTok adapter is initialized, and keep Simulation Mode fully functional.
+- **Status:** Accepted; supersedes any prior next-step instruction to connect or validate a real TikTok LIVE session in the current phase.

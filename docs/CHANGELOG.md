@@ -1,3 +1,13 @@
+## 2026-11-09 — Return runtime to Simulation Mode only
+- Owner decision: defer TikTok LIVE API connection; Simulation Mode is the only active runtime input mode.
+- Removed TikTok connect/disconnect controls and TikTok status display from the Dashboard.
+- Removed TikTok adapter/provider wiring, connect/disconnect Socket.IO handlers and auto-connect path from the active server.
+- Added inputMode: "simulation" to the health response and a regression test asserting no TikTok adapter is instantiated.
+- Kept TikTokAdapter source and isolated fake-connection tests for future work; no connector dependency or credentials were added.
+- Removed TikTok connection/signing-key variables from .env.example.
+- TikTok LIVE Studio may still capture /game; this is video capture only, not API integration.
+- Updated AGENTS.md, README.md and handoff/status documents. No new branch or PR; changes are committed directly to main.
+
 ## 2026-11-09 — Merge MVP 2.6 and MVP 3 foundations into main
 - Merged PR #1: symmetric Player-vs-Boss PvP; both factions create actual Zoro fighters with equivalent role/combat rules.
 - Merged PR #2: TikTokAdapter foundation for normalized CHAT commands, LIKE milestones, completed GIFT streak telemetry, bounded reconnect and Dashboard controls.

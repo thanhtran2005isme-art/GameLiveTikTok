@@ -1,13 +1,42 @@
+## 2026-11-09 — Session: restore Simulation Mode as the only active input
+
+**Owner request:** do not connect TikTok yet; return the application to local Simulation Mode.
+
+**Runtime changes**
+- Removed TikTok connect/disconnect controls and connection status from Dashboard.
+- Removed TikTokAdapter and TikTokLiveConnectorProvider imports/instantiation from createGameServer.
+- Removed TikTok Socket.IO event handlers and status broadcasts from the active runtime contract.
+- Removed startup auto-connect and shutdown disconnect from server entrypoint.
+- Kept SimulationAdapter, simulated comments, quick actions and 3/6/9/12 virtual viewer flows.
+- Health now identifies inputMode: "simulation" and reports simulation status only.
+- Retained TikTokAdapter source and isolated unit tests as dormant future work; no connector dependency or credentials added.
+
+**Documentation**
+- Updated AGENTS.md to prohibit TikTok runtime wiring until a new explicit owner request.
+- Updated NEXT_STEPS.md and PROJECT_STATUS.md to make Simulation Mode the current source of truth.
+- Updated README.md and TIKTOK_INTEGRATION.md to mark TikTok connection as deferred.
+- Added ADR-017 recording the Simulation-only runtime decision.
+
+**Verification**
+- Added an integration regression asserting inputMode: "simulation", SimulationAdapter initial state and absence of tiktokAdapter/tiktokLive runtime exposure.
+- Run npm test, npm run typecheck and npm run build on the resulting main commit; record exact CI evidence after completion.
+- Manual Windows/browser/Spine/WebGL/LIVE Studio acceptance remains NOT RUN.
+
+**Git workflow**
+- Commit directly to existing main; do not create branch or PR.
+
+---
+
 ## 2026-11-09 — Session: merge MVP 2.6 and MVP 3 into main; handoff refresh
 
 **Scope:** integrate the two stacked feature branches into the existing main branch, verify main CI, and refresh AI-agent/project handoff documentation.
 
 **Merged in dependency order**
-- PR #1 \`feat/mvp2-6-symmetric-factions\` → \`main\`.
-  - Merge commit: \`cb0cb0083480945e96198eb1a1d8b0100b0ed43c\`.
+- PR #1 `feat/mvp2-6-symmetric-factions` → `main`.
+  - Merge commit: `cb0cb0083480945e96198eb1a1d8b0100b0ed43c`.
   - Delivers symmetric Player-vs-Boss PvP: both factions create real Zoro fighters and share combat/role rules.
-- PR #2 \`feat/mvp3-tiktok-live-adapter\` → \`main\`, after PR #1.
-  - Merge commit / resulting main HEAD: \`7f64399ff3631819434454e5969f0b8e2f52f152\`.
+- PR #2 `feat/mvp3-tiktok-live-adapter` → `main`, after PR #1.
+  - Merge commit / resulting main HEAD: `7f64399ff3631819434454e5969f0b8e2f52f152`.
   - Delivers the optional TikTokAdapter foundation while preserving SimulationAdapter.
 
 **Verification**
@@ -22,7 +51,7 @@
 - Preserve loopback-only server posture until authentication/authorization is implemented.
 
 **Workflow decision**
-- Owner requires all future work directly on \`main\`: no new branches, worktrees or PRs. Keep engineering gates, scoped commits and regression tests. See AGENTS.md and ADR-016.
+- Owner requires all future work directly on `main`: no new branches, worktrees or PRs. Keep engineering gates, scoped commits and regression tests. See AGENTS.md and ADR-016.
 
 ---
 

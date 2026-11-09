@@ -34,7 +34,7 @@
 
 .auto-combat-status{margin:0 0 13px;padding:10px 12px;border:1px solid rgba(91,217,191,.24);border-radius:8px;color:#83e6c9;background:rgba(36,131,107,.1);font-size:10px;font-weight:800;letter-spacing:.4px;}
 
-.mode-panel{margin:-5px 0 17px}.mode-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:12px}.mode-card{min-width:0;padding:15px;border:1px solid var(--line);border-radius:10px;background:rgba(10,18,31,.55)}.mode-card-active{border-color:rgba(91,217,191,.25);background:linear-gradient(130deg,rgba(39,105,91,.12),rgba(13,22,36,.65))}.mode-card-disabled{opacity:.78}.mode-card-heading{display:flex;align-items:center;gap:8px;color:#aebbd0;font-size:9px;font-weight:900;letter-spacing:1px}.mode-indicator{width:8px;height:8px;border-radius:50%;background:#5bd9bf;box-shadow:0 0 10px rgba(91,217,191,.65)}.mode-indicator.muted{background:#77859b;box-shadow:none}.mode-state{margin-left:auto;color:#aab6ca;font-size:8px;letter-spacing:.7px}.mode-state.running{color:#68dfb8}.mode-state.unavailable{color:#f0bd7c}.mode-card>strong{display:block;margin-top:13px;color:#e5edf8;font-size:13px}.mode-card>p{margin:7px 0 13px;color:#8797b0;font-size:9px;line-height:1.7}.simulation-controls{display:flex;align-items:end;gap:8px;flex-wrap:wrap}.simulation-count{display:grid;gap:5px;color:#8d9cb4;font-size:8px;font-weight:700}.simulation-count select{height:39px;min-width:115px;padding:0 9px;border:1px solid rgba(147,170,205,.17);border-radius:8px;color:#e8edf8;background:#0b1423;font-size:10px}.mode-footnote{display:block;margin-top:11px;color:#74849f;font-size:8px;line-height:1.6}.mode-card-disabled .mode-footnote{color:#d3ad77}
+.mode-panel{margin:-5px 0 17px}.mode-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.mode-card{min-width:0;padding:15px;border:1px solid var(--line);border-radius:10px;background:rgba(10,18,31,.55)}.mode-card-active{border-color:rgba(91,217,191,.25);background:linear-gradient(130deg,rgba(39,105,91,.12),rgba(13,22,36,.65))}.mode-card-disabled{opacity:.78}.mode-card-heading{display:flex;align-items:center;gap:8px;color:#aebbd0;font-size:9px;font-weight:900;letter-spacing:1px}.mode-indicator{width:8px;height:8px;border-radius:50%;background:#5bd9bf;box-shadow:0 0 10px rgba(91,217,191,.65)}.mode-indicator.muted{background:#77859b;box-shadow:none}.mode-state{margin-left:auto;color:#aab6ca;font-size:8px;letter-spacing:.7px}.mode-state.running{color:#68dfb8}.mode-state.unavailable{color:#f0bd7c}.mode-card>strong{display:block;margin-top:13px;color:#e5edf8;font-size:13px}.mode-card>p{margin:7px 0 13px;color:#8797b0;font-size:9px;line-height:1.7}.simulation-controls{display:flex;align-items:end;gap:8px;flex-wrap:wrap}.simulation-count{display:grid;gap:5px;color:#8d9cb4;font-size:8px;font-weight:700}.simulation-count select{height:39px;min-width:115px;padding:0 9px;border:1px solid rgba(147,170,205,.17);border-radius:8px;color:#e8edf8;background:#0b1423;font-size:10px}.mode-footnote{display:block;margin-top:11px;color:#74849f;font-size:8px;line-height:1.6}.mode-card-disabled .mode-footnote{color:#d3ad77}
 @media(max-width:760px){.mode-grid{grid-template-columns:1fr}.simulation-controls>*{flex:1}.simulation-count select{width:100%}}
 
 
@@ -269,14 +269,3 @@
   }
   .game-overlay{padding:2%}
 }
-
-/* MVP 3 — TikTok LIVE adapter controls */
-.tiktok-connect-controls{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:end;gap:8px}
-.tiktok-username-control{display:grid;gap:5px;min-width:0;color:#8d9cb4;font-size:8px;font-weight:700}
-.tiktok-username-control input{width:100%;min-width:0;height:39px;padding:0 10px;outline:none;border:1px solid rgba(147,170,205,.17);border-radius:8px;color:#e8edf8;background:#0b1423;font-size:10px}
-.tiktok-username-control input:focus{border-color:rgba(91,217,191,.55);box-shadow:0 0 0 3px rgba(91,217,191,.07)}
-.tiktok-live-stats{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
-.tiktok-live-stats span{padding:6px 8px;border:1px solid rgba(147,170,205,.12);border-radius:6px;color:#8292ab;background:rgba(255,255,255,.025);font-size:8px}
-.tiktok-live-stats b{margin-left:4px;color:#e5edf8;font-variant-numeric:tabular-nums}
-.tiktok-last-event{display:block;margin-top:7px;color:#9bcfbe;font-size:8px;line-height:1.5;overflow-wrap:anywhere}
-@media(max-width:760px){.tiktok-connect-controls{grid-template-columns:1fr 1fr}.tiktok-username-control{grid-column:1/-1}.tiktok-connect-controls button{width:100%}}

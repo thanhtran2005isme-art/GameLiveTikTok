@@ -1,8 +1,8 @@
 # BOSS BATTLE LIVE
 
-> **Current status (2026-11-09):** [MVP 2.6 symmetric PvP](docs/MVP-2.6.md) and the [MVP 3 TikTok LIVE adapter foundation](docs/TIKTOK_INTEGRATION.md) are merged into `main` via [PR #1](https://github.com/thanhtran2005isme-art/GameLiveTikTok/pull/1) and [PR #2](https://github.com/thanhtran2005isme-art/GameLiveTikTok/pull/2). Main CI passed 39/39 tests, TypeScript and production build. Manual browser/Spine/LIVE Studio acceptance and a controlled TikTok LIVE session remain pending.
+> **Current runtime mode (2026-11-09): SIMULATION ONLY.** MVP 2.6 symmetric PvP is active. TikTokAdapter source/tests are retained for future work, but the runtime has no TikTok connection controls, socket handlers or auto-connect path. Use local Simulation Mode only until the owner explicitly requests TikTok integration. Latest pre-switch main baseline: `a96cfab`; P0 manual browser/Spine/LIVE Studio acceptance remains pending.
 
-> Web game nhiều người cùng đánh Boss, nhận tương tác từ TikTok LIVE và phát hình ảnh qua TikTok LIVE Studio.
+> Web game PvP hai phe, nhận tương tác giả lập trên máy streamer và phát hình ảnh qua TikTok LIVE Studio.
 
 <p align="center">
   <strong>One Boss. One Community. One Live Battle.</strong>
@@ -12,7 +12,7 @@
 
 ## 1. Giới thiệu dự án
 
-**Boss Battle LIVE** là web game tương tác dành cho streamer TikTok. MVP 2.6 hiện là trận PvP đối xứng giữa hai phe Player và Boss; cả hai phe đều có fighter Zoro thật và cùng luật chiến đấu. Backend Node.js authoritative và Simulation Mode cho phép kiểm thử độc lập. MVP 3 đã có TikTokAdapter foundation để chuẩn hóa CHAT/LIKE/GIFT, nhưng connector runtime vẫn chờ duyệt giấy phép AGPL-3.0-only và chưa được nghiệm thu bằng một phiên LIVE thật.
+**Boss Battle LIVE** là web game PvP tương tác dành cho streamer. MVP 2.6 có hai phe Player và Boss đối xứng; cả hai phe đều có fighter Zoro thật và cùng luật chiến đấu. Runtime hiện chỉ bật Simulation Mode: người xem ảo, comment và quà demo đi qua Game Server. TikTokAdapter source/tests được giữ lại cho giai đoạn sau nhưng hiện không được khởi tạo hoặc kết nối.
 
 Game chạy trên máy tính của streamer bằng trình duyệt. TikTok LIVE Studio chỉ dùng để capture cửa sổ game và phát livestream. Người xem chủ yếu xem bằng điện thoại, bình luận hoặc thả tim trực tiếp trên TikTok; họ không cần cài ứng dụng hay mở website riêng.
 
@@ -38,7 +38,7 @@ Game chạy trên máy tính của streamer bằng trình duyệt. TikTok LIVE S
 | Game backend | Node.js + TypeScript |
 | Realtime | Socket.IO 4.8.4 |
 | Simulation adapter | Đã triển khai trong backend |
-| TikTok adapter | Foundation đã merge; connector runtime và LIVE acceptance còn chờ duyệt license / kiểm thử |
+| Input runtime | Simulation Mode only; không có đường kết nối TikTok LIVE trong runtime |
 | Phần mềm phát sóng | TikTok LIVE Studio |
 | Nguồn capture | Window Capture |
 | Ngôn ngữ tài liệu | Tiếng Việt |
@@ -66,7 +66,7 @@ Người xem không cần cài game, đăng ký tài khoản game hoặc truy c�
 Streamer vận hành hệ thống trên một máy tính:
 
 1. Mở Dashboard và backend game.
-2. Ở MVP 3, kết nối TikTok LIVE bằng adapter riêng.
+2. Chọn số người xem ảo và nhấn **BẬT GIẢ LẬP** trên Dashboard.
 3. Mở trang game trong Chrome hoặc Edge.
 4. Mở TikTok LIVE Studio và capture cửa sổ game.
 5. Điều khiển trận đấu từ Dashboard riêng.
@@ -85,7 +85,6 @@ flowchart TD
     F --> G["Phaser Renderer"]
     G --> H["TikTok LIVE Studio"]
     H --> I["Người xem"]
-    T["TikTok LIVE Connector — MVP 3"] -.-> C
 ~~~
 
 ---
@@ -303,7 +302,7 @@ Dashboard là giao diện riêng, không xuất hiện trong nguồn capture gam
 
 Chức năng dự kiến:
 
-- Kết nối / ngắt kết nối TikTok LIVE.
+- Kết nối TikTok LIVE: tạm hoãn; hiện chỉ sử dụng Simulation Mode.
 - Hiển thị trạng thái connector.
 - Bắt đầu, tạm dừng, kết thúc trận.
 - Chọn Boss, HP, thời gian và độ khó.
@@ -328,12 +327,12 @@ Chức năng dự kiến:
 | Realtime | Socket.IO 4.8.4 | Đã triển khai giữa backend và hai browser clients |
 | Simulation adapter | SimulationAdapter | Đã triển khai, dùng để test không cần TikTok |
 | Game rules | GameEngine + EventQueue | Đã triển khai; queue, dedupe, cooldown và rate limit |
-| TikTok adapter | TikTokAdapter + optional connector bridge | Adapter foundation implemented; license + LIVE validation pending |
+| TikTok adapter | TikTokAdapter source/tests retained | Paused; not wired into runtime until explicitly requested |
 | Validation | Runtime validation trong GameEngine | Đã triển khai cho command contract |
 | Persistence | Chưa có database | Match state đang lưu trong RAM |
 | Livestream | TikTok LIVE Studio | Dùng Window Capture cửa sổ /game |
 
-MVP 2 hoàn tất phần backend và simulation. Không được nhầm SimulationAdapter với kết nối TikTok LIVE thật. Database, admin authentication và TikTok connector vẫn là các phần mở rộng.
+Runtime hiện tại chỉ sử dụng SimulationAdapter. Không có kết nối TikTok LIVE thật; adapter/connector source chỉ được giữ làm tài liệu và mã nguồn tham khảo cho phase sau.
 
 ### 6.2. Phân chia module
 
@@ -710,7 +709,7 @@ Dự án hiện chạy được độc lập bằng **Simulation Mode**. Mở Da
 
 Dashboard cũng có khung **Khung bình luận LIVE**: nhập nickname và gõ comment như người xem TikTok (JOIN, A, S, H, D, GIFT hoặc câu như đánh boss). Comment thường vẫn hiển thị trong lịch sử nhưng không tác động gameplay; lệnh hợp lệ đi qua GameEngine. Các nút gửi lệnh nhanh được giữ trong phần mở rộng riêng.
 
-TikTok LIVE chưa được kết nối với một phiên thật. TikTokAdapter foundation đã được triển khai riêng: CHAT được chuẩn hóa thành GameCommandRequest và đi qua GameEngine; LIKE/GIFT được thống kê telemetry. Connector runtime vẫn chưa cài do license AGPL-3.0-only cần chủ dự án duyệt. Không dùng cookie/session TikTok. SimulationAdapter vẫn chạy độc lập và dùng chung GameEngine.
+TikTok LIVE integration đang tạm hoãn theo quyết định chủ dự án. Runtime hiện chỉ có Simulation Mode; không khởi tạo TikTokAdapter, không có connect/disconnect UI hoặc Socket.IO events. Source TikTokAdapter và unit tests được giữ lại, không được bật lại cho đến khi chủ dự án yêu cầu rõ ràng.
 
 
 ## Hai phe tương tác: Player vs Boss
@@ -721,17 +720,17 @@ Simulation Mode hiện hỗ trợ hai phe PvP đối xứng. Người xem bình 
 
 Tất cả Player fighters hiện dùng chung model Spine Zoro/Hero 69 qua `characterId: 'zoro'` và registry `src/game/characterModels.ts`. Game Display render tối đa sáu nhân vật Zoro có animation riêng; toàn bộ người chơi vẫn được lưu và tính combat ở backend. Khi có model mới, đăng ký ID, asset và animation mapping trong registry mà không thay đổi luật chiến đấu. Mở `/zoro-test` để kiểm tra 14 animation gốc.
 
-## MVP 3 — TikTok LIVE adapter (P2)
+## MVP 3 — TikTok LIVE adapter (DEFERRED; NOT ACTIVE)
 
-The server now contains a separate TikTok adapter foundation. It normalizes real CHAT commands into the same GameCommandRequest used by Simulation Mode and sends them through the authoritative GameEngine. LIKE counts are aggregated into configurable telemetry milestones. GIFT streaks are counted only after completion and are not converted into Energy until a per-gift mapping is approved.
+The repository retains TikTokAdapter source and isolated unit tests for future evaluation. It is not wired into the running server: no runtime connection, UI controls, Socket.IO connect events, environment credentials or auto-connect are available. Do not implement or activate this integration until the owner explicitly asks to resume TikTok work.
 
-The candidate tiktok-live-connector@2.5.0 package is **optional and not installed by default** because its license is AGPL-3.0-only. Review docs/TIKTOK_INTEGRATION.md before installing. If approved:
+The candidate tiktok-live-connector@2.5.0 package is not installed. Its license review and any installation are deferred. Do not install it in the current Simulation-only phase.
 
 ~~~bash
 npm install
 npm install --no-save --package-lock=false tiktok-live-connector@2.5.0
 ~~~
 
-Copy .env.example to .env, set TIKTOK_LIVE_USERNAME, then connect from the Dashboard. The optional SIGN_API_KEY belongs only in the server environment. Public-room read access normally does not require TikTok session cookies.
+No TikTok environment variables or credentials are needed. Use `.env.example` only for local server HOST/PORT configuration.
 
-**Current limitation:** automated tests use a fake connector. A real controlled LIVE session, reconnect and TikTok LIVE Studio acceptance are still required. Simulation Mode remains independent and must keep working when TikTok disconnects.
+**Deferred:** no real TikTok LIVE session, connector install or reconnect test is planned in this phase. Continue validating gameplay and presentation using Simulation Mode.

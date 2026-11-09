@@ -2,6 +2,8 @@
 
 This folder is the project's working memory: product direction, current status, history, decisions and handoff instructions.
 
+> Current runtime is **Simulation Mode only**. TikTok LIVE API integration is deferred until an explicit owner request; see ADR-017 in DECISIONS.md and TIKTOK_INTEGRATION.md.
+
 ## MVP 2.6 active game contract
 
 - [MVP-2.6.md](MVP-2.6.md) — symmetric Player/Boss combat, role stats and verification checklist. Earlier Boss-raid notes are historical.

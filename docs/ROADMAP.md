@@ -1,5 +1,7 @@
 # Roadmap
 
+> **Current runtime decision (2026-11-09): Simulation Mode only.** TikTok LIVE API connection is deferred until the owner explicitly requests it. TikTokAdapter source/tests remain as dormant future work; no connector package or runtime wiring is active.
+
 ## MVP 1 — Local browser prototype
 
 - [x] React + Vite + TypeScript.
@@ -37,7 +39,7 @@
 - [ ] Confirm browser/Spine WebGL and TikTok LIVE Studio capture at 16:9.
 - [ ] Validate GPU performance with twelve Spine instances and balance with uneven teams.
 
-## MVP 3 — TikTok LIVE adapter
+## MVP 3 — TikTok LIVE adapter foundation (implemented; runtime deferred)
 
 - [x] Review TikTok-Live-Connector v2.5.0, Node compatibility, modern event schema and AGPL-3.0-only license; package installation remains a license gate.
 - [x] Build a TikTokAdapter independent from SimulationAdapter and GameEngine rules.
@@ -46,9 +48,9 @@
 - [x] Handle cumulative GIFT streak packets and count only the completed streak once; Energy mapping remains deferred.
 - [ ] Add follow/member/viewer only after payload and product behavior are verified.
 - [x] Add bounded reconnect, event dedupe, existing GameEngine queue/rate-limit reuse and safe diagnostics.
-- [ ] Install the optional connector after license approval and test using a LIVE controlled by the developer.
+- [ ] Resume runtime wiring only after a new explicit owner request and license/provider review.
 
-**Gate:** real LIVE events are processed once, connector failure is visible, and Simulation Mode remains usable.
+**Current gate:** keep Simulation Mode as the only active input source. Do not install a connector or test a real LIVE session in this phase.
 
 ## MVP 4 — Gameplay content and livestream effects
 
@@ -73,6 +75,6 @@
 ## Order of work
 
 - Do not polish production art before core gameplay is stable.
-- Do not integrate TikTok before the event adapter is isolated and simulation is reliable.
+- Do not resume TikTok integration until the owner explicitly requests it; continue validating Simulation Mode.
 - Viewer count is not player count; JOIN creates a combat profile.
 - CI build success is not a substitute for manual Windows/LIVE Studio verification.

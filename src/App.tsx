@@ -9,7 +9,6 @@ import type {
   ServerToClientEvents,
   SimulationCommentResult,
   SimulationStatus,
-  TikTokLiveStatus,
 } from './types';
 import GameCanvas from './game/GameCanvas';
 import MatchResultPanel from './game/MatchResultPanel';
@@ -51,29 +50,6 @@ const EMPTY_SNAPSHOT: GameSnapshot = {
   bossTargetCursor: 0,
 };
 
-const EMPTY_TIKTOK_STATUS: TikTokLiveStatus = {
-  state: 'DISCONNECTED',
-  enabled: false,
-  username: null,
-  roomId: null,
-  lastEventAt: null,
-  lastEventType: null,
-  lastEventSummary: null,
-  eventsReceived: 0,
-  commandsApplied: 0,
-  commandsRejected: 0,
-  commentsIgnored: 0,
-  duplicateEvents: 0,
-  likesTotal: 0,
-  likeMilestones: 0,
-  likeMilestoneSize: 100,
-  giftStreaksCompleted: 0,
-  giftItemsCompleted: 0,
-  lastError: null,
-  reconnectAttempt: 0,
-  nextReconnectAt: null,
-};
-
 function formatTime(seconds: number): string {
   return String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
 }
@@ -100,7 +76,6 @@ function useGameConnection() {
   const [connection, setConnection] = useState<ConnectionState>('connecting');
   const [notice, setNotice] = useState('');
   const [simulationStatus, setSimulationStatus] = useState<SimulationStatus>({ running: false, viewerCount: 0, intervalMs: 2_500 });
-  const [tiktokStatus, setTikTokStatus] = useState<TikTokLiveStatus>(EMPTY_TIKTOK_STATUS);
   const socketRef = useRef<GameSocket | null>(null);
 
   useEffect(() => {
@@ -118,7 +93,6 @@ function useGameConnection() {
     });
     socket.on('disconnect', () => {
       setConnection('disconnected');
-      setTikTokStatus(EMPTY_TIKTOK_STATUS);
       setNotice('Mất kết nối Game Server. Đang thử kết nối lại...');
     });
     socket.on('connect_error', () => {
@@ -126,7 +100,6 @@ function useGameConnection() {
       setNotice('Không kết nối được backend. Hãy kiểm tra npm run dev.');
     });
     socket.on('simulation:status', (status) => setSimulationStatus(status));
-    socket.on('tiktok:status', (status) => setTikTokStatus(status));
     socket.on('game:snapshot', (nextSnapshot) => {
       setSnapshot(nextSnapshot);
     });
@@ -219,37 +192,16 @@ function useGameConnection() {
     setNotice('Đã yêu cầu dừng luồng tương tác giả lập.');
   };
 
-  const connectTikTok = (username: string) => {
-    const socket = socketRef.current;
-    if (!socket?.connected) {
-      setNotice('Backend chưa kết nối.');
-      return;
-    }
-    socket.emit('admin:tiktok:connect', username.trim());
-    setNotice('Đang yêu cầu backend kết nối TikTok LIVE...');
-  };
-
-  const disconnectTikTok = () => {
-    const socket = socketRef.current;
-    if (!socket?.connected) {
-      setNotice('Backend chưa kết nối.');
-      return;
-    }
-    socket.emit('admin:tiktok:disconnect');
-    setNotice('Đã yêu cầu ngắt kết nối TikTok LIVE.');
-  };
 
   return {
-    snapshot, connection, notice, simulationStatus, tiktokStatus,
+    snapshot, connection, notice, simulationStatus,
     sendAction, sendComment, startBattle, resetBattle, startSimulation, stopSimulation,
-    connectTikTok, disconnectTikTok,
   };
 }
 
 function Dashboard() {
-  const { snapshot, connection, notice, simulationStatus, tiktokStatus, sendAction, sendComment, startBattle, resetBattle, startSimulation, stopSimulation, connectTikTok, disconnectTikTok } = useGameConnection();
+  const { snapshot, connection, notice, simulationStatus, sendAction, sendComment, startBattle, resetBattle, startSimulation, stopSimulation } = useGameConnection();
   const [viewerName, setViewerName] = useState('Viewer_01');
-  const [tiktokUsername, setTikTokUsername] = useState('');
   const [commentText, setCommentText] = useState('');
   const [commentHistory, setCommentHistory] = useState<SimulationCommentResult[]>([]);
   const [simulationViewerCount, setSimulationViewerCount] = useState(6);
@@ -265,14 +217,7 @@ function Dashboard() {
     });
   };
 
-  const submitTikTokConnect = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (tiktokUsername.trim()) connectTikTok(tiktokUsername);
-  };
 
-  useEffect(() => {
-    if (tiktokStatus.username) setTikTokUsername(tiktokStatus.username);
-  }, [tiktokStatus.username]);
   const topPlayers = snapshot.players.filter((player) => player.faction === 'PLAYER').sort((a, b) => b.damage - a.damage).slice(0, 5);
   const topBossFighters = snapshot.players.filter((player) => player.faction === 'BOSS').sort((a, b) => b.damage - a.damage).slice(0, 5);
   const playerFighters = snapshot.players.filter((player) => player.faction === 'PLAYER');
@@ -307,14 +252,14 @@ function Dashboard() {
 
       <section className="panel mode-panel">
         <div className="panel-heading">
-          <div><span className="panel-kicker">INPUT SOURCE</span><h2>Chế độ kết nối người xem</h2></div>
-          <span className="demo-tag">{tiktokStatus.state === 'CONNECTED' ? 'TIKTOK LIVE CONNECTED' : 'SIMULATION + TIKTOK ADAPTER'}</span>
+          <div><span className="panel-kicker">INPUT SOURCE</span><h2>Chế độ hoạt động</h2></div>
+          <span className="demo-tag">SIMULATION ONLY</span>
         </div>
         <div className="mode-grid">
           <div className="mode-card mode-card-active">
             <div className="mode-card-heading"><span className="mode-indicator" /> SIMULATION MODE <span className={simulationStatus.running ? 'mode-state running' : 'mode-state'}>{simulationStatus.running ? 'ĐANG CHẠY' : 'SẴN SÀNG'}</span></div>
-            <strong>Giả lập LIVE ngay trên máy</strong>
-            <p>Tạo người xem ảo, tự gửi JOIN, bình luận lệnh và quà demo qua cùng Game Server. Không cần tài khoản hay API TikTok.</p>
+            <strong>Giả lập người xem và tương tác LIVE</strong>
+            <p>Tạo 3–12 người xem ảo, tự gửi JOIN, bình luận lệnh và quà demo qua Game Server. Không kết nối TikTok, không cần tài khoản, cookie hay API key.</p>
             <div className="simulation-controls">
               <label className="simulation-count">Người xem ảo
                 <select value={simulationViewerCount} onChange={(event) => setSimulationViewerCount(Number(event.target.value))} disabled={simulationStatus.running}>
@@ -330,36 +275,6 @@ function Dashboard() {
             <small className="mode-footnote">{simulationStatus.running
               ? `${simulationStatus.viewerCount} người xem ảo đã được tạo · tương tác mỗi ${(simulationStatus.intervalMs / 1000).toLocaleString('vi-VN')} giây khi trận đang chạy.`
               : 'Bật giả lập để tạo người xem ảo. Sau đó nhấn Bắt đầu trận; các tương tác sẽ tự phát sinh.'}</small>
-          </div>
-          <div className={'mode-card' + (tiktokStatus.state === 'CONNECTED' ? ' mode-card-active' : '')}>
-            <div className="mode-card-heading">
-              <span className={'mode-indicator' + (tiktokStatus.state === 'CONNECTED' ? '' : ' muted')} />
-              TIKTOK LIVE
-              <span className={'mode-state' + (tiktokStatus.state === 'CONNECTED' ? ' running' : ' unavailable')}>
-                {tiktokStatus.state === 'CONNECTED' ? 'ĐANG NHẬN LIVE' : tiktokStatus.state === 'CONNECTING' ? 'ĐANG KẾT NỐI' : tiktokStatus.state === 'RECONNECTING' ? 'ĐANG KẾT NỐI LẠI' : tiktokStatus.state === 'ERROR' ? 'CẦN KIỂM TRA' : 'CHƯA KẾT NỐI'}
-              </span>
-            </div>
-            <strong>Nhận sự kiện từ LIVE thật</strong>
-            <p>Nhập @username của kênh đang phát LIVE. Backend kết nối server-side; không nhập cookie hoặc session TikTok vào Dashboard.</p>
-            <form className="tiktok-connect-controls" onSubmit={submitTikTokConnect}>
-              <label className="tiktok-username-control">TikTok @username
-                <input value={tiktokUsername} onChange={(event) => setTikTokUsername(event.target.value)} maxLength={80} placeholder="@your_channel" disabled={tiktokStatus.state === 'CONNECTING' || tiktokStatus.state === 'RECONNECTING'} />
-              </label>
-              <button className="primary-button" type="submit" disabled={connection !== 'connected' || !tiktokUsername.trim() || tiktokStatus.state === 'CONNECTING' || tiktokStatus.state === 'CONNECTED' || tiktokStatus.state === 'RECONNECTING'}>▶ KẾT NỐI</button>
-              <button className="secondary-button" type="button" onClick={disconnectTikTok} disabled={connection !== 'connected' || !tiktokStatus.enabled}>■ NGẮT</button>
-            </form>
-            <div className="tiktok-live-stats">
-              <span>Commands <b>{tiktokStatus.commandsApplied}</b></span>
-              <span>Likes <b>{tiktokStatus.likesTotal.toLocaleString('vi-VN')}</b></span>
-              <span>Milestones <b>{tiktokStatus.likeMilestones}</b></span>
-              <span>Gift streaks <b>{tiktokStatus.giftStreaksCompleted}</b></span>
-              <span>Rejected <b>{tiktokStatus.commandsRejected}</b></span>
-              <span>Duplicates <b>{tiktokStatus.duplicateEvents}</b></span>
-            </div>
-            <small className="mode-footnote">{tiktokStatus.lastError ?? (tiktokStatus.state === 'CONNECTED'
-              ? 'Đã kết nối. Like/Gift hiện được thống kê; Gift chưa cộng Energy cho đến khi có bảng mapping được duyệt.'
-              : 'Connector là optional dependency. Xem docs/TIKTOK_INTEGRATION.md và duyệt AGPL-3.0-only trước khi cài.')}</small>
-            {tiktokStatus.lastEventSummary && <small className="tiktok-last-event">{tiktokStatus.lastEventSummary}{tiktokStatus.lastEventAt ? ' · ' + new Date(tiktokStatus.lastEventAt).toLocaleTimeString('vi-VN') : ''}</small>}
           </div>
         </div>
       </section>
@@ -392,7 +307,7 @@ function Dashboard() {
           </article>
 
           <article className="panel">
-            <div className="panel-heading"><div><span className="panel-kicker">TIKTOK LIVE CHAT · SIMULATOR</span><h2>Khung bình luận LIVE</h2></div><span className="demo-tag">LOCAL CHAT</span></div>
+            <div className="panel-heading"><div><span className="panel-kicker">SIMULATION CHAT · LOCAL</span><h2>Khung bình luận LIVE</h2></div><span className="demo-tag">LOCAL CHAT</span></div>
             <label className="input-label" htmlFor="viewer-name">Nickname người xem</label>
             <div className="viewer-input-row"><input id="viewer-name" value={viewerName} onChange={(event) => setViewerName(event.target.value)} maxLength={24} placeholder="Nhập nickname..." /><button type="button" className="secondary-button compact-button" onClick={() => setViewerName('Viewer_' + String(snapshot.players.length + 1).padStart(2, '0'))}>Tạo tên</button></div>
             <form className="chat-composer" onSubmit={submitComment}>
@@ -426,7 +341,7 @@ function Dashboard() {
                 <button className="event-button gift" onClick={() => sendAction('GIFT', viewerName)} disabled={connection !== 'connected'}><span className="event-icon">✦</span><span><strong>GIFT</strong><small>Cổ vũ demo</small></span></button>
               </div>
             </details>
-            <p className="simulator-note">PLAYER/P và BOSS/B đều tạo chiến binh Zoro 100 HP. Hai phe dùng chung skill, cooldown theo vai trò. GIFT demo cộng 20 Energy cho phe đã chọn; đủ 100 kích hoạt Ultimate đối xứng. TikTok LIVE chưa kết nối.</p>
+            <p className="simulator-note">PLAYER/P và BOSS/B đều tạo chiến binh Zoro 100 HP. Hai phe dùng chung skill, cooldown theo vai trò. GIFT demo cộng 20 Energy cho phe đã chọn; đủ 100 kích hoạt Ultimate đối xứng. Chỉ nhận tương tác giả lập; TikTok LIVE API đang tắt.</p>
             {notice && <p className="simulator-note" role="status">{notice}</p>}
           </article>
 
@@ -484,11 +399,11 @@ function Dashboard() {
           <article className="panel">
             <div className="panel-heading"><div><span className="panel-kicker">STREAM SETUP</span><h2>Đưa game lên LIVE</h2></div></div>
             <ol className="setup-steps"><li><span>1</span><div><strong>Mở màn hình game</strong><small>Nhấn nút phía trên để mở /game.</small></div></li><li><span>2</span><div><strong>Mở TikTok LIVE Studio</strong><small>Thêm nguồn Window Capture.</small></div></li><li><span>3</span><div><strong>Capture cửa sổ /game</strong><small>Giữ tỷ lệ ngang 16:9.</small></div></li></ol>
-            <div className="connector-warning"><span>ⓘ</span><p>TikTok LIVE chưa kết nối. Đây là backend game + Simulation Adapter.</p></div>
+            <div className="connector-warning"><span>ⓘ</span><p>Chế độ hiện tại chỉ dùng Simulation Mode; chưa khởi tạo kết nối TikTok LIVE API.</p></div>
           </article>
         </aside>
       </section>
-      <footer className="app-footer"><span>⚔ FACTION WAR LIVE <i>MVP 2.6 · PVP</i></span><span>{connection === 'connected' ? 'BACKEND ONLINE · TIKTOK NOT CONNECTED' : 'BACKEND OFFLINE'}</span></footer>
+      <footer className="app-footer"><span>⚔ FACTION WAR LIVE <i>MVP 2.6 · PVP</i></span><span>{connection === 'connected' ? 'BACKEND ONLINE · SIMULATION ONLY' : 'BACKEND OFFLINE'}</span></footer>
     </main>
   );
 }
@@ -551,7 +466,7 @@ function GameDisplay() {
       </div>
       <div className="display-caption">
         <span>GAME DISPLAY · 16:9 · {connection==='connected'?'SERVER CONNECTED':'SERVER DISCONNECTED'}</span>
-        <span>SIMULATION MODE · TIKTOK LIVE CHƯA KẾT NỐI</span>
+        <span>SIMULATION MODE · TIKTOK API DISABLED</span>
       </div>
     </main>
   );

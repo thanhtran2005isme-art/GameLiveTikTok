@@ -27,6 +27,30 @@ function nextConnect(socket: ClientSocket): Promise<void> {
   return new Promise((resolve) => socket.once('connect', () => resolve()));
 }
 
+test('runtime defaults to Simulation Mode only and does not initialize TikTok integration', async () => {
+  const server = createGameServer();
+  assert.equal('tiktokAdapter' in server, false);
+
+  await new Promise<void>((resolve) => server.httpServer.listen(0, '127.0.0.1', resolve));
+  const address = server.httpServer.address() as AddressInfo;
+
+  try {
+    const response = await fetch(`http://127.0.0.1:${address.port}/api/health`);
+    const health = await response.json() as {
+      inputMode?: string;
+      simulation?: SimulationStatus;
+      tiktokLive?: unknown;
+    };
+
+    assert.equal(response.status, 200);
+    assert.equal(health.inputMode, 'simulation');
+    assert.deepEqual(health.simulation, { running: false, viewerCount: 0, intervalMs: 2_500 });
+    assert.equal('tiktokLive' in health, false);
+  } finally {
+    await new Promise<void>((resolve) => server.io.close(() => resolve()));
+  }
+});
+
 test('two Socket.IO clients receive the same authoritative match snapshot', async () => {
   const server = createGameServer();
   await new Promise<void>((resolve) => server.httpServer.listen(0, '127.0.0.1', resolve));

@@ -197,7 +197,6 @@ export interface ServerToClientEvents {
   'game:admin-result': (result: AdminResult) => void;
   'server:status': (status: { state: 'online'; phase: 'mvp2' | 'mvp3'; queueDepth: number }) => void;
   'simulation:status': (status: SimulationStatus) => void;
-  'tiktok:status': (status: TikTokLiveStatus) => void;
 }
 
 export interface ClientToServerEvents {
@@ -206,8 +205,6 @@ export interface ClientToServerEvents {
   'admin:reset': () => void;
   'admin:simulation:start': (viewerCount: number) => void;
   'admin:simulation:stop': () => void;
-  'admin:tiktok:connect': (username: string) => void;
-  'admin:tiktok:disconnect': () => void;
   'simulation:comment:send': (request: SimulationCommentRequest, acknowledge: (result: SimulationCommentResult) => void) => void;
 }
 

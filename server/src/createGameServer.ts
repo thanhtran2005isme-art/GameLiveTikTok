@@ -8,26 +8,14 @@ import type {
 } from '../../shared/types.js';
 import { GameEngine } from './game/GameEngine.js';
 import { SimulationAdapter } from './adapters/SimulationAdapter.js';
-import { TikTokAdapter, type TikTokConnectionFactory } from './adapters/TikTokAdapter.js';
-import { createTikTokLiveConnection } from './adapters/TikTokLiveConnectorProvider.js';
 import { writeLog } from './observability/logger.js';
 
 const allowedOrigins = ['http://127.0.0.1:5173', 'http://localhost:5173'];
 
-export function createGameServer(options: { tiktokConnectionFactory?: TikTokConnectionFactory; likeMilestoneSize?: number } = {}) {
+export function createGameServer() {
   let publishSnapshot: (snapshot: GameSnapshot) => void = () => undefined;
-  let publishTikTokStatus: (status: import('../../shared/types.js').TikTokLiveStatus) => void = () => undefined;
   const engine = new GameEngine((snapshot) => publishSnapshot(snapshot));
   const simulationAdapter = new SimulationAdapter(engine);
-  const configuredLikeMilestone = options.likeMilestoneSize
-    ?? Number.parseInt(process.env.TIKTOK_LIKE_MILESTONE ?? '100', 10);
-  const tiktokAdapter = new TikTokAdapter(
-    engine,
-    options.tiktokConnectionFactory ?? createTikTokLiveConnection,
-    (status) => publishTikTokStatus(status),
-    { likeMilestoneSize: Number.isFinite(configuredLikeMilestone) ? configuredLikeMilestone : 100 },
-  );
-
   const httpServer = createServer((request, response) => {
     response.setHeader('Content-Type', 'application/json; charset=utf-8');
     response.setHeader('Cache-Control', 'no-store');
@@ -37,10 +25,10 @@ export function createGameServer(options: { tiktokConnectionFactory?: TikTokConn
       response.end(JSON.stringify({
         status: 'ok',
         phase: 'mvp3',
+        inputMode: 'simulation',
         queueDepth: engine.queueDepth,
         clients: io.engine.clientsCount,
         simulation: simulationAdapter.getStatus(),
-        tiktokLive: tiktokAdapter.getStatus(),
       }));
       return;
     }
@@ -66,14 +54,10 @@ export function createGameServer(options: { tiktokConnectionFactory?: TikTokConn
   publishSnapshot = (snapshot) => {
     io.emit('game:snapshot', snapshot);
   };
-  publishTikTokStatus = (status) => {
-    io.emit('tiktok:status', status);
-  };
 
   io.on('connection', (socket) => {
     socket.emit('game:snapshot', engine.getSnapshot());
     socket.emit('simulation:status', simulationAdapter.getStatus());
-    socket.emit('tiktok:status', tiktokAdapter.getStatus());
     socket.emit('server:status', {
       state: 'online',
       phase: 'mvp3',
@@ -136,18 +120,7 @@ export function createGameServer(options: { tiktokConnectionFactory?: TikTokConn
       writeLog('info', 'simulation.stopped', { running: status.running, viewerCount: status.viewerCount, intervalMs: status.intervalMs });
     });
 
-    socket.on('admin:tiktok:connect', (username) => {
-      void tiktokAdapter.connect(typeof username === 'string' ? username : '')
-        .then((status) => io.emit('tiktok:status', status))
-        .catch(() => writeLog('error', 'tiktok.connection.request_failed', { errorName: 'AdapterRequestError' }));
-    });
-
-    socket.on('admin:tiktok:disconnect', () => {
-      void tiktokAdapter.disconnect()
-        .then((status) => io.emit('tiktok:status', status))
-        .catch(() => writeLog('error', 'tiktok.connection.disconnect_failed', { errorName: 'AdapterDisconnectError' }));
-    });
   });
 
-  return { httpServer, io, engine, simulationAdapter, tiktokAdapter };
+  return { httpServer, io, engine, simulationAdapter };
 }

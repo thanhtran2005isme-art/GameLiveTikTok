@@ -2,7 +2,7 @@
 
 ## MVP 2.6 — Symmetric Two-Faction PvP (current, 2026-11-09)
 
-**Current branch:** \`main\`. MVP 2.6 has been merged via PR #1, followed by MVP 3 TikTokAdapter via PR #2. The current integration/test status is maintained in [PROJECT_STATUS.md](PROJECT_STATUS.md).
+**Current branch:** `main`. MVP 2.6 symmetric PvP and the MVP 3 TikTokAdapter foundation have been merged. However, the active runtime is now Simulation Mode only by owner decision (ADR-017); the TikTok adapter source is retained but not wired into the server. Current status is maintained in [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
 **This supersedes earlier Boss-25k-HP co-op rules documented below.** PLAYER/P/JOIN and BOSS/B now each create a real 100-HP Zoro fighter. Both sides share the same Warrior, Guardian and Healer roles, cooldowns, attacks, skills, heals, shields and gift-driven Ultimate. Azrael is no longer an attacking privileged NPC; the game is a symmetric two-team battle.
 
@@ -10,11 +10,11 @@
 - 100 Energy from five simulated GIFTs triggers an Ultimate dealing 24 raw damage to every surviving opponent before shield absorption, for either faction.
 - Win by eliminating the opposing team. At 180-second timeout, compare aggregate percentage HP; equal percentages mean DRAW.
 - Up to six Zoro fighters from each team are shown together in Game Display. Nonvisible participants still have server-side combat state.
-- Simulation Mode alternates virtual Player and Boss fighters; TikTok LIVE is still NOT connected.
+- Simulation Mode is the only active runtime input. It alternates virtual Player and Boss fighters; TikTok LIVE API integration is paused.
 - No database or admin authentication; keep backend on loopback.
 - **Required for P0 acceptance (not yet completed):** manual Chrome/Edge Spine rendering and 16:9 TikTok LIVE Studio capture/performance testing.
 
-Read [MVP-2.6.md](MVP-2.6.md). Historical previous-MVP sections below are retained for reference; they are **not the current contract**. Where they mention an attacking Boss NPC, Boss-only spectators or an unimplemented TikTokAdapter, use [MVP-2.6.md](MVP-2.6.md) and [TIKTOK_INTEGRATION.md](TIKTOK_INTEGRATION.md) instead.
+Read [MVP-2.6.md](MVP-2.6.md). Historical previous-MVP sections below are retained for reference; they are **not the current contract**. Where they mention an attacking Boss NPC or Boss-only spectators, use [MVP-2.6.md](MVP-2.6.md). TikTok integration is deferred; see [TIKTOK_INTEGRATION.md](TIKTOK_INTEGRATION.md) for archived research only.
 
 ---
 
@@ -100,12 +100,12 @@ Server → Client:
 
 These are MVP-level safeguards, not a complete public multi-tenant anti-abuse solution.
 
-## 6. Target TikTok integration
+## 6. Deferred TikTok integration (not part of current runtime)
 
 ~~~text
-TikTok LIVE connector (future, not implemented)
+TikTok LIVE connector (deferred; not loaded)
        ↓
-TikTok Adapter (future)
+TikTokAdapter source (retained; not instantiated)
        ↓
 Normalized GameCommandRequest / internal events
        ↓
@@ -118,7 +118,7 @@ Socket.IO
 Dashboard + Game Display
 ~~~
 
-TikTok payload parsing must stay outside game rules. The connector remains replaceable.
+If the owner later requests integration, TikTok payload parsing must stay outside game rules and the connector must remain replaceable. No TikTok event source is active in the current runtime.
 
 ## 7. Runtime limitations
 
@@ -126,7 +126,7 @@ TikTok payload parsing must stay outside game rules. The connector remains repla
 - Backend listens on 127.0.0.1 by default.
 - There is no admin authentication; do not expose the server to LAN/Internet.
 - No persistent database or match history yet.
-- No TikTok adapter or real LIVE event source yet.
+- TikTokAdapter source exists but is deliberately disconnected; no real LIVE event source is active.
 
 
 ## 8. Zoro Hero 69 Spine rendering
@@ -186,9 +186,9 @@ This is a compatibility workaround, not a clean re-export. Spine 3.8.76 fixed co
 - Dashboard can request 3, 6, 9 or 12 virtual viewers. The SimulationAdapter seeds each viewer through the same JOIN command path used by other inputs.
 - While the match is in BATTLE, the adapter emits one chat-like command every 2.5 seconds using a rotating pattern of ATTACK, SKILL, HEAL, DEFEND and GIFT. It pauses event generation in Lobby and after the simulation is stopped.
 - All generated events use stable virtual viewer IDs and unique event IDs, then pass through GameEngine's validation, deduplication, cooldown, queue and rate-limit pipeline.
-- The simulation status is broadcast to all connected clients. GET /api/health exposes simulation status and an explicit tiktokLive.connected=false marker.
+- The simulation status is broadcast to all connected clients. GET /api/health exposes inputMode: 'simulation' and SimulationAdapter status only; there is no TikTok connection status.
 - Stopping simulated chat does not remove already joined fighters from the current round; their server-side auto-combat continues until the round ends or is reset.
-- TikTok LIVE remains a separate future adapter. It must normalize platform events into the same internal command contract and must never be required for local game startup or Simulation Mode.
+- TikTok LIVE integration is paused by owner decision. Do not instantiate the adapter, add connect UI/socket events or add credentials until a new explicit owner request.
 
 
 ## 13. Phaser audio policy

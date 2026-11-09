@@ -1,6 +1,6 @@
 # MVP 2.6 — Symmetric Player vs Boss PvP
 
-Date: 2026-11-09. Merged into \`main\` via [PR #1](https://github.com/thanhtran2005isme-art/GameLiveTikTok/pull/1). Merge commit: \`cb0cb0083480945e96198eb1a1d8b0100b0ed43c\`.
+Date: 2026-11-09. Merged into `main` via [PR #1](https://github.com/thanhtran2005isme-art/GameLiveTikTok/pull/1). Merge commit: `cb0cb0083480945e96198eb1a1d8b0100b0ed43c`.
 
 ## Core gameplay
 
@@ -32,7 +32,7 @@ Date: 2026-11-09. Merged into \`main\` via [PR #1](https://github.com/thanhtran2
 - Shared character model registry remains the extension point for future skins. No modification of the bundled Hero 69 skeleton or textures.
 - combatEvents now contain attacking faction and targetId; factionEffects contain the originating faction.
 - Simulation Mode automatically joins alternating virtual Player and Boss fighters among 3/6/9/12 viewers. Manual comment examples: PLAYER/P, BOSS/B, A, S, H, D, GIFT.
-- The TikTokAdapter foundation is implemented separately under MVP 3, but the optional connector package is not installed pending AGPL-3.0-only license approval; no controlled LIVE session is verified. Keep the local server loopback-only until authentication is implemented.
+- TikTokAdapter source and isolated tests are retained from MVP 3, but runtime wiring is disabled by owner decision. SimulationAdapter is the only active input adapter. Do not connect TikTok or install the optional connector until a new explicit request. Keep the local server loopback-only until authentication is implemented.
 
 ## Acceptance checklist
 
@@ -49,7 +49,7 @@ Date: 2026-11-09. Merged into \`main\` via [PR #1](https://github.com/thanhtran2
 
 - Automated tests and build passing do not certify Spine visual correctness or GPU stability.
 - No persistent match history or admin authentication, loopback-only server.
-- TikTokAdapter foundation exists, but no controlled real TikTok comment/like/gift session has been verified.
+- TikTokAdapter source exists but is not wired into runtime; no real TikTok comment/like/gift session is planned in the current Simulation-only phase.
 - Current role balance values are provisional. Validate actual PvP pacing before public rollout.
 
 ## Clarification: PvP, not a world Boss raid

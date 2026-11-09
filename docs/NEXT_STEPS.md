@@ -1,94 +1,91 @@
 # Next steps and project handoff
 
-> **Read this file first when resuming the project.** This is the authoritative next-work list. Historical work details belong in DEVELOPMENT_LOG.md.
+> **Read this file first when resuming the project.** Current active runtime mode is Simulation Mode only. TikTok LIVE API integration is paused until the owner explicitly requests it.
 
-## Current verified handoff — 2026-11-09
+## Current verified baseline — 2026-11-09
 
 - **Project:** Boss Battle LIVE
 - **Repository:** https://github.com/thanhtran2005isme-art/GameLiveTikTok
-- **Required working branch:** \`main\` only. Do not create branches, worktrees, or PRs. Commit directly to main after validation.
-- **Main HEAD at this handoff:** \`7f64399ff3631819434454e5969f0b8e2f52f152\`
-- **Merged PR #1:** MVP 2.6 symmetric Player-vs-Boss PvP — merge commit \`cb0cb0083480945e96198eb1a1d8b0100b0ed43c\`.
-- **Merged PR #2:** MVP 3 TikTok LIVE adapter foundation — merge commit \`7f64399ff3631819434454e5969f0b8e2f52f152\`.
-- **Latest main CI:** [run 42575258328](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/42575258328) — 39/39 tests passed, TypeScript passed, production build passed.
-- **Current product state:** symmetric PvP and TikTok adapter foundation are in main. No real TikTok LIVE session has been verified.
-- **Manual acceptance:** browser/Spine/WebGL/16:9/LIVE Studio checks remain outstanding.
+- **Required working branch:** `main` only. Never create branches, worktrees or PRs.
+- **Main HEAD before the Simulation-only switch:** `a96cfabaf177430203286e850da1d95481b9b2da`.
+- **MVP 2.6:** symmetric Player-vs-Boss PvP merged into main via PR #1.
+- **MVP 3 adapter foundation:** previously merged via PR #2. Its source and isolated unit tests are retained, but it must not be wired into runtime now.
+- **Latest verified pre-switch CI:** [run 42578555402](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/42578555402) on commit `4a826b79b8347e813851cbc7b0edfa63f67a73b1`: 40/40 tests, typecheck and production build passed.
+- **Manual acceptance:** Windows browser, Spine/WebGL, 16:9, 12-instance performance and LIVE Studio capture are still pending.
+
+## Active runtime contract — Simulation Mode only
+
+- Dashboard uses local simulated viewers and manually submitted simulation comments.
+- SimulationAdapter is the only active external-input adapter.
+- No TikTokAdapter instance or TikTokLiveConnectorProvider import is allowed in the running server.
+- No TikTok connect/disconnect UI, Socket.IO events, runtime status, auto-connect, username, signing key or TikTok credential is required.
+- `/api/health` must expose `inputMode: "simulation"` and SimulationAdapter status, with no active TikTok connection state.
+- TikTokAdapter source and isolated unit tests may remain for future evaluation; they must not be reachable from the active runtime.
+- Do not install `tiktok-live-connector` or test a real LIVE session in this phase.
+- TikTok LIVE Studio may still be used to capture the local `/game` window. This is only video capture, not API integration.
 
 ## Next work — execute in this order
 
-### P0 — Manual acceptance of merged MVP 2.6 presentation
+### P0 — Manual acceptance of the current Simulation Mode gameplay and presentation
 
-Do not start another large feature until this acceptance pass is complete or the user explicitly reprioritizes it.
+1. On Windows, sync the existing main branch and start with `run.bat` or `npm run dev`.
+2. Open Dashboard at `http://127.0.0.1:5173/` and Game Display at `http://127.0.0.1:5173/game`.
+3. Confirm the Dashboard exposes Simulation Mode as the only input mode. There must be no TikTok connect form, username field, connect button or real connection status.
+4. Run 1v1, 3v3 and 6v6. Confirm both Player and Boss joins create real Zoro fighters; faction lock, role assignment, auto-combat, cooldowns, healing, shields, Energy and both Ultimates behave symmetrically.
+5. Exercise more than six living fighters per side. Confirm visible slots rotate without dropping participants from server-side combat or leaderboard.
+6. Inspect Spine animation ordering and terminal states (dead/win/lose), feet/ground anchoring, facing/mirroring, name/HP/role labels, and target-specific ATTACK/HEAL/DEFEND/Ultimate effects.
+7. Test the 16:9 Game Display at 1366×768 and 1920×1080, plus a narrower viewport. Confirm no horizontal page scroll, clipped fighters, overlapping HUD or right-edge cropping.
+8. Test up to 12 concurrent Spine/WebGL fighter instances. Record browser, machine/GPU, FPS or observed performance, console errors and texture/rendering defects.
+9. Test manual comments: PLAYER/P/JOIN, BOSS/B, A/ATTACK, S/SKILL, H/HEAL, D/DEFEND, GIFT, ordinary comments, invalid/empty comments and duplicate event IDs.
+10. Test 3/6/9/12 virtual viewers, automatic simulated chat cadence, start/stop simulation, reset, browser refresh/reconnect and Dashboard/Game Display snapshot synchronization.
+11. If streaming capture is needed, capture only `/game` in TikTok LIVE Studio. This does not require or authorize TikTok API connection.
+12. Record each check as PASS / FAIL / NOT RUN with evidence. Do not mark manual acceptance complete from CI alone.
 
-1. On Windows, sync the existing main branch and start with \`run.bat\` or \`npm run dev\`.
-2. Open Dashboard at \`http://127.0.0.1:5173/\` and Game Display at \`http://127.0.0.1:5173/game\`.
-3. Exercise 1v1, 3v3 and 6v6. Confirm both Player and Boss joins create actual Zoro fighters; faction lock, role assignment, auto-combat, cooldowns, healing, shields, Energy and both Ultimates behave symmetrically.
-4. Exercise more than six living fighters per side. Confirm the six visible slots rotate without dropping participants from server-side combat or the leaderboard.
-5. Inspect Spine animation ordering and terminal states (dead/win/lose), feet/ground anchoring, facing/mirroring, name/HP/role labels, and target-specific ATTACK/HEAL/DEFEND/Ultimate effects.
-6. Test the 16:9 Game Display at 1366×768 and 1920×1080, plus a narrower viewport. Confirm no horizontal page scroll, clipped fighters, overlapping HUD, or right-edge cropping.
-7. Test up to 12 concurrent Spine/WebGL fighter instances. Record browser, machine/GPU, FPS or observed performance, console errors and any texture/rendering defects.
-8. Capture only \`/game\` in TikTok LIVE Studio using Window Capture. Inspect the actual stream preview, not only the browser window.
-9. Test reset, browser refresh/reconnect and Dashboard/Game Display snapshot synchronization.
-10. Record each check as PASS / FAIL / NOT RUN with evidence. Do not mark manual acceptance complete from CI alone.
+**P0 exit criteria:** the checks pass on the target Windows/browser setup, or every failure has a reproducible issue and an agreed remediation plan.
 
-**P0 exit criteria:** the above checks pass on the target Windows/browser/streaming setup, or every failure has a reproducible issue and an agreed remediation plan.
+### P1 — Improve and harden Simulation Mode
 
+Only after the P0 acceptance pass, consider simulation improvements grounded in observed defects:
+- deterministic scenario presets for balanced 1v1 / 3v3 / 6v6 / 12-viewer test runs;
+- repeatable event sequences and test fixtures for join, command, cooldown, gift and reset cases;
+- visible simulation status and safe error feedback;
+- bounded event volume, queue backpressure, deduplication and cleanup under repeated start/stop;
+- test isolation so simulation timers cannot leak between sessions/tests.
 
-**P0 automated regression extension (2026-11-09):** The Socket.IO integration suite now checks 1v1, 3v3, 6v6 and 8v8 authoritative rosters, newly connected/reconnected Game Display snapshots, and reset consistency. This is automated protocol coverage only: Windows browser, 16:9 visual layout, Spine/WebGL GPU/FPS and TikTok LIVE Studio capture are still **NOT RUN** in this session. Keep P0 as the highest-priority open gate until manual evidence is recorded.
+Do not add unrelated gameplay features before validating the existing loop.
 
+### Deferred — TikTok LIVE API integration
 
-**Verified P0 protocol regression CI (2026-11-09):** [run 42578555402](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/42578555402) on commit `4a826b79b8347e813851cbc7b0edfa63f67a73b1` — `npm test` **40/40 passed**, `npm run typecheck` **passed**, `npm run build` **passed**. Windows browser/Spine/GPU/LIVE Studio manual checks remain **NOT RUN**.
+This work is explicitly paused. Do not:
+- install or dynamically load the optional connector;
+- add TikTok username/signing-key configuration;
+- expose connect/disconnect buttons or Socket.IO handlers;
+- connect to a real TikTok LIVE session;
+- map real likes/gifts to gameplay or Energy.
 
-### P1 — Owner decision on the optional TikTok connector license
-
-- Candidate: \`tiktok-live-connector@2.5.0\`.
-- Its package metadata declares **AGPL-3.0-only**.
-- The package is not in \`package.json\` or \`package-lock.json\`; the runtime bridge is optional/dynamically loaded.
-- Do not install, add, vendor, or distribute it until the repository owner explicitly accepts the license obligations.
-- If the owner rejects the license, research alternative providers/connectors with compatible terms and present trade-offs before integrating one.
-- Do not make a legal or licensing decision on the owner's behalf.
-
-### P2 — Controlled TikTok LIVE acceptance (only after license/provider approval)
-
-If and only if the owner approves a compatible connector:
-
-1. Follow the exact setup in [TIKTOK_INTEGRATION.md](TIKTOK_INTEGRATION.md); keep \`TIKTOK_LIVE_AUTO_CONNECT=false\` for manual control.
-2. Configure only the public channel username in the server-side \`.env\`. Keep signing keys server-side. Never request or store TikTok cookies/session IDs.
-3. Connect to a LIVE controlled by the developer and verify CONNECTED state, room ID, CHAT command routing, LIKE totals/milestones and completed GIFT streak telemetry.
-4. Test duplicate/reordered events, missing IDs, ordinary chat, network loss/recovery, stream end and bounded reconnect.
-5. Disconnect TikTok and prove Simulation Mode continues to work normally.
-6. Record real event fixtures only after sanitizing them; never commit personal data or credentials.
-
-**Important:** real gifts remain telemetry-only. Do not grant Energy or gameplay advantages until a per-gift ID/value/streak/faction balance table is explicitly approved and tested.
-
-### P3 — Product hardening (after the acceptance gates)
-
-- Keep the server on \`127.0.0.1\`. Before any LAN/Internet exposure, design and test admin authentication, authorization, origin policy and deployment controls.
-- Define persistence requirements before adding a database: match history, player identity, retention, reset semantics and recovery behavior.
-- Add production observability and load/performance tests based on measured requirements.
-- Do not expand MEMBER/FOLLOW/SHARE/VIEWER_COUNT into gameplay without verified payloads and an approved product rule.
+Resume only after the owner explicitly asks to start TikTok integration again. At that point, re-read [TIKTOK_INTEGRATION.md](TIKTOK_INTEGRATION.md), review licensing and provider terms, and present a plan before changing runtime behavior.
 
 ## Start-of-session protocol
 
 1. Read [AGENTS.md](../AGENTS.md), this file, [PROJECT_STATUS.md](PROJECT_STATUS.md), [AI_HANDOFF_PROMPT.md](AI_HANDOFF_PROMPT.md), [ARCHITECTURE.md](ARCHITECTURE.md), [DECISIONS.md](DECISIONS.md), and the relevant specialist document.
-2. Inspect actual repository state, latest remote main SHA, working tree and current CI. Do not assume this handoff SHA is still HEAD.
-3. Follow the direct-main-only Git workflow in AGENTS.md. Preserve any existing uncommitted work.
-4. Select the highest-priority unfinished task above. Confirm acceptance criteria before coding.
-5. Inspect the actual code path and tests; do not duplicate already implemented behavior.
+2. Inspect actual repository state, latest remote main SHA, working tree and current CI. Never assume this handoff SHA is still HEAD.
+3. Follow the direct-main-only workflow in AGENTS.md. Preserve all existing uncommitted work.
+4. Select the highest-priority unfinished Simulation Mode task above. Confirm acceptance criteria before coding.
+5. Inspect actual code paths and tests; do not duplicate implemented behavior.
 6. Add/update regression tests, implement the smallest complete change, and run all quality gates.
 7. Update status, next steps, development log, changelog and specialist docs.
 8. Commit directly to main. No branch and no PR.
 
 ## Local development
 
-Requirements: Node.js \`^20.19.0 || >=22.12.0\`.
+Requirements: Node.js `^20.19.0 || >=22.12.0`.
 
 ~~~bash
 npm ci
 npm run dev
 ~~~
 
-On Windows, \`run.bat\` starts the same combined development workflow.
+On Windows, `run.bat` starts the same combined development workflow.
 
 - Dashboard: http://127.0.0.1:5173/
 - Game Display: http://127.0.0.1:5173/game
@@ -104,15 +101,13 @@ npm run typecheck
 npm run build
 ~~~
 
-## Current limitations and non-negotiable safeguards
+## Current limitations and safeguards
 
-- TikTokAdapter foundation exists, but optional connector package installation is blocked on explicit AGPL-3.0-only approval.
-- No controlled real TikTok LIVE session has been tested.
-- LIKE and GIFT are telemetry only; real GIFT must not grant Energy.
-- Spine/WebGL and TikTok LIVE Studio visual/performance acceptance is still pending.
 - Game state is in backend memory; restarting the backend resets the match.
 - Backend has no admin authentication and must remain loopback-only.
-- Keep SimulationAdapter functional independently of TikTok.
+- Keep GameEngine authoritative; React/Phaser only render server snapshots/events.
+- Keep SimulationAdapter as the only active input adapter in this phase.
+- TikTokAdapter/connector source is deferred and must remain disconnected until an explicit owner request.
 - Earlier Boss-raid / 25k-HP NPC / Boss-supporter-only instructions are historical and superseded by [MVP-2.6.md](MVP-2.6.md).
 
 ## End-of-session reporting
@@ -122,8 +117,8 @@ Report:
 - Files/modules affected.
 - Exact test commands and pass/fail counts.
 - Manual checks performed and evidence; clearly state NOT RUN when not performed.
-- Security, licensing, compatibility and regression risks.
+- Security, compatibility and regression risks.
 - Commit SHA on main.
-- The next single highest-priority task.
+- The next single highest-priority Simulation Mode task.
 
 Do not claim completion if any required gate is unverified.
