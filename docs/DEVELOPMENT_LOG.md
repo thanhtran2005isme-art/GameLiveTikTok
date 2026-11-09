@@ -1,3 +1,13 @@
+## 2026-11-09 — FE P1 combat presentation
+
+Scope: ordered Zoro animations, two-team facing, Heal/Shield/Ultimate VFX, six-fighter view rotation, compact HUD and post-match scoreboard.
+
+Delivered in Draft PR #1: supportEvents contract; combat/support/faction-event sequence handlers; FIFO Zoro animation playback; target-specific side VFX; rotation every ten seconds with more than six active fighters; scoreboard. GitHub Actions run 42562437228 passed 34/34 tests, TypeScript and build.
+
+Known limitations: Chrome/Edge animation and 12 WebGL player performance are not yet verified on livestream hardware. Keep PR Draft until visual checks and capture are verified.
+
+---
+
 ## 2026-11-09 — Session: symmetric PvP two-faction combat
 
 **Goal:** complete two real, equal teams instead of one Player team and Boss-only supporters.

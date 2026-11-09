@@ -119,7 +119,12 @@ export default function ZoroFighter({ player, snapshot, position, compact }: Zor
         const state = getFighterVisualState(latestSnapshotRef.current, latestPlayerRef.current);
         if (state === 'DEAD') loaded.setAnimation(model.dead, false);
         else if (state === 'WIN') loaded.setAnimation(model.win, false);
-        else { loaded.setAnimation(model.idle, true); processQueue(); }
+        else {
+          loaded.setAnimation(model.idle, true);
+          // Spine 3.8 invokes success() before setting loaded=true.
+          // Flush queued animations immediately after initialization completes.
+          window.setTimeout(processQueue, 0);
+        }
       },
       error: (failed,message) => {
         failed.stopRendering();

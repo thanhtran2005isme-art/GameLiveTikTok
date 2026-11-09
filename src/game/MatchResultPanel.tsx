@@ -24,6 +24,7 @@ export default function MatchResultPanel({ snapshot }: { snapshot: GameSnapshot 
             <strong>{group.hpPercent}% HP</strong>
             <small>{group.alive}/{group.fighters} còn sống · {group.currentHp}/{group.maxHp} HP</small>
             <small>⚔ {group.damage} sát thương · ✚ {group.healing} hồi máu</small>
+            <small>🎁 {group.contribution} điểm quà · 🛡 {group.shield} khiên còn lại</small>
           </div>
         ))}
       </div>

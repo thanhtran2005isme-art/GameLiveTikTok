@@ -1,3 +1,16 @@
+## 2026-11-09 — FE P1 complete in Draft PR #1
+
+- Backend supportEvents now identifies actual HEAL/DEFEND source, target, amount and sequence. Shield caps send the actual granted amount.
+- Independent Zoro animation queues preserve ordering of Attack/Skill/Damage/Heal/Defend and symmetric Ultimate events; dead/win/lose states take precedence; buffered animations flush after Spine finishes initializing.
+- Boss-side Zoro models mirror toward Player; Phaser hit/heal/shield/Ultimate effects anchor to the correct fighter using shared coordinates.
+- More than 6 fighters per side: rotate a living-priority group of 6 every 10 battle seconds; invisible participants remain in server combat.
+- /game uses one main team HP/Energy HUD, a compact viewer-command strip, and end-of-round scoreboard showing HP, survivors, damage, healing, remaining shield and Gift contribution.
+- CI implementation run 42562437228 passed 34/34 tests, TypeScript and build.
+- Still required before merge: Chrome/Edge 1v1/3v3/6v6 visual review; actor rotation; correct combat/support popup; both Ultimate VFX; 16:9 TikTok LIVE Studio capture; 12-instance GPU/FPS test; reconnect and reset.
+- No real TikTok LIVE adapter.
+
+---
+
 # Project Status
 
 ## MVP 2.6 — Symmetric Two-Faction PvP (current, 2026-11-09)

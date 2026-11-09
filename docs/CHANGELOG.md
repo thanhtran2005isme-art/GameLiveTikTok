@@ -1,3 +1,10 @@
+## 2026-11-09 — MVP 2.6 FE P1
+- Server-authoritative HEAL/DEFEND support events and target-bound VFX.
+- Ordered per-fighter animation queues for combat and Ultimate with terminal-state priority; buffer flushes after Spine load.
+- Mirrored red faction models; added living-priority roster rotation when more than 6 fighters join.
+- Cleaner live HUD and post-match scoreboard including Gift contributions.
+- Tests increased to 34. CI typecheck/build passed; visual tests require manual inspection.
+
 ## 2026-11-09 — MVP 2.6 symmetric two-faction PvP
 - Both Player and Boss joins create full 100-HP Zoro fighters.
 - Equal role-based PvP damage, skills, cooldowns, heals, shields, target selection and auto-combat.

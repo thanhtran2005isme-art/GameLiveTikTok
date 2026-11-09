@@ -159,7 +159,7 @@
 @keyframes zoro-hud-hit{0%,32%{filter:brightness(1.8)}100%{filter:brightness(1)}}
 @keyframes zoro-model-hit{0%{filter:brightness(2)}35%{filter:brightness(1.7)}100%{filter:brightness(1)}}
 @media(max-width:900px){.zoro-fighter-hud{padding:4px 5px;min-width:85px}.zoro-fighter-name{font-size:9px}.zoro-fighter-hp-value{font-size:8px}.zoro-fighter-hp{height:6px;margin:3px 0}.zoro-fighter-details{font-size:7px}.zoro-fighter-compact .zoro-fighter-hud{min-width:77px}.zoro-fighter-compact .zoro-fighter-name{font-size:8px}.zoro-fighter-state-tag{font-size:9px}}
-@media(prefers-reduced-motion:reduce){.zoro-fighter.is-hit .zoro-fighter-hud,.zoro-fighter.is-hit .zoro-fighter-player{animation:none}.zoro-fighter-hp i{transition:none}}
+@media(prefers-reduced-motion:reduce){.zoro-fighter.is-hit .zoro-fighter-hud,.zoro-fighter.is-hit .zoro-spine-host{animation:none}.zoro-fighter-hp i{transition:none}}
 
 
 /* P1: red Zoro faces left toward green; only the Spine host mirrors, never labels. */

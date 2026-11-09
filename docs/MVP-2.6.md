@@ -78,3 +78,5 @@ Player/green and Boss/red are two teams of viewer-controlled Zoro fighters fight
 - `/game` no longer duplicates the top HP/Energy bars in the footer; the footer now shows concise viewer commands and actual alive members per faction.
 - Post-match displays win/draw team stats (remaining HP, alive/total, damage/healing), plus the highest-damage fighter. This is derived from the server snapshot, not fabricated stats.
 - The rotating six-slot roster is announced in the live command strip when more than six fighters are alive on either team.
+
+**FE P1 acceptance:** Verify 1v1, 3v3, 6v6, multiple hits in one snapshot, correct Heal/Shield recipient/amount, per-side ultimate waves, rotation with >6 fighters, Gift contributions in final results, reset and browser reconnect. Real TikTok API remains disconnected.
