@@ -7,7 +7,7 @@
 - **Project:** Boss Battle LIVE
 - **Repository:** https://github.com/thanhtran2005isme-art/GameLiveTikTok
 - **Required working branch:** `main` only. Never create branches, worktrees or PRs.
-- **Current main HEAD after the Simulation-only switch:** `b8c7ccba40a6ae017910e0331698716917cd7e36`.
+- **Simulation-only runtime commit:** `b8c7ccba40a6ae017910e0331698716917cd7e36`.
 - **MVP 2.6:** symmetric Player-vs-Boss PvP merged into main via PR #1.
 - **MVP 3 adapter foundation:** previously merged via PR #2. Its source and isolated unit tests are retained, but it must not be wired into runtime now.
 - **Latest verified main CI:** [run 42580695424](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/42580695424) on the Simulation-only commit: 41/41 tests, typecheck and production build passed.

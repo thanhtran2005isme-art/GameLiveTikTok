@@ -1,6 +1,6 @@
 # BOSS BATTLE LIVE
 
-> **Current runtime mode (2026-11-09): SIMULATION ONLY.** MVP 2.6 symmetric PvP is active. TikTokAdapter source/tests are retained for future work, but the runtime has no TikTok connection controls, socket handlers or auto-connect path. Use local Simulation Mode only until the owner explicitly requests TikTok integration. Current main commit: `b8c7ccba40a6ae017910e0331698716917cd7e36`. CI [run 42580695424](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/42580695424) passed 41/41 tests, typecheck and production build. P0 manual browser/Spine/LIVE Studio acceptance remains pending.
+> **Current runtime mode (2026-11-09): SIMULATION ONLY.** MVP 2.6 symmetric PvP is active. TikTokAdapter source/tests are retained for future work, but the runtime has no TikTok connection controls, socket handlers or auto-connect path. Use local Simulation Mode only until the owner explicitly requests TikTok integration. Simulation-only runtime commit: `b8c7ccba40a6ae017910e0331698716917cd7e36`. CI [run 42580695424](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/42580695424) passed 41/41 tests, typecheck and production build. P0 manual browser/Spine/LIVE Studio acceptance remains pending.
 
 > Web game PvP hai phe, nhận tương tác giả lập trên máy streamer và phát hình ảnh qua TikTok LIVE Studio.
 
@@ -725,11 +725,6 @@ Tất cả Player fighters hiện dùng chung model Spine Zoro/Hero 69 qua `char
 The repository retains TikTokAdapter source and isolated unit tests for future evaluation. It is not wired into the running server: no runtime connection, UI controls, Socket.IO connect events, environment credentials or auto-connect are available. Do not implement or activate this integration until the owner explicitly asks to resume TikTok work.
 
 The candidate tiktok-live-connector@2.5.0 package is not installed. Its license review and any installation are deferred. Do not install it in the current Simulation-only phase.
-
-~~~bash
-npm install
-npm install --no-save --package-lock=false tiktok-live-connector@2.5.0
-~~~
 
 No TikTok environment variables or credentials are needed. Use `.env.example` only for local server HOST/PORT configuration.
 

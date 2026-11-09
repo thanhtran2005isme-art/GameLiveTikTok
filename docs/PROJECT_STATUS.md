@@ -6,7 +6,7 @@
 
 - **Repository:** https://github.com/thanhtran2005isme-art/GameLiveTikTok
 - **Required branch:** `main` only; no new branches or PRs.
-- **Current main HEAD:** `b8c7ccba40a6ae017910e0331698716917cd7e36`.
+- **Simulation-only runtime commit:** `b8c7ccba40a6ae017910e0331698716917cd7e36`.
 - **MVP 2.6:** symmetric Player-vs-Boss PvP merged into main via PR #1.
 - **MVP 3 TikTokAdapter foundation:** merged previously via PR #2. Source and isolated tests are retained, but the adapter is no longer wired into the running server.
 - **Latest main CI:** [run 42580695424](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/42580695424): 41/41 tests, TypeScript and production build passed.
