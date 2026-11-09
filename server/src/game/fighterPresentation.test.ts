@@ -47,3 +47,23 @@ test('damage target lookup resolves exact visible actor, never a different or hi
   assert.equal(getVisibleTargetSlot(game,'BOSS-7'),undefined);
   assert.equal(getVisibleTargetSlot(game,'UNKNOWN'),undefined);
 });
+
+test('more than six active fighters rotate in deterministic windows for each faction', () => {
+  const players=[
+    ...Array.from({length:10},(_,i)=>makeFighter('PLAYER',i)),
+    ...Array.from({length:10},(_,i)=>makeFighter('BOSS',i)),
+  ];
+  const first=getFighterSlots({players,status:'BATTLE',remainingSeconds:180});
+  const second=getFighterSlots({players,status:'BATTLE',remainingSeconds:170});
+  assert.equal(first.length,12);
+  assert.equal(second.length,12);
+  assert.deepEqual(first.filter(x=>x.faction==='PLAYER').map(x=>x.id),['PLAYER-0','PLAYER-1','PLAYER-2','PLAYER-3','PLAYER-4','PLAYER-5']);
+  assert.deepEqual(second.filter(x=>x.faction==='PLAYER').map(x=>x.id),['PLAYER-6','PLAYER-7','PLAYER-8','PLAYER-9','PLAYER-0','PLAYER-1']);
+  assert.equal(getVisibleTargetSlot({players,status:'BATTLE',remainingSeconds:170},'PLAYER-6')?.id,'PLAYER-6');
+  assert.equal(getVisibleTargetSlot({players,status:'BATTLE',remainingSeconds:170},'PLAYER-3'),undefined);
+});
+test('living fighters have priority over downed fighters when a faction exceeds six', () => {
+  const players=Array.from({length:8},(_,i)=>makeFighter('BOSS',i,i<2?0:100));
+  const current=getFighterSlots({players,status:'BATTLE',remainingSeconds:180});
+  assert.deepEqual(current.map(x=>x.id),['BOSS-2','BOSS-3','BOSS-4','BOSS-5','BOSS-6','BOSS-7']);
+});

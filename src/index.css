@@ -160,3 +160,14 @@
 @keyframes zoro-model-hit{0%{filter:brightness(2)}35%{filter:brightness(1.7)}100%{filter:brightness(1)}}
 @media(max-width:900px){.zoro-fighter-hud{padding:4px 5px;min-width:85px}.zoro-fighter-name{font-size:9px}.zoro-fighter-hp-value{font-size:8px}.zoro-fighter-hp{height:6px;margin:3px 0}.zoro-fighter-details{font-size:7px}.zoro-fighter-compact .zoro-fighter-hud{min-width:77px}.zoro-fighter-compact .zoro-fighter-name{font-size:8px}.zoro-fighter-state-tag{font-size:9px}}
 @media(prefers-reduced-motion:reduce){.zoro-fighter.is-hit .zoro-fighter-hud,.zoro-fighter.is-hit .zoro-fighter-player{animation:none}.zoro-fighter-hp i{transition:none}}
+
+
+/* P1: red Zoro faces left toward green; only the Spine host mirrors, never labels. */
+.zoro-fighter-boss .zoro-spine-host{transform:translateX(-50%) scaleX(-1)}
+.zoro-fighter.is-healed .zoro-fighter-hud{animation:zoro-heal-pulse .52s ease-out}
+.zoro-fighter.is-shielded .zoro-fighter-hud{animation:zoro-shield-pulse .52s ease-out}
+.zoro-fighter.is-attacking .zoro-fighter-hud{animation:zoro-attack-pulse .4s ease-out}
+@keyframes zoro-heal-pulse{0%,35%{box-shadow:0 0 25px #57e89d;border-color:#c0ffd2}100%{box-shadow:0 3px 16px #000a;border-color:inherit}}
+@keyframes zoro-shield-pulse{0%,35%{box-shadow:0 0 28px #629dff;border-color:#7cc7ff}100%{box-shadow:0 3px 16px #000a;border-color:inherit}}
+@keyframes zoro-attack-pulse{0%,35%{filter:brightness(1.3)}100%{filter:none}}
+@media(prefers-reduced-motion:reduce){.zoro-fighter.is-healed .zoro-fighter-hud,.zoro-fighter.is-shielded .zoro-fighter-hud,.zoro-fighter.is-attacking .zoro-fighter-hud{animation:none}}
