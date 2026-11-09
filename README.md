@@ -720,3 +720,18 @@ Simulation Mode hiện hỗ trợ hai phe. Người xem bình luận `PLAYER` / 
 ## Character model strategy
 
 Tất cả Player fighters hiện dùng chung model Spine Zoro/Hero 69 qua `characterId: 'zoro'` và registry `src/game/characterModels.ts`. Game Display render tối đa sáu nhân vật Zoro có animation riêng; toàn bộ người chơi vẫn được lưu và tính combat ở backend. Khi có model mới, đăng ký ID, asset và animation mapping trong registry mà không thay đổi luật chiến đấu. Mở `/zoro-test` để kiểm tra 14 animation gốc.
+
+## MVP 3 — TikTok LIVE adapter (P2)
+
+The server now contains a separate TikTok adapter foundation. It normalizes real CHAT commands into the same GameCommandRequest used by Simulation Mode and sends them through the authoritative GameEngine. LIKE counts are aggregated into configurable telemetry milestones. GIFT streaks are counted only after completion and are not converted into Energy until a per-gift mapping is approved.
+
+The candidate tiktok-live-connector@2.5.0 package is **optional and not installed by default** because its license is AGPL-3.0-only. Review docs/TIKTOK_INTEGRATION.md before installing. If approved:
+
+~~~bash
+npm install
+npm install --no-save --package-lock=false tiktok-live-connector@2.5.0
+~~~
+
+Copy .env.example to .env, set TIKTOK_LIVE_USERNAME, then connect from the Dashboard. The optional SIGN_API_KEY belongs only in the server environment. Public-room read access normally does not require TikTok session cookies.
+
+**Current limitation:** automated tests use a fake connector. A real controlled LIVE session, reconnect and TikTok LIVE Studio acceptance are still required. Simulation Mode remains independent and must keep working when TikTok disconnects.

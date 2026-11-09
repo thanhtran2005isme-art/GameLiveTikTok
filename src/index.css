@@ -269,3 +269,14 @@
   }
   .game-overlay{padding:2%}
 }
+
+/* MVP 3 — TikTok LIVE adapter controls */
+.tiktok-connect-controls{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:end;gap:8px}
+.tiktok-username-control{display:grid;gap:5px;min-width:0;color:#8d9cb4;font-size:8px;font-weight:700}
+.tiktok-username-control input{width:100%;min-width:0;height:39px;padding:0 10px;outline:none;border:1px solid rgba(147,170,205,.17);border-radius:8px;color:#e8edf8;background:#0b1423;font-size:10px}
+.tiktok-username-control input:focus{border-color:rgba(91,217,191,.55);box-shadow:0 0 0 3px rgba(91,217,191,.07)}
+.tiktok-live-stats{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.tiktok-live-stats span{padding:6px 8px;border:1px solid rgba(147,170,205,.12);border-radius:6px;color:#8292ab;background:rgba(255,255,255,.025);font-size:8px}
+.tiktok-live-stats b{margin-left:4px;color:#e5edf8;font-variant-numeric:tabular-nums}
+.tiktok-last-event{display:block;margin-top:7px;color:#9bcfbe;font-size:8px;line-height:1.5;overflow-wrap:anywhere}
+@media(max-width:760px){.tiktok-connect-controls{grid-template-columns:1fr 1fr}.tiktok-username-control{grid-column:1/-1}.tiktok-connect-controls button{width:100%}}

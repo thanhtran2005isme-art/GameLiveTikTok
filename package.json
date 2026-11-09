@@ -14,7 +14,7 @@
     "build": "npm run typecheck && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -b --pretty",
-    "test": "tsx --test server/src/game/rules.test.ts server/src/game/GameEngine.test.ts server/src/realtime.integration.test.ts server/src/adapters/SimulationAdapter.test.ts server/src/game/fighterPresentation.test.ts server/src/game/fighterAnimationEvents.test.ts server/src/game/matchSummary.test.ts"
+    "test": "tsx --test server/src/game/rules.test.ts server/src/game/GameEngine.test.ts server/src/realtime.integration.test.ts server/src/adapters/SimulationAdapter.test.ts server/src/adapters/TikTokAdapter.test.ts server/src/game/fighterPresentation.test.ts server/src/game/fighterAnimationEvents.test.ts server/src/game/matchSummary.test.ts"
   },
   "dependencies": {
     "phaser": "^3.90.0",

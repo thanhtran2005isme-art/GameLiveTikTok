@@ -1,3 +1,11 @@
+## 2026-11-09 — P2 / MVP 3 TikTok adapter foundation
+- Added a separate TikTok input adapter and shared chat command parser; recognized comments enter the existing GameEngine path.
+- Added nested CHAT/LIKE/GIFT normalization, stable platform IDs, event dedupe, LIKE milestones and completed GIFT streak accounting.
+- Added bounded reconnect, safe status/error broadcasts, health diagnostics and Dashboard connect/disconnect controls.
+- Kept Simulation Mode independent and usable when TikTok is offline.
+- Kept real gift Energy mapping disabled until a per-gift balance is approved.
+- Connector v2.5.0 remains an optional dynamic runtime package due AGPL-3.0-only license review; no dependency or lockfile change.
+
 ## 2026-11-09 — P1 visual polish
 - Enlarge Spine fighters 1.5x, with a compact 1.2x scale for 5–6 fighter rows while anchoring the feet.
 - Move individual HP/name/role HUD to the head area and fit compact labels to narrow lanes.

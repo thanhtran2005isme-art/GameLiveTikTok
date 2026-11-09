@@ -39,14 +39,14 @@
 
 ## MVP 3 — TikTok LIVE adapter
 
-- [ ] Verify connector release, protocol behavior and license.
-- [ ] Create TikTok adapter independent from game rules.
-- [ ] Map CHAT commands to JOIN / ATTACK / HEAL / DEFEND.
-- [ ] Batch LIKE progress and milestones.
-- [ ] Map GIFT and handle streak completion without double counting.
-- [ ] Add follow/member/viewer only where payloads are verified.
-- [ ] Add reconnect, dedupe, queue policies and safe logs.
-- [ ] Test using a LIVE session controlled by the developer.
+- [x] Review TikTok-Live-Connector v2.5.0, Node compatibility, modern event schema and AGPL-3.0-only license; package installation remains a license gate.
+- [x] Build a TikTokAdapter independent from SimulationAdapter and GameEngine rules.
+- [x] Normalize CHAT commands to GameCommandRequest and submit through GameEngine.
+- [x] Aggregate LIKE totals into configurable telemetry milestones (no unapproved gameplay reward).
+- [x] Handle cumulative GIFT streak packets and count only the completed streak once; Energy mapping remains deferred.
+- [ ] Add follow/member/viewer only after payload and product behavior are verified.
+- [x] Add bounded reconnect, event dedupe, existing GameEngine queue/rate-limit reuse and safe diagnostics.
+- [ ] Install the optional connector after license approval and test using a LIVE controlled by the developer.
 
 **Gate:** real LIVE events are processed once, connector failure is visible, and Simulation Mode remains usable.
 

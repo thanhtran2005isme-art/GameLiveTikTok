@@ -4,35 +4,8 @@ import type { GameEngine } from '../game/GameEngine.js';
 const MAX_SIMULATED_VIEWERS = 12;
 const DEFAULT_INTERVAL_MS = 2_500;
 
-const COMMENT_COMMANDS: ReadonlyArray<readonly [string, GameAction]> = [
-  ['player', 'JOIN'], ['phe player', 'JOIN'], ['p', 'JOIN'], ['tham gia', 'JOIN'], ['vao doi', 'JOIN'], ['join', 'JOIN'],
-  ['boss', 'JOIN_BOSS'], ['phe boss', 'JOIN_BOSS'], ['b', 'JOIN_BOSS'],
-  ['attack', 'ATTACK'], ['tan cong', 'ATTACK'], ['danh', 'ATTACK'], ['a', 'ATTACK'],
-  ['tuyet ky', 'SKILL'], ['skill', 'SKILL'], ['s', 'SKILL'],
-  ['hoi mau', 'HEAL'], ['heal', 'HEAL'], ['h', 'HEAL'],
-  ['phong thu', 'DEFEND'], ['defend', 'DEFEND'], ['def', 'DEFEND'], ['khien', 'DEFEND'], ['d', 'DEFEND'],
-  ['gift', 'GIFT'], ['qua', 'GIFT'],
-];
-
-function normalizeComment(value: string): string {
-  return value
-    .normalize('NFD')
-    .replace(/[đĐ]/g, 'd')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9\s]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-export function parseSimulationComment(text: string): GameAction | null {
-  const normalized = normalizeComment(text);
-  if (!normalized) return null;
-  for (const [alias, action] of COMMENT_COMMANDS) {
-    if (normalized === alias || normalized.startsWith(alias + ' ')) return action;
-  }
-  return null;
-}
+import { parseGameCommandComment } from './commentCommandParser.js';
+export { parseGameCommandComment as parseSimulationComment } from './commentCommandParser.js';
 
 function stableCommenterId(displayName: string): string {
   const identity = displayName
@@ -99,7 +72,7 @@ export class SimulationAdapter {
       };
     }
 
-    const action = parseSimulationComment(text);
+    const action = parseGameCommandComment(text);
     if (!action) {
       return {
         eventId, displayName, text, receivedAt, status: 'IGNORED', action: null, actionAccepted: null,

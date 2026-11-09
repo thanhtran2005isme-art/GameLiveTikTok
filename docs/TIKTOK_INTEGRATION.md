@@ -1,95 +1,137 @@
-# TikTok LIVE Integration
+# TikTok LIVE Integration — MVP 3
 
-## Current status
+## Current implementation status
 
-**Not implemented.** The repository does not yet connect to TikTok LIVE or receive real chat, like, gift or viewer events.
+The server-side TikTokAdapter foundation is implemented on feat/mvp3-tiktok-live-adapter.
 
-MVP 2 provides a SimulationAdapter that sends demo commands through the exact same GameEngine and Socket.IO snapshot pipeline. This is not a TikTok connection. GIFT is a simulated energy event only.
+- TikTok is an input adapter only. It does not own game rules or mutate match state directly.
+- Recognized chat commands are normalized to GameCommandRequest and submitted to the existing GameEngine.
+- SimulationAdapter remains independent and can continue while TikTok is disconnected.
+- CHAT, LIKE and GIFT telemetry is deduplicated and exposed through Socket.IO + /api/health.
+- LIKE count is aggregated into configurable milestones (TIKTOK_LIKE_MILESTONE, default 100); milestones currently have no gameplay effect.
+- Streakable GIFT packets are counted only when repeatEnd === 1. Gift telemetry currently has no Energy mapping.
+- Reconnect uses a single connection loop with bounded exponential backoff.
+- No TikTok cookie/session token is required or accepted by this adapter.
 
-## Target integration flow
+**Not yet live-verified:** the optional connector package is not installed in this repository, and no controlled TikTok LIVE session has been tested.
 
-~~~text
-TikTok LIVE connector
-        ↓
-TikTok Adapter (not implemented)
-        ↓
-Normalize platform payload
-        ↓
-GameCommandRequest / internal event
-        ↓
-Validation / dedupe / rate limit / queue
-        ↓
-GameEngine
-        ↓
-Authoritative Match State
-        ↓
-Socket.IO
-        ↓
-Dashboard + Game Display
+## Connector review and licensing gate
+
+Candidate: https://github.com/zerodytrash/TikTok-Live-Connector
+
+- Reviewed package version: 2.5.0.
+- Package engine requirement: Node.js >=20.0.0; this project already requires Node ^20.19.0 or >=22.12.0.
+- Package license in package.json: AGPL-3.0-only.
+- The project has no root LICENSE file declaring an AGPL-compatible project license. Do not add this package to dependencies or package-lock.json until the owner has reviewed and accepted the license obligations.
+- The library is an unofficial reverse-engineering client, not an official TikTok API and not an uptime-guaranteed production API.
+- Public-room reading normally requires no TikTok login. Signing is provided by Euler Stream by default; provider limits and service terms still apply.
+- Do not enable authenticated WebSocket mode, pass TikTok session cookies, or put credentials in the browser.
+
+If the owner approves the license, install the optional runtime package after the normal project install:
+
+~~~bash
+npm install
+npm install --no-save --package-lock=false tiktok-live-connector@2.5.0
 ~~~
 
-Do not connect the browser frontend directly to a TikTok connector. Credentials and connector state belong server-side.
+This intentionally does not change the project's manifest or lockfile. The package must be reinstalled after a clean dependency install. For a proprietary/commercial distribution, obtain legal review or choose a provider with terms compatible with the product.
 
-## Candidate library
+## Configuration
 
-[TikTok-Live-Connector](https://github.com/zerodytrash/TikTok-Live-Connector) is a community Node.js library to evaluate.
+Copy .env.example to .env and set:
 
-Before adoption:
-- Check the current release and repository warnings.
-- Read the exact LICENSE file and verify current terms.
-- Validate event payloads for the version used.
-- Treat it as unofficial and potentially changeable, not an official TikTok API or guaranteed SLA.
-- Review TikTok terms and commercial-use implications before distribution.
-- Never ask users to paste cookies/session credentials into chat.
+~~~env
+TIKTOK_LIVE_USERNAME=@your_channel
+TIKTOK_LIVE_AUTO_CONNECT=false
+SIGN_API_KEY=
+TIKTOK_LIKE_MILESTONE=100
+HOST=127.0.0.1
+PORT=3001
+~~~
 
-## Event mapping target
+- TIKTOK_LIVE_USERNAME: public creator handle; a @handle or TikTok LIVE URL is accepted.
+- TIKTOK_LIVE_AUTO_CONNECT: optional startup connection. Default false; connect manually from Dashboard.
+- SIGN_API_KEY: optional Euler Stream signing key, server-side only. Public rooms may connect without one subject to provider limits.
+- TIKTOK_LIKE_MILESTONE: likes per displayed milestone. It does not grant Energy.
+- Never commit .env, signing keys, TikTok cookies or session IDs.
+- Keep the backend bound to 127.0.0.1. It has no admin authentication and must not be exposed to LAN/Internet.
 
-| Source event | Internal event | Game behavior |
+## Event contract and normalization
+
+Modern connector payloads are nested protobuf objects. Do not use old flattened fields such as data.comment, data.uniqueId or top-level userId.
+
+| TikTok event | Modern payload fields | Current handling |
 |---|---|---|
-| Chat | CHAT_COMMAND | Parse JOIN/A/H/D |
-| Like | LIKE_PROGRESS | Batch progress and milestones |
-| Gift | GIFT_RECEIVED | Lookup mapping and process streak |
-| Follow | FOLLOW_RECEIVED | Optional welcome effect |
-| Member | MEMBER_JOINED | Optional welcome feed |
-| Room user count | VIEWER_COUNT | Update room metric only |
+| CHAT | content, user.id, user.displayId, common.msgId | Parse PLAYER/P/JOIN, BOSS/B, A, S, H, D, GIFT; submit through GameEngine |
+| LIKE | count, total, common.msgId | Deduplicate, maintain room like total and milestone counter |
+| GIFT | giftId, gift.type, repeatCount, repeatEnd, groupId, user.id | Count only completed streaks once; telemetry only |
+| MEMBER / FOLLOW / SHARE / ROOM_USER | Version-specific nested payloads | Not yet mapped to game actions |
 
-Fields vary by connector version. Validate optional fields and normalize before game rules. Do not use viewer count to create player identities; JOIN creates a combat profile.
+Platform IDs remain strings to preserve 64-bit precision. Chat without a stable platform user ID or common.msgId is ignored rather than creating a nickname-based production identity.
 
-## Existing server-side safeguards to reuse
+### Faction and command behavior
 
-- Stable event IDs should be deduplicated.
-- Rate-limit per user and globally.
-- Use the bounded serial queue.
-- Batch likes rather than processing expensive actions for every like.
-- Handle gift streak completion/count correctly to avoid double activation.
-- Sanitize comment text before rendering.
-- Connector failure must not crash the game or disable Simulation Mode.
+- PLAYER, P, JOIN → Player faction fighter.
+- BOSS, B → Boss faction fighter under the current symmetric PvP rules.
+- A → ATTACK.
+- S → SKILL.
+- H → HEAL.
+- D → DEFEND.
+- GIFT in chat → the existing GameEngine GIFT action, subject to faction membership and game rules.
 
-## Connection lifecycle target
+The GameEngine remains responsible for faction locks, role assignment, cooldowns, HP, shields, Energy and match outcome.
 
-DISCONNECTED, CONNECTING, CONNECTED, RECONNECTING, ERROR.
+### LIKE policy
 
-Dashboard should show state, last event time and a safe error summary. Do not log secrets.
+TikTok's count is a per-update delta and total is a cumulative value. The adapter uses total when present and falls back to the deduplicated delta. Likes are not unique viewers. Milestones are currently displayed telemetry only; no team-energy reward is assumed.
 
-## Test plan
+### GIFT policy
 
-1. Unit-test normalizer with sanitized event fixtures.
-2. Test command parser offline.
-3. Test event bursts and cooldowns.
-4. Test duplicate chat/gift events.
-5. Test gift streak behavior.
-6. Test against a LIVE session controlled by the developer.
-7. Test disconnect and reconnect.
-8. Verify no secrets appear in frontend bundles or logs.
+For streakable gifts (gift.type === 1), intermediate cumulative updates are ignored for accounting. Only repeatEnd === 1 is accepted, and repeatCount is counted once per groupId. Non-streak gifts use a stable message/group ID.
 
-Keep SimulationAdapter usable even if the TikTok connector becomes unavailable.
+Do not treat diamond metadata as creator cash payout. Do not convert real gifts to the Simulation Mode's fixed +20 Energy rule. A separate per-gift ID/value/streak mapping and balance review is required before gameplay activation.
 
+## Connection lifecycle
 
-## Two-faction event normalization
+States: DISCONNECTED, CONNECTING, CONNECTED, RECONNECTING, ERROR.
 
-- Normalize a chat command `PLAYER` / `P` / `JOIN` to Player-faction join, and `BOSS` / `B` to Boss-supporter join.
-- The user identity must be stable across events so GameEngine can enforce one faction per round. Nickname-derived IDs are only for Simulation Mode; use the connector's stable user ID in production.
-- A real GIFT event must resolve the viewer's already selected faction before changing Energy. Map gift ID/value and completed streak count to a validated Energy contribution; do not treat every packet in a gift streak as a separate gift unless the connector confirms that behavior.
-- A user who has not selected a faction cannot add Energy. A user cannot switch factions during the round.
-- Boss supporters are not combat fighters and must never be added to the Player roster. Only the Player faction receives fighter auto-combat and player HP/shield state.
-- Current `+20 Energy` is a simulation placeholder only. Real gift-value mapping and balance must be configured after connector payloads and actual gift values are verified.
+- One connection instance and one reconnect timer are active at a time.
+- Unexpected WebSocket close uses bounded exponential retry.
+- Creator offline / stream end stops automatic retries; reconnect manually when LIVE starts.
+- Signing rate limits respect provider retry hints where available.
+- Connector errors are reduced to safe summaries. Signed URLs, raw payloads, cookies and keys are never sent to the browser or structured logs.
+- Status broadcasts are throttled so busy chat/like streams do not flood the Dashboard.
+
+## Validation plan
+
+Automated adapter tests cover:
+1. Username validation.
+2. Stable TikTok user IDs and CHAT command normalization.
+3. Faction joins and ATTACK through the authoritative GameEngine.
+4. Duplicate chat rejection.
+5. Ordinary chat ignored.
+6. LIKE totals and configurable milestones.
+7. Intermediate gift streak ignored; completed streak counted once.
+8. Reconnect after unexpected WebSocket close.
+9. Missing platform IDs / stable message IDs do not create game identities.
+10. Gift telemetry does not grant Energy before an approved mapping exists.
+
+Manual LIVE acceptance still required:
+1. Review/accept connector license and install the optional package.
+2. Start a LIVE controlled by the developer and connect from Dashboard using its public @username.
+3. Confirm CHAT, LIKE and GIFT payloads with actual event data; verify no cookies or credentials are needed for public read-only access.
+4. Test duplicate/reordered chat and gift streak packets; verify one accepted game command / one completed gift record.
+5. Disconnect network, confirm bounded reconnect and visible status, then restore network.
+6. Stop LIVE and confirm the adapter reports ended/offline without a retry storm.
+7. Keep Simulation Mode running while TikTok disconnects and verify the game continues normally.
+8. Only after a gift-value policy is approved, implement per-gift Energy mapping and test it separately.
+
+## References
+
+- Connector repository and README: https://github.com/zerodytrash/TikTok-Live-Connector
+- Connector releases: https://github.com/zerodytrash/TikTok-Live-Connector/releases
+- Modern chat and audience payloads: https://ttlc.docs.isaackogan.com/events/chat-and-audience/
+- Gift and streak handling: https://ttlc.docs.isaackogan.com/guides/gifts/
+- Connection lifecycle: https://ttlc.docs.isaackogan.com/getting-started/connection/
+- Control events: https://ttlc.docs.isaackogan.com/events/control/
+- Troubleshooting and signing rate limits: https://ttlc.docs.isaackogan.com/troubleshooting/
