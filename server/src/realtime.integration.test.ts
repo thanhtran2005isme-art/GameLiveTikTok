@@ -61,9 +61,11 @@ test('two Socket.IO clients receive the same authoritative match snapshot', asyn
     assert.equal(joinAck.accepted, true);
     assert.equal(joinedSnapshot.players.length, 1);
 
+    const displayBossJoined = nextSnapshot(display);
     const bossJoinResult = nextActionResult(dashboard);
     dashboard.emit('game:command', { eventId: 'integration-boss-join', userId: 'integration-boss', displayName: 'Boss Fighter', action: 'JOIN_BOSS' });
     assert.equal((await bossJoinResult).accepted, true);
+    assert.equal((await displayBossJoined).players.length, 2);
     const startResult = nextAdminResult(dashboard);
     const displayAfterStart = nextSnapshot(display);
     dashboard.emit('admin:start');

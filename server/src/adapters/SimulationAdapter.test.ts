@@ -91,7 +91,7 @@ test('typed comments create one stable viewer and send recognized commands throu
 
     const normal = await simulation.handleComment({ eventId: 'typed-comment-normal', displayName: 'Người xem', text: 'game hay quá' });
     assert.equal(normal.status, 'IGNORED');
-    assert.equal(engine.getSnapshot().players.length, 1);
+    assert.equal(engine.getSnapshot().players.length, 2);
   } finally {
     simulation.stop();
   }
