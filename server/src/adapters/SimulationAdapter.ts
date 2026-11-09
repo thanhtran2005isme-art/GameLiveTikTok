@@ -132,14 +132,14 @@ export class SimulationAdapter {
     const count = Math.min(MAX_SIMULATED_VIEWERS, Math.max(1, Math.floor(Number.isFinite(viewerCount) ? viewerCount : 6)));
     this.viewerCount = count;
 
-    const joinedIds = new Set(this.engine.getSnapshot().players.map((player) => player.id));
+    const joinedIds = new Set(this.engine.getSnapshot().factionMembers.map((member) => member.id));
     const joins = VIEWERS.slice(0, count)
       .filter((viewer) => !joinedIds.has(viewer.userId))
       .map((viewer) => this.handle({
         eventId: this.nextEventId('join'),
         userId: viewer.userId,
         displayName: viewer.displayName,
-        action: 'JOIN',
+        action: Number(viewer.userId.slice(-2)) % 2 === 0 ? 'JOIN_BOSS' : 'JOIN',
       }));
     await Promise.all(joins);
 

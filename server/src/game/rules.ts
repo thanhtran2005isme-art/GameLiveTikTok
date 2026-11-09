@@ -1,646 +1,258 @@
-import type {
-  ActionResult,
-  ArenaPlayer,
-  GameAction,
-  GameCommandRequest,
-  GameSnapshot,
-  FactionMember,
-  PlayerRole,
-} from '../../../shared/types.js';
+import type { ActionResult, ArenaPlayer, Faction, FactionMember, GameAction, GameCommandRequest, GameSnapshot, PlayerRole } from '../../../shared/types.js';
 
 const PLAYER_LIMIT = 2500;
 const FACTION_MEMBER_LIMIT = 5000;
-const PLAYER_ULTIMATE_DAMAGE = 2500;
-const BOSS_FACTION_NOVA_DAMAGE = 35;
-const MATCH_DURATION_SECONDS = 180;
-const BOSS_ATTACK_INTERVAL_MS = 5_000;
-const BOSS_ATTACK_DAMAGE = 22;
-const BOSS_NOVA_DAMAGE = 15;
-const PLAYER_MAX_HP = 100;
-const AUTO_SKILL_FIRST_DELAY_MS = 5_500;
+const ROUND_SECONDS = 180;
+const MAX_HP = 100;
 const MAX_AUTO_ACTIONS_PER_TICK = 16;
-const PLAYER_COLORS: Record<PlayerRole, number> = {
-  WARRIOR: 0xf0a34a,
-  HEALER: 0x55d6b3,
-  GUARDIAN: 0x78a6ff,
-};
+const SKILL_DELAY = 5500;
+const ULTIMATE_DAMAGE = 24;
+const ACTION_COOLDOWNS: Partial<Record<GameAction, number>> = { ATTACK: 1200, SKILL: 8000, HEAL: 4500, DEFEND: 4000 };
+const ROLE_COLORS: Record<PlayerRole, number> = { WARRIOR: 0xf0a34a, HEALER: 0x55d6b3, GUARDIAN: 0x78a6ff };
 
-const ACTION_COOLDOWNS: Partial<Record<GameAction, number>> = {
-  ATTACK: 1_200,
-  SKILL: 8_000,
-  HEAL: 4_500,
-  DEFEND: 4_000,
-};
-
-function makeFeed(user: string, message: string, kind: GameSnapshot['feed'][number]['kind'], now: number) {
-  return {
-    id: `${now}-${Math.random().toString(36).slice(2, 9)}`,
-    time: new Date(now).toLocaleTimeString('vi-VN', {
-      hour: '2-digit', minute: '2-digit', second: '2-digit',
-    }),
-    user,
-    message,
-    kind,
-  };
+function feed(user: string, message: string, kind: GameSnapshot['feed'][number]['kind'], at: number) {
+  return { id: String(at) + '-' + Math.random().toString(36).slice(2, 9), time: new Date(at).toLocaleTimeString('vi-VN'), user, message, kind };
 }
-
-function appendFeed(snapshot: GameSnapshot, item: GameSnapshot['feed'][number]): GameSnapshot['feed'] {
-  return [...snapshot.feed, item].slice(-30);
+function log(snapshot: GameSnapshot, user: string, message: string, kind: GameSnapshot['feed'][number]['kind'], at: number) {
+  return [...snapshot.feed, feed(user, message, kind, at)].slice(-30);
 }
-
-function normalizePlayerId(userId: string, displayName: string): string {
-  const source = userId.trim() || displayName;
-  return source.normalize('NFKC').toLocaleLowerCase().slice(0, 128);
-}
-
-function normalizeDisplayName(value: string): string {
-  return value.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 24) || 'Viewer';
-}
-
-function chooseRole(players: ArenaPlayer[]): PlayerRole {
+function memberId(id: string): string { return id.trim().normalize('NFKC').toLocaleLowerCase().slice(0, 128); }
+function displayName(name: string): string { return name.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 24) || 'Viewer'; }
+function chooseRole(players: ArenaPlayer[], faction: Faction): PlayerRole {
   const counts: Record<PlayerRole, number> = { WARRIOR: 0, HEALER: 0, GUARDIAN: 0 };
-  for (const player of players) counts[player.role] += 1;
+  for (const p of players) if (p.faction === faction) counts[p.role]++;
   return (Object.keys(counts) as PlayerRole[]).sort((a, b) => counts[a] - counts[b])[0];
 }
-
-function autoAttackInterval(role: PlayerRole): number {
-  if (role === 'WARRIOR') return 2_700;
-  if (role === 'GUARDIAN') return 3_000;
-  return 3_200;
+function cadence(role: PlayerRole): number { return role === 'WARRIOR' ? 2700 : role === 'GUARDIAN' ? 3000 : 3200; }
+function normalDamage(role: PlayerRole): number { return role === 'WARRIOR' ? 16 : role === 'GUARDIAN' ? 13 : 10; }
+function skillDamage(role: PlayerRole): number { return role === 'WARRIOR' ? 30 : role === 'GUARDIAN' ? 24 : 20; }
+function other(faction: Faction): Faction { return faction === 'PLAYER' ? 'BOSS' : 'PLAYER'; }
+function alive(players: ArenaPlayer[], faction: Faction) { return players.filter(p => p.faction === faction && p.hp > 0); }
+function bars(players: ArenaPlayer[]) {
+  const summary = (faction: Faction) => {
+    const team = players.filter(p => p.faction === faction);
+    const current = team.reduce((n, p) => n + p.hp, 0);
+    const maximum = team.reduce((n, p) => n + p.maxHp, 0);
+    const shield = team.length ? Math.round(team.reduce((n, p) => n + p.shield, 0) / team.length) : 0;
+    return { current, maximum, pct: maximum ? Math.round(current / maximum * 100) : 100, shield };
+  };
+  const player = summary('PLAYER'), boss = summary('BOSS');
+  return { teamHp: player.pct, teamShield: player.shield, bossTeamHp: boss.pct, bossTeamShield: boss.shield, bossHp: boss.current, bossMaxHp: boss.maximum };
 }
-
-function roleSkill(role: PlayerRole): { name: string; damage: number } {
-  if (role === 'WARRIOR') return { name: 'LONG TRẢM', damage: 1_100 };
-  if (role === 'GUARDIAN') return { name: 'ĐỊA CHẤN', damage: 900 };
-  return { name: 'THÁNH QUANG', damage: 780 };
+function result(request: GameCommandRequest, accepted: boolean, code: ActionResult['code'], message: string, retryAfterMs?: number): ActionResult {
+  return { eventId: request.eventId, accepted, code, message, action: request.action, ...(retryAfterMs ? { retryAfterMs } : {}) };
 }
-
-function appendCombatEvent(snapshot: GameSnapshot, playerId: string, action: 'ATTACK' | 'SKILL', damage: number, at: number) {
-  return [...snapshot.combatEvents, {
-    sequence: snapshot.actionSequence + 1, playerId, action, damage, at,
-  }].slice(-64);
+function outcome(snapshot: GameSnapshot, now: number, timeout = false): GameSnapshot {
+  if (snapshot.status !== 'BATTLE') return snapshot;
+  const a = alive(snapshot.players, 'PLAYER').length;
+  const b = alive(snapshot.players, 'BOSS').length;
+  let winner: Faction | 'DRAW' | null = null;
+  if (a === 0 && b === 0) winner = 'DRAW';
+  else if (a === 0) winner = 'BOSS';
+  else if (b === 0) winner = 'PLAYER';
+  else if (timeout) {
+    if (snapshot.teamHp > snapshot.bossTeamHp) winner = 'PLAYER';
+    else if (snapshot.teamHp < snapshot.bossTeamHp) winner = 'BOSS';
+    else winner = 'DRAW';
+  }
+  if (!winner) return snapshot;
+  const status = winner === 'DRAW' ? 'DRAW' : winner === 'PLAYER' ? 'VICTORY' : 'DEFEAT';
+  return { ...snapshot, winner, status, feed: log(snapshot, 'SYSTEM', winner === 'DRAW' ? 'Hai phe hòa nhau!' : 'PHE ' + winner + ' CHIẾN THẮNG!', 'system', now) };
 }
-
-function updateTeamBars(players: ArenaPlayer[]): Pick<GameSnapshot, 'teamHp' | 'teamShield'> {
-  if (players.length === 0) return { teamHp: 100, teamShield: 0 };
-  const totalMaxHp = players.reduce((sum, player) => sum + player.maxHp, 0);
-  const totalHp = players.reduce((sum, player) => sum + player.hp, 0);
-  const averageShield = players.reduce((sum, player) => sum + player.shield, 0) / players.length;
+function hit(target: ArenaPlayer, rawDamage: number): { target: ArenaPlayer; damage: number } {
+  const absorbed = Math.min(target.shield, rawDamage);
+  const damage = Math.min(target.hp, Math.max(0, rawDamage - absorbed));
+  return { target: { ...target, shield: target.shield - absorbed, hp: target.hp - damage }, damage };
+}
+function targetFor(snapshot: GameSnapshot, faction: Faction): ArenaPlayer | undefined {
+  const opponents = alive(snapshot.players, other(faction));
+  return opponents.length ? opponents[snapshot.actionSequence % opponents.length] : undefined;
+}
+function commitHit(snapshot: GameSnapshot, attacker: ArenaPlayer, target: ArenaPlayer, action: 'ATTACK' | 'SKILL', rawDamage: number, now: number, schedule = false): GameSnapshot {
+  const changed = hit(target, rawDamage);
+  const attackDamage = changed.damage;
+  const nextAttacker: ArenaPlayer = {
+    ...attacker, damage: attacker.damage + attackDamage,
+    cooldowns: { ...attacker.cooldowns, [action]: now + ACTION_COOLDOWNS[action]! },
+    nextAutoAttackAt: now + cadence(attacker.role),
+    nextAutoSkillAt: action === 'SKILL' ? now + ACTION_COOLDOWNS.SKILL! : attacker.nextAutoSkillAt,
+  };
+  const players = snapshot.players.map(p => p.id === target.id ? changed.target : p.id === attacker.id ? nextAttacker : p);
+  const sequence = snapshot.actionSequence + 1;
   return {
-    teamHp: Math.round((totalHp / totalMaxHp) * 100),
-    teamShield: Math.min(100, Math.round(averageShield)),
+    ...snapshot, players, ...bars(players), totalDamage: snapshot.totalDamage + attackDamage,
+    actionSequence: sequence, latestAction: action, latestActorId: attacker.id,
+    combatEvents: [...snapshot.combatEvents, { sequence, playerId: attacker.id, targetId: target.id, faction: attacker.faction, action, damage: attackDamage, at: now }].slice(-64),
+    feed: log(snapshot, attacker.displayName, (schedule ? 'tự động ' : '') + (action === 'SKILL' ? 'dùng kỹ năng' : 'tấn công') + ' phe ' + other(attacker.faction) + ' (' + attackDamage + ' HP).', 'attack', now),
   };
 }
-
-function makeResult(
-  request: GameCommandRequest,
-  accepted: boolean,
-  code: ActionResult['code'],
-  message: string,
-  retryAfterMs?: number,
-): ActionResult {
-  return {
-    eventId: request.eventId,
-    accepted,
-    code,
-    message,
-    action: request.action,
-    ...(retryAfterMs && retryAfterMs > 0 ? { retryAfterMs } : {}),
-  };
-}
-
 export function createInitialSnapshot(now = Date.now()): GameSnapshot {
   return {
-    status: 'LOBBY',
-    round: 1,
-    bossName: 'AZRAEL',
-    bossSubtitle: 'RỒNG HẮC ÁM',
-    bossHp: 25_000,
-    bossMaxHp: 25_000,
-    teamHp: 100,
-    teamShield: 0,
-    playerEnergy: 0,
-    bossEnergy: 0,
-    playerEnergyReadyAt: null,
-    bossEnergyReadyAt: null,
-    factionMembers: [],
-    factionEffects: [],
-    remainingSeconds: MATCH_DURATION_SECONDS,
-    players: [],
-    feed: [makeFeed('SYSTEM', 'Phòng chiến đấu đã sẵn sàng. Bình luận JOIN để tập hợp chiến binh.', 'system', now)],
-    actionSequence: 0,
-    latestAction: null,
-    latestActorId: null,
-    combatEvents: [],
-    totalDamage: 0,
-    lastTickAt: now,
-    nextBossAttackAt: now + BOSS_ATTACK_INTERVAL_MS,
-    bossAttackCount: 0,
-    bossTargetCursor: 0,
+    status: 'LOBBY', winner: null, round: 1, bossName: 'AZRAEL', bossSubtitle: 'ĐẤU TRƯỜNG HAI PHE',
+    bossHp: 0, bossMaxHp: 0, teamHp: 100, teamShield: 0, bossTeamHp: 100, bossTeamShield: 0,
+    playerEnergy: 0, bossEnergy: 0, playerEnergyReadyAt: null, bossEnergyReadyAt: null,
+    factionMembers: [], factionEffects: [], remainingSeconds: ROUND_SECONDS, players: [],
+    feed: [feed('SYSTEM', 'Bình luận PLAYER/P hoặc BOSS/B để chọn phe.', 'system', now)],
+    actionSequence: 0, latestAction: null, latestActorId: null, combatEvents: [], totalDamage: 0,
+    lastTickAt: now, nextBossAttackAt: 0, bossAttackCount: 0, bossTargetCursor: 0,
   };
 }
-
-export function startBattle(snapshot: GameSnapshot, now = Date.now()): { snapshot: GameSnapshot; result: { accepted: boolean; code: 'ACCEPTED' | 'INVALID_STATE' | 'NO_PLAYERS'; message: string } } {
-  if (snapshot.status !== 'LOBBY') {
-    return { snapshot, result: { accepted: false, code: 'INVALID_STATE', message: 'Chỉ có thể bắt đầu trận từ phòng chờ.' } };
-  }
-  if (snapshot.players.length === 0) {
-    return { snapshot, result: { accepted: false, code: 'NO_PLAYERS', message: 'Cần ít nhất một chiến binh JOIN trước khi bắt đầu.' } };
-  }
-  const next: GameSnapshot = {
-    ...snapshot,
-    status: 'BATTLE',
-    remainingSeconds: MATCH_DURATION_SECONDS,
-    players: snapshot.players.map((player, index) => ({
-      ...player,
-      nextAutoAttackAt: now + 900 + index * 170,
-      nextAutoSkillAt: now + AUTO_SKILL_FIRST_DELAY_MS + index * 170,
-    })),
-    lastTickAt: now,
-    nextBossAttackAt: now + BOSS_ATTACK_INTERVAL_MS,
-    feed: appendFeed(snapshot, makeFeed('SYSTEM', `Trận ${snapshot.round} bắt đầu! Boss Azrael đã xuất hiện. Toàn đội tự động chiến đấu.`, 'system', now)),
-  };
-  return { snapshot: next, result: { accepted: true, code: 'ACCEPTED', message: 'Trận đấu đã bắt đầu.' } };
+export function startBattle(snapshot: GameSnapshot, now = Date.now()) {
+  if (snapshot.status !== 'LOBBY')
+    return { snapshot, result: { accepted: false, code: 'INVALID_STATE' as const, message: 'Trận không ở trạng thái phòng chờ.' } };
+  if (!alive(snapshot.players, 'PLAYER').length || !alive(snapshot.players, 'BOSS').length)
+    return { snapshot, result: { accepted: false, code: 'NO_PLAYERS' as const, message: 'Mỗi phe cần ít nhất một chiến binh trước khi bắt đầu.' } };
+  const indices: Record<Faction, number> = { PLAYER: 0, BOSS: 0 };
+  const players = snapshot.players.map(p => {
+    const index = indices[p.faction]++;
+    return { ...p, nextAutoAttackAt: now + 900 + index % 12 * 170, nextAutoSkillAt: now + SKILL_DELAY + index % 12 * 170 };
+  });
+  return { snapshot: { ...snapshot, status: 'BATTLE' as const, winner: null, remainingSeconds: ROUND_SECONDS, players, lastTickAt: now, feed: log(snapshot, 'SYSTEM', 'Trận hai phe bắt đầu. Các chiến binh tự động giao tranh!', 'system', now) }, result: { accepted: true, code: 'ACCEPTED' as const, message: 'Bắt đầu giao tranh hai phe.' } };
 }
-
 export function resetBattle(snapshot: GameSnapshot, now = Date.now()): GameSnapshot {
-  const players = snapshot.players.map((player) => ({
-    ...player,
-    hp: player.maxHp,
-    shield: 0,
-    damage: 0,
-    healing: 0,
-    support: 0,
-    cooldowns: {},
-    nextAutoAttackAt: 0,
-    nextAutoSkillAt: 0,
-  }));
-  const bars = updateTeamBars(players);
-  const factionMembers: FactionMember[] = players.map((player) => ({
-    id: player.id,
-    displayName: player.displayName,
-    faction: 'PLAYER',
-    contribution: 0,
-    joinedAt: player.joinedAt,
-  }));
-  return {
-    ...snapshot,
-    status: 'LOBBY',
-    round: snapshot.round + 1,
-    bossHp: snapshot.bossMaxHp,
-    teamHp: bars.teamHp,
-    teamShield: 0,
-    playerEnergy: 0,
-    bossEnergy: 0,
-    playerEnergyReadyAt: null,
-    bossEnergyReadyAt: null,
-    factionMembers,
-    factionEffects: [],
-    remainingSeconds: MATCH_DURATION_SECONDS,
-    players,
-    totalDamage: 0,
-    actionSequence: snapshot.actionSequence + 1,
-    latestAction: null,
-    latestActorId: null,
-    lastTickAt: now,
-    nextBossAttackAt: now + BOSS_ATTACK_INTERVAL_MS,
-    bossAttackCount: 0,
-    bossTargetCursor: 0,
-    feed: appendFeed(snapshot, makeFeed('SYSTEM', `Boss mới đã xuất hiện. Chuẩn bị cho trận ${snapshot.round + 1}.`, 'system', now)),
-  };
+  const players = snapshot.players.map(p => ({ ...p, hp: p.maxHp, shield: 0, damage: 0, healing: 0, support: 0, cooldowns: {}, nextAutoAttackAt: 0, nextAutoSkillAt: 0 }));
+  const members: FactionMember[] = players.map(p => ({ id: p.id, displayName: p.displayName, faction: p.faction, contribution: 0, joinedAt: p.joinedAt }));
+  return { ...snapshot, ...bars(players), players, factionMembers: members, winner: null, status: 'LOBBY',
+    round: snapshot.round + 1, remainingSeconds: ROUND_SECONDS, playerEnergy: 0, bossEnergy: 0,
+    playerEnergyReadyAt: null, bossEnergyReadyAt: null, factionEffects: [], combatEvents: [],
+    totalDamage: 0, actionSequence: snapshot.actionSequence + 1, latestAction: null, latestActorId: null,
+    lastTickAt: now, feed: log(snapshot, 'SYSTEM', 'Vòng mới. Hai đội đã hồi đầy HP.', 'system', now) };
 }
-
-export function applyPlayerAction(
-  snapshot: GameSnapshot,
-  request: GameCommandRequest,
-  now = Date.now(),
-): { snapshot: GameSnapshot; result: ActionResult } {
-  const displayName = normalizeDisplayName(request.displayName);
-  const playerId = normalizePlayerId(request.userId, displayName);
-
-  const currentFaction = snapshot.factionMembers.find((member) => member.id === playerId);
-
-  if (request.action === 'JOIN_BOSS') {
-    if (snapshot.status !== 'LOBBY' && snapshot.status !== 'BATTLE') {
-      return { snapshot, result: makeResult(request, false, 'NOT_IN_BATTLE', 'Trận đã kết thúc. Hãy chờ vòng tiếp theo.') };
-    }
-    if (currentFaction) {
-      const code = currentFaction.faction === 'BOSS' ? 'ALREADY_JOINED' : 'FACTION_LOCKED';
-      const message = currentFaction.faction === 'BOSS'
-        ? 'Bạn đã ở phe Boss.'
-        : 'Bạn đã chọn phe Player và không thể đổi phe trong trận.';
-      return { snapshot, result: makeResult(request, false, code, message) };
-    }
-    if (snapshot.factionMembers.length >= FACTION_MEMBER_LIMIT) {
-      return { snapshot, result: makeResult(request, false, 'FACTION_LIMIT_REACHED', 'Hai phe đã đạt giới hạn người tham gia.') };
-    }
-    const member: FactionMember = { id: playerId, displayName, faction: 'BOSS', contribution: 0, joinedAt: now };
-    const next = {
-      ...snapshot,
-      factionMembers: [...snapshot.factionMembers, member],
-      actionSequence: snapshot.actionSequence + 1,
-      latestAction: 'JOIN_BOSS' as const,
-      latestActorId: null,
-      feed: appendFeed(snapshot, makeFeed(displayName, 'đã gia nhập phe BOSS để tiếp sức cho Azrael.', 'faction', now)),
-    };
-    return { snapshot: next, result: makeResult(request, true, 'ACCEPTED', 'Đã gia nhập phe BOSS.') };
-  }
-
-  if (request.action === 'JOIN') {
-    if (snapshot.status !== 'LOBBY' && snapshot.status !== 'BATTLE') {
-      return { snapshot, result: makeResult(request, false, 'NOT_IN_BATTLE', 'Trận đã kết thúc. Hãy chờ vòng tiếp theo.') };
-    }
-    if (currentFaction?.faction === 'BOSS') {
-      return { snapshot, result: makeResult(request, false, 'FACTION_LOCKED', 'Bạn đã chọn phe Boss và không thể đổi sang Player trong trận.') };
-    }
-    const existing = snapshot.players.find((player) => player.id === playerId);
-    if (existing) {
-      return { snapshot, result: makeResult(request, false, 'ALREADY_JOINED', 'Bạn đã ở trong đội chiến đấu.') };
-    }
-    if (snapshot.players.length >= PLAYER_LIMIT) {
-      return { snapshot, result: makeResult(request, false, 'PLAYER_LIMIT_REACHED', 'Phòng đã đạt giới hạn chiến binh.') };
-    }
-    const role = chooseRole(snapshot.players);
+export function applyPlayerAction(snapshot: GameSnapshot, request: GameCommandRequest, now = Date.now()): { snapshot: GameSnapshot; result: ActionResult } {
+  const name = displayName(request.displayName), id = memberId(request.userId);
+  const current = snapshot.factionMembers.find(m => m.id === id);
+  if (request.action === 'JOIN' || request.action === 'JOIN_BOSS') {
+    if (snapshot.status !== 'LOBBY' && snapshot.status !== 'BATTLE')
+      return { snapshot, result: result(request, false, 'NOT_IN_BATTLE', 'Trận đã kết thúc, hãy đợi vòng mới.') };
+    const faction: Faction = request.action === 'JOIN' ? 'PLAYER' : 'BOSS';
+    if (current) return { snapshot, result: result(request, false, current.faction === faction ? 'ALREADY_JOINED' : 'FACTION_LOCKED', 'Bạn đã chọn phe ' + current.faction + ' cho vòng này.') };
+    if (snapshot.factionMembers.length >= FACTION_MEMBER_LIMIT)
+      return { snapshot, result: result(request, false, 'FACTION_LIMIT_REACHED', 'Đã đủ số thành viên.') };
+    if (snapshot.players.length >= PLAYER_LIMIT)
+      return { snapshot, result: result(request, false, 'PLAYER_LIMIT_REACHED', 'Đã đủ số chiến binh.') };
+    const role = chooseRole(snapshot.players, faction);
     const player: ArenaPlayer = {
-      id: playerId,
-      displayName,
-      characterId: 'zoro',
-      role,
-      hp: PLAYER_MAX_HP,
-      maxHp: PLAYER_MAX_HP,
-      shield: 0,
-      damage: 0,
-      healing: 0,
-      support: 0,
-      joinedAt: now,
-      color: PLAYER_COLORS[role],
-      cooldowns: {},
-      nextAutoAttackAt: snapshot.status === 'BATTLE' ? now + 900 : 0,
-      nextAutoSkillAt: snapshot.status === 'BATTLE' ? now + AUTO_SKILL_FIRST_DELAY_MS : 0,
+      id, displayName: name, faction, characterId: 'zoro', role, hp: MAX_HP, maxHp: MAX_HP,
+      shield: 0, damage: 0, healing: 0, support: 0, joinedAt: now, color: ROLE_COLORS[role],
+      cooldowns: {}, nextAutoAttackAt: snapshot.status === 'BATTLE' ? now + 900 : 0,
+      nextAutoSkillAt: snapshot.status === 'BATTLE' ? now + SKILL_DELAY : 0,
     };
     const players = [...snapshot.players, player];
-    const bars = updateTeamBars(players);
-    const factionMembers = currentFaction
-      ? snapshot.factionMembers
-      : [...snapshot.factionMembers, { id: playerId, displayName, faction: 'PLAYER' as const, contribution: 0, joinedAt: now }];
-    const roleLabel = role === 'WARRIOR' ? 'Chiến Binh' : role === 'HEALER' ? 'Trị Liệu' : 'Hộ Vệ';
     const next = {
-      ...snapshot,
-      players,
-      factionMembers,
-      ...bars,
-      actionSequence: snapshot.actionSequence + 1,
-      latestAction: 'JOIN' as const,
-      latestActorId: null,
-      feed: appendFeed(snapshot, makeFeed(displayName, `đã gia nhập phe PLAYER với vai trò ${roleLabel} (model Zoro).`, 'join', now)),
+      ...snapshot, ...bars(players), players,
+      factionMembers: [...snapshot.factionMembers, { id, displayName: name, faction, contribution: 0, joinedAt: now }],
+      actionSequence: snapshot.actionSequence + 1, latestAction: request.action, latestActorId: id,
+      feed: log(snapshot, name, 'gia nhập phe ' + faction + ' với Zoro (' + role + ').', 'join', now),
     };
-    return { snapshot: next, result: makeResult(request, true, 'ACCEPTED', 'Đã gia nhập phe PLAYER và đội chiến đấu.') };
+    return { snapshot: next, result: result(request, true, 'ACCEPTED', 'Đã vào phe ' + faction + ' với chiến binh Zoro.') };
   }
-
   if (request.action === 'GIFT') {
-    if (snapshot.status === 'VICTORY' || snapshot.status === 'DEFEAT') {
-      return { snapshot, result: makeResult(request, false, 'NOT_IN_BATTLE', 'Trận đã kết thúc. Hãy chờ vòng tiếp theo.') };
-    }
-    if (!currentFaction) {
-      return { snapshot, result: makeResult(request, false, 'FACTION_REQUIRED', 'Hãy chọn phe PLAYER hoặc BOSS trước khi gửi quà.') };
-    }
-    const playerSide = currentFaction.faction === 'PLAYER';
-    const nextPlayerEnergy = playerSide ? Math.min(100, snapshot.playerEnergy + 20) : snapshot.playerEnergy;
-    const nextBossEnergy = playerSide ? snapshot.bossEnergy : Math.min(100, snapshot.bossEnergy + 20);
-    const factionMembers = snapshot.factionMembers.map((member) => member.id === playerId
-      ? { ...member, contribution: member.contribution + 20 }
-      : member);
+    if (snapshot.status !== 'LOBBY' && snapshot.status !== 'BATTLE')
+      return { snapshot, result: result(request, false, 'NOT_IN_BATTLE', 'Trận đã kết thúc.') };
+    if (!current) return { snapshot, result: result(request, false, 'FACTION_REQUIRED', 'Bạn phải chọn phe trước.') };
+    const player = current.faction === 'PLAYER';
+    const playerEnergy = player ? Math.min(100, snapshot.playerEnergy + 20) : snapshot.playerEnergy;
+    const bossEnergy = !player ? Math.min(100, snapshot.bossEnergy + 20) : snapshot.bossEnergy;
     const next = {
-      ...snapshot,
-      playerEnergy: nextPlayerEnergy,
-      bossEnergy: nextBossEnergy,
-      playerEnergyReadyAt: playerSide && nextPlayerEnergy >= 100 ? snapshot.playerEnergyReadyAt ?? now : snapshot.playerEnergyReadyAt,
-      bossEnergyReadyAt: !playerSide && nextBossEnergy >= 100 ? snapshot.bossEnergyReadyAt ?? now : snapshot.bossEnergyReadyAt,
-      factionMembers,
-      actionSequence: snapshot.actionSequence + 1,
-      latestAction: 'GIFT' as const,
-      latestActorId: null,
-      feed: appendFeed(snapshot, makeFeed(
-        displayName,
-        `đã gửi quà ủng hộ phe ${currentFaction.faction} (+20 Energy).`,
-        'gift',
-        now,
-      )),
+      ...snapshot, playerEnergy, bossEnergy,
+      playerEnergyReadyAt: player && playerEnergy === 100 ? snapshot.playerEnergyReadyAt ?? now : snapshot.playerEnergyReadyAt,
+      bossEnergyReadyAt: !player && bossEnergy === 100 ? snapshot.bossEnergyReadyAt ?? now : snapshot.bossEnergyReadyAt,
+      factionMembers: snapshot.factionMembers.map(m => m.id === id ? { ...m, contribution: m.contribution + 20 } : m),
+      actionSequence: snapshot.actionSequence + 1, latestAction: 'GIFT' as const, latestActorId: id,
+      feed: log(snapshot, name, 'tiếp 20 Energy cho phe ' + current.faction + '.', 'gift', now),
     };
-    return { snapshot: next, result: makeResult(request, true, 'ACCEPTED', `Đã cộng 20 Energy cho phe ${currentFaction.faction}.`) };
+    return { snapshot: next, result: result(request, true, 'ACCEPTED', 'Đã cộng 20 Energy cho phe ' + current.faction + '.') };
   }
-
-  if (snapshot.status !== 'BATTLE') {
-    return { snapshot, result: makeResult(request, false, 'NOT_IN_BATTLE', 'Hiện không có trận đấu đang diễn ra.') };
+  if (snapshot.status !== 'BATTLE') return { snapshot, result: result(request, false, 'NOT_IN_BATTLE', 'Chưa có trận đấu đang diễn ra.') };
+  const player = snapshot.players.find(p => p.id === id);
+  if (!player) return { snapshot, result: result(request, false, 'NOT_JOINED', 'Cần chọn phe trước.') };
+  if (player.hp <= 0) return { snapshot, result: result(request, false, 'PLAYER_DEFEATED', 'Nhân vật đã bị hạ.') };
+  const cooldown = player.cooldowns[request.action] ?? 0;
+  if (cooldown > now) return { snapshot, result: result(request, false, 'COOLDOWN', 'Đang hồi chiêu.', cooldown - now) };
+  if (request.action === 'ATTACK' || request.action === 'SKILL') {
+    const target = targetFor(snapshot, player.faction);
+    if (!target) return { snapshot, result: result(request, false, 'NOT_JOINED', 'Phe đối diện không còn mục tiêu.') };
+    const updated = commitHit(snapshot, player, target, request.action, request.action === 'SKILL' ? skillDamage(player.role) : normalDamage(player.role), now);
+    return { snapshot: outcome(updated, now), result: result(request, true, 'ACCEPTED', 'Đã tấn công chiến binh phe đối diện.') };
   }
-
-  const player = snapshot.players.find((item) => item.id === playerId);
-  if (!player) {
-    return { snapshot, result: makeResult(request, false, 'NOT_JOINED', 'Bạn cần bình luận JOIN trước.') };
-  }
-  if (player.hp <= 0) {
-    return { snapshot, result: makeResult(request, false, 'PLAYER_DEFEATED', 'Chiến binh đã bị hạ. Hãy chờ vòng tiếp theo.') };
-  }
-
-  const cooldownMs = ACTION_COOLDOWNS[request.action] ?? 0;
-  const cooldownUntil = player.cooldowns[request.action] ?? 0;
-  if (cooldownUntil > now) {
-    return {
-      snapshot,
-      result: makeResult(request, false, 'COOLDOWN', 'Hành động đang hồi chiêu.', cooldownUntil - now),
-    };
-  }
-
-  const setCooldown = (updated: ArenaPlayer, action: GameAction): ArenaPlayer => ({
-    ...updated,
-    cooldowns: { ...updated.cooldowns, [action]: now + cooldownMs },
-  });
-
-  if (request.action === 'ATTACK') {
-    const baseDamage = player.role === 'WARRIOR' ? 260 : player.role === 'GUARDIAN' ? 190 : 150;
-    const dealt = Math.min(baseDamage, snapshot.bossHp);
-    const bossHp = Math.max(0, snapshot.bossHp - dealt);
-    const players = snapshot.players.map((item) => item.id === playerId
-      ? { ...setCooldown({ ...item, damage: item.damage + dealt }, 'ATTACK'), nextAutoAttackAt: now + autoAttackInterval(item.role) }
-      : item);
-    const bars = updateTeamBars(players);
-    const next: GameSnapshot = {
-      ...snapshot,
-      players,
-      ...bars,
-      bossHp,
-      totalDamage: snapshot.totalDamage + dealt,
-      status: bossHp === 0 ? 'VICTORY' : snapshot.status,
-      actionSequence: snapshot.actionSequence + 1,
-      latestAction: 'ATTACK',
-      latestActorId: playerId,
-      combatEvents: appendCombatEvent(snapshot, playerId, 'ATTACK', dealt, now),
-      feed: appendFeed(snapshot, makeFeed(displayName, `gây ${dealt.toLocaleString('vi-VN')} sát thương lên Boss.`, 'attack', now)),
-    };
-    if (bossHp === 0) {
-      next.feed = appendFeed(next, makeFeed('SYSTEM', 'BOSS ĐÃ BỊ HẠ! Chiến thắng thuộc về toàn đội.', 'system', now));
-    }
-    return { snapshot: next, result: makeResult(request, true, 'ACCEPTED', `Gây ${dealt} sát thương.`) };
-  }
-
-  if (request.action === 'SKILL') {
-    const skill = roleSkill(player.role);
-    const dealt = Math.min(skill.damage, snapshot.bossHp);
-    const bossHp = Math.max(0, snapshot.bossHp - dealt);
-    const players = snapshot.players.map((item) => item.id === playerId
-      ? { ...setCooldown({ ...item, damage: item.damage + dealt }, 'SKILL'), nextAutoAttackAt: now + autoAttackInterval(item.role), nextAutoSkillAt: now + ACTION_COOLDOWNS.SKILL! }
-      : item);
-    const next: GameSnapshot = {
-      ...snapshot,
-      players,
-      bossHp,
-      totalDamage: snapshot.totalDamage + dealt,
-      status: bossHp === 0 ? 'VICTORY' : snapshot.status,
-      actionSequence: snapshot.actionSequence + 1,
-      latestAction: 'SKILL',
-      latestActorId: playerId,
-      combatEvents: appendCombatEvent(snapshot, playerId, 'SKILL', dealt, now),
-      feed: appendFeed(snapshot, makeFeed(displayName, `kích hoạt ${skill.name}, gây ${dealt.toLocaleString('vi-VN')} sát thương lên Boss.`, 'attack', now)),
-    };
-    if (bossHp === 0) {
-      next.feed = appendFeed(next, makeFeed('SYSTEM', 'BOSS ĐÃ BỊ HẠ! Chiến thắng thuộc về toàn đội.', 'system', now));
-    }
-    return { snapshot: next, result: makeResult(request, true, 'ACCEPTED', `${skill.name} gây ${dealt} sát thương.`) };
-  }
-
   if (request.action === 'HEAL') {
-    const target = [...snapshot.players]
-      .filter((candidate) => candidate.hp > 0 && candidate.hp < candidate.maxHp)
-      .sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
-    if (!target) {
-      return { snapshot, result: makeResult(request, false, 'TEAM_FULL', 'Cả đội đang đầy máu.') };
-    }
-    const healAmount = player.role === 'HEALER' ? 28 : 12;
-    const restored = Math.min(healAmount, target.maxHp - target.hp);
-    const players = snapshot.players.map((item) => {
-      if (item.id === target.id && item.id === playerId) {
-        return setCooldown({ ...item, hp: item.hp + restored, healing: item.healing + restored }, 'HEAL');
-      }
-      if (item.id === target.id) return { ...item, hp: item.hp + restored };
-      if (item.id === playerId) return setCooldown({ ...item, healing: item.healing + restored }, 'HEAL');
-      return item;
+    const target = alive(snapshot.players, player.faction).filter(p => p.hp < p.maxHp).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
+    if (!target) return { snapshot, result: result(request, false, 'TEAM_FULL', 'Đồng đội đang đầy máu.') };
+    const amount = Math.min(target.maxHp - target.hp, player.role === 'HEALER' ? 28 : 12);
+    const players = snapshot.players.map(p => {
+      if (p.id === player.id && p.id === target.id) return { ...p, hp: p.hp + amount, healing: p.healing + amount, cooldowns: { ...p.cooldowns, HEAL: now + ACTION_COOLDOWNS.HEAL! } };
+      if (p.id === player.id) return { ...p, healing: p.healing + amount, cooldowns: { ...p.cooldowns, HEAL: now + ACTION_COOLDOWNS.HEAL! } };
+      if (p.id === target.id) return { ...p, hp: p.hp + amount };
+      return p;
     });
-    const bars = updateTeamBars(players);
-    const next: GameSnapshot = {
-      ...snapshot,
-      players,
-      ...bars,
-      actionSequence: snapshot.actionSequence + 1,
-      latestAction: 'HEAL',
-      latestActorId: null,
-      feed: appendFeed(snapshot, makeFeed(displayName, `hồi ${restored} HP cho ${target.displayName}.`, 'heal', now)),
-    };
-    return { snapshot: next, result: makeResult(request, true, 'ACCEPTED', `Đã hồi ${restored} HP cho ${target.displayName}.`) };
+    const next = { ...snapshot, ...bars(players), players, actionSequence: snapshot.actionSequence + 1, latestAction: 'HEAL' as const, latestActorId: id, feed: log(snapshot, name, 'hồi ' + amount + ' HP cho đồng đội ' + target.displayName + '.', 'heal', now) };
+    return { snapshot: next, result: result(request, true, 'ACCEPTED', 'Đã hồi máu đồng đội.') };
   }
-
   if (request.action === 'DEFEND') {
-    const shieldGain = player.role === 'GUARDIAN' ? 30 : 15;
-    const players = snapshot.players.map((item) => item.id === playerId
-      ? setCooldown({ ...item, shield: Math.min(60, item.shield + shieldGain), support: item.support + shieldGain }, 'DEFEND')
-      : item);
-    const bars = updateTeamBars(players);
-    const next: GameSnapshot = {
-      ...snapshot,
-      players,
-      ...bars,
-      actionSequence: snapshot.actionSequence + 1,
-      latestAction: 'DEFEND',
-      latestActorId: null,
-      feed: appendFeed(snapshot, makeFeed(displayName, `tạo thêm ${shieldGain} điểm khiên bảo vệ.`, 'defend', now)),
-    };
-    return { snapshot: next, result: makeResult(request, true, 'ACCEPTED', 'Đã tạo khiên bảo vệ.') };
+    const amount = player.role === 'GUARDIAN' ? 30 : 15;
+    const players = snapshot.players.map(p => p.id === id ? { ...p, shield: Math.min(60, p.shield + amount), support: p.support + amount, cooldowns: { ...p.cooldowns, DEFEND: now + ACTION_COOLDOWNS.DEFEND! } } : p);
+    const next = { ...snapshot, ...bars(players), players, actionSequence: snapshot.actionSequence + 1, latestAction: 'DEFEND' as const, latestActorId: id, feed: log(snapshot, name, 'tạo khiên phòng thủ.', 'defend', now) };
+    return { snapshot: next, result: result(request, true, 'ACCEPTED', 'Đã phòng thủ.') };
   }
-
-  return { snapshot, result: makeResult(request, false, 'INVALID_ACTION', 'Loại hành động không hợp lệ.') };
+  return { snapshot, result: result(request, false, 'INVALID_ACTION', 'Lệnh không hợp lệ.') };
 }
-
 export function tickBattle(snapshot: GameSnapshot, now = Date.now()): GameSnapshot {
   if (snapshot.status !== 'BATTLE') return snapshot;
+  const elapsed = Math.max(0, Math.floor((now - snapshot.lastTickAt) / 1000));
+  let next: GameSnapshot = elapsed ? { ...snapshot, remainingSeconds: Math.max(0, snapshot.remainingSeconds - elapsed), lastTickAt: snapshot.lastTickAt + elapsed * 1000 } : snapshot;
+  if (next.remainingSeconds <= 0) return outcome(next, now, true);
 
-  const elapsedSeconds = Math.floor((now - snapshot.lastTickAt) / 1_000);
-  let next: GameSnapshot = snapshot;
-  if (elapsedSeconds > 0) {
-    next = {
-      ...snapshot,
-      lastTickAt: snapshot.lastTickAt + elapsedSeconds * 1_000,
-      remainingSeconds: Math.max(0, snapshot.remainingSeconds - elapsedSeconds),
-    };
-  }
-
-  if (next.remainingSeconds === 0) {
-    return {
-      ...next,
-      status: 'DEFEAT',
-      feed: appendFeed(next, makeFeed('SYSTEM', 'Hết thời gian! Boss vẫn còn trụ vững.', 'error', now)),
-    };
-  }
-
-  // Resolve fully charged faction ultimates in the order their meters reached 100.
-  const readyFactionEffects = [
-    ...(next.playerEnergyReadyAt !== null ? [{ faction: 'PLAYER' as const, readyAt: next.playerEnergyReadyAt }] : []),
-    ...(next.bossEnergyReadyAt !== null ? [{ faction: 'BOSS' as const, readyAt: next.bossEnergyReadyAt }] : []),
-  ].sort((a, b) => a.readyAt - b.readyAt);
-
-  for (const ready of readyFactionEffects) {
-    if (next.status !== 'BATTLE') break;
-    if (ready.faction === 'PLAYER' && next.playerEnergy >= 100) {
-      const damage = Math.min(PLAYER_ULTIMATE_DAMAGE, next.bossHp);
-      const bossHp = Math.max(0, next.bossHp - damage);
-      const sequence = next.actionSequence + 1;
-      next = {
-        ...next,
-        bossHp,
-        totalDamage: next.totalDamage + damage,
-        playerEnergy: 0,
-        playerEnergyReadyAt: null,
-        actionSequence: sequence,
-        factionEffects: [...next.factionEffects, { sequence, faction: 'PLAYER' as const, action: 'ULTIMATE' as const, value: damage, at: now }].slice(-8),
-        status: bossHp === 0 ? 'VICTORY' : next.status,
-        feed: appendFeed(next, makeFeed('PHE PLAYER', `kích hoạt TEAM ULTIMATE, gây ${damage.toLocaleString('vi-VN')} sát thương lên Boss!`, 'faction', now)),
-      };
-      if (bossHp === 0) {
-        next = { ...next, feed: appendFeed(next, makeFeed('SYSTEM', 'BOSS ĐÃ BỊ HẠ BỞI TEAM ULTIMATE!', 'system', now)) };
-      }
-    } else if (ready.faction === 'BOSS' && next.bossEnergy >= 100) {
-      const players = next.players.map((player) => {
-        if (player.hp <= 0) return player;
-        const absorbed = Math.min(player.shield, BOSS_FACTION_NOVA_DAMAGE);
-        return {
-          ...player,
-          shield: player.shield - absorbed,
-          hp: Math.max(0, player.hp - BOSS_FACTION_NOVA_DAMAGE + absorbed),
-        };
-      });
-      const bars = updateTeamBars(players);
-      const sequence = next.actionSequence + 1;
-      next = {
-        ...next,
-        players,
-        ...bars,
-        bossEnergy: 0,
-        bossEnergyReadyAt: null,
-        actionSequence: sequence,
-        factionEffects: [...next.factionEffects, { sequence, faction: 'BOSS' as const, action: 'ULTIMATE' as const, value: BOSS_FACTION_NOVA_DAMAGE, at: now }].slice(-8),
-        feed: appendFeed(next, makeFeed('PHE BOSS', `kích hoạt HẮC ÁM NOVA, gây ${BOSS_FACTION_NOVA_DAMAGE} sát thương lên toàn đội!`, 'faction', now)),
-      };
-      if (players.every((player) => player.hp <= 0)) {
-        next = { ...next, status: 'DEFEAT', feed: appendFeed(next, makeFeed('SYSTEM', 'PHE BOSS ĐÃ ĐÁNH GỤC TOÀN ĐỘI PLAYER!', 'error', now)) };
-      }
-    }
-  }
-
-  if (next.status !== 'BATTLE' || next.bossHp <= 0) return next;
-
-  // The boss turn and player auto-combat are processed on every ticker call.
-  // Auto-combat must not wait for the one-second countdown to advance.
-  if (now >= next.nextBossAttackAt) {
-    const living = next.players.filter((player) => player.hp > 0);
-    if (living.length > 0) {
-      const attackNumber = next.bossAttackCount + 1;
-      const isNova = attackNumber % 3 === 0;
-      const targetId = living[next.bossTargetCursor % living.length].id;
-      const affectedNames: string[] = [];
-      const players = next.players.map((player) => {
-        if (player.hp <= 0 || (!isNova && player.id !== targetId)) return player;
-        const rawDamage = isNova ? BOSS_NOVA_DAMAGE : BOSS_ATTACK_DAMAGE;
-        const absorbed = Math.min(player.shield, rawDamage);
-        affectedNames.push(player.displayName);
-        return { ...player, shield: player.shield - absorbed, hp: Math.max(0, player.hp - rawDamage + absorbed) };
-      });
-      const bars = updateTeamBars(players);
-      const description = isNova
-        ? `kích hoạt HẮC ÁM NOVA, tấn công ${affectedNames.length} chiến binh (${BOSS_NOVA_DAMAGE} sát thương mỗi người trước khi trừ khiên).`
-        : `tấn công ${affectedNames[0]}, gây ${BOSS_ATTACK_DAMAGE} sát thương trước khi trừ khiên.`;
-      next = {
-        ...next,
-        players,
-        ...bars,
-        bossAttackCount: attackNumber,
-        bossTargetCursor: next.bossTargetCursor + 1,
-        nextBossAttackAt: now + BOSS_ATTACK_INTERVAL_MS,
-        actionSequence: next.actionSequence + 1,
-        latestAction: null,
-        latestActorId: null,
-        feed: appendFeed(next, makeFeed(next.bossName, description, 'boss', now)),
-      };
-      if (players.every((player) => player.hp <= 0)) {
-        return {
-          ...next,
-          status: 'DEFEAT',
-          feed: appendFeed(next, makeFeed('SYSTEM', 'TOÀN ĐỘI ĐÃ GỤC NGÃ! Trận đấu kết thúc.', 'error', now)),
-        };
-      }
-    } else {
-      next = { ...next, nextBossAttackAt: now + BOSS_ATTACK_INTERVAL_MS };
-    }
-  }
-
-  if (next.status !== 'BATTLE' || next.bossHp <= 0) return next;
-
-  const duePlayers = next.players
-    .filter((player) => player.hp > 0 && (player.nextAutoAttackAt <= now || player.nextAutoSkillAt <= now))
-    .sort((a, b) => Math.min(a.nextAutoAttackAt, a.nextAutoSkillAt) - Math.min(b.nextAutoAttackAt, b.nextAutoSkillAt))
-    .slice(0, MAX_AUTO_ACTIONS_PER_TICK);
-  if (duePlayers.length === 0) return next;
-
-  const playersById = new Map(next.players.map((player) => [player.id, player]));
-  for (const duePlayer of duePlayers) {
-    if (next.status !== 'BATTLE' || next.bossHp <= 0) break;
-    const player = playersById.get(duePlayer.id);
-    if (!player || player.hp <= 0) continue;
-
-    const useSkill = player.nextAutoSkillAt <= now;
-    const action: 'ATTACK' | 'SKILL' = useSkill ? 'SKILL' : 'ATTACK';
-    const skill = useSkill ? roleSkill(player.role) : null;
-    const rawDamage = skill?.damage ?? (player.role === 'WARRIOR' ? 260 : player.role === 'GUARDIAN' ? 190 : 150);
-    const dealt = Math.min(rawDamage, next.bossHp);
-    const bossHp = Math.max(0, next.bossHp - dealt);
-    const updatedPlayer = {
-      ...player,
-      damage: player.damage + dealt,
-      nextAutoAttackAt: now + autoAttackInterval(player.role),
-      nextAutoSkillAt: useSkill ? now + ACTION_COOLDOWNS.SKILL! : player.nextAutoSkillAt,
-      cooldowns: {
-        ...player.cooldowns,
-        [action]: now + (useSkill ? ACTION_COOLDOWNS.SKILL! : ACTION_COOLDOWNS.ATTACK!),
-      },
-    };
-    playersById.set(player.id, updatedPlayer);
-
+  // Resolve both sides' charged effects before testing the winner, avoiding first-side priority.
+  const charged = [
+    ...(next.playerEnergyReadyAt !== null && next.playerEnergy >= 100 ? [{ faction: 'PLAYER' as const, at: next.playerEnergyReadyAt }] : []),
+    ...(next.bossEnergyReadyAt !== null && next.bossEnergy >= 100 ? [{ faction: 'BOSS' as const, at: next.bossEnergyReadyAt }] : []),
+  ].sort((a, b) => a.at - b.at);
+  for (const effect of charged) {
+    const players = next.players.map(p => p.faction === effect.faction || p.hp === 0 ? p : hit(p, ULTIMATE_DAMAGE).target);
     const sequence = next.actionSequence + 1;
     next = {
-      ...next,
-      bossHp,
-      totalDamage: next.totalDamage + dealt,
-      actionSequence: sequence,
-      latestAction: action,
-      latestActorId: player.id,
-      combatEvents: [...next.combatEvents, { sequence, playerId: player.id, action, damage: dealt, at: now }].slice(-64),
-      feed: appendFeed(next, makeFeed(
-        player.displayName,
-        useSkill
-          ? `tự động dùng ${skill!.name}, gây ${dealt.toLocaleString('vi-VN')} sát thương.`
-          : `tự động tấn công Boss, gây ${dealt.toLocaleString('vi-VN')} sát thương.`,
-        'attack',
-        now,
-      )),
+      ...next, ...bars(players), players, actionSequence: sequence, latestAction: 'GIFT',
+      factionEffects: [...next.factionEffects, { sequence, faction: effect.faction, action: 'ULTIMATE' as const, value: ULTIMATE_DAMAGE, at: now }].slice(-16),
+      playerEnergy: effect.faction === 'PLAYER' ? 0 : next.playerEnergy,
+      bossEnergy: effect.faction === 'BOSS' ? 0 : next.bossEnergy,
+      playerEnergyReadyAt: effect.faction === 'PLAYER' ? null : next.playerEnergyReadyAt,
+      bossEnergyReadyAt: effect.faction === 'BOSS' ? null : next.bossEnergyReadyAt,
+      feed: log(next, 'PHE ' + effect.faction, 'kích hoạt Ultimate, gây ' + ULTIMATE_DAMAGE + ' sát thương lên từng địch còn sống.', 'faction', now),
     };
-    if (bossHp === 0) {
-      next = {
-        ...next,
-        status: 'VICTORY',
-        feed: appendFeed(next, makeFeed('SYSTEM', 'BOSS ĐÃ BỊ HẠ! Chiến thắng thuộc về toàn đội.', 'system', now)),
-      };
-    }
   }
+  next = outcome(next, now);
+  if (next.status !== 'BATTLE') return next;
 
-  return {
-    ...next,
-    players: next.players.map((player) => playersById.get(player.id) ?? player),
-  };
+  // Plan moves using a common pre-tick snapshot: both teams can act in the same tick.
+  const planned = next.players.filter(p => p.hp > 0 && (p.nextAutoAttackAt <= now || p.nextAutoSkillAt <= now))
+    .sort((a, b) => Math.min(a.nextAutoAttackAt, a.nextAutoSkillAt) - Math.min(b.nextAutoAttackAt, b.nextAutoSkillAt) || (a.faction < b.faction ? -1 : 1))
+    .slice(0, MAX_AUTO_ACTIONS_PER_TICK);
+  const actors = planned.map(p => {
+    const skill = p.nextAutoSkillAt <= now;
+    const targets = alive(next.players, other(p.faction));
+    const target = targets.length ? targets[(next.actionSequence + planned.indexOf(p)) % targets.length] : undefined;
+    return { actor: p, target, action: (skill ? 'SKILL' : 'ATTACK') as 'SKILL' | 'ATTACK', raw: skill ? skillDamage(p.role) : normalDamage(p.role) };
+  }).filter((entry): entry is { actor: ArenaPlayer; target: ArenaPlayer; action: 'SKILL' | 'ATTACK'; raw: number } => !!entry.target);
+  const working = new Map(next.players.map(p => [p.id, p]));
+  for (const event of actors) {
+    const actor = working.get(event.actor.id)!;
+    const target = working.get(event.target.id)!;
+    const updated = hit(target, event.raw);
+    working.set(target.id, updated.target);
+    working.set(actor.id, {
+      ...actor, damage: actor.damage + updated.damage, cooldowns: { ...actor.cooldowns, [event.action]: now + ACTION_COOLDOWNS[event.action]! },
+      nextAutoAttackAt: now + cadence(actor.role), nextAutoSkillAt: event.action === 'SKILL' ? now + ACTION_COOLDOWNS.SKILL! : actor.nextAutoSkillAt,
+    });
+    const sequence = next.actionSequence + 1;
+    next = {
+      ...next, actionSequence: sequence, totalDamage: next.totalDamage + updated.damage, latestAction: event.action, latestActorId: actor.id,
+      combatEvents: [...next.combatEvents, { sequence, playerId: actor.id, targetId: target.id, faction: actor.faction, action: event.action, damage: updated.damage, at: now }].slice(-64),
+      feed: log(next, actor.displayName, 'tự động ' + event.action + ' vào phe ' + other(actor.faction) + ' (' + updated.damage + ' HP).', 'attack', now),
+    };
+  }
+  if (actors.length) {
+    const players = next.players.map(p => working.get(p.id)!);
+    next = { ...next, players, ...bars(players) };
+  }
+  return outcome(next, now);
 }
