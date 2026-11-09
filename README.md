@@ -14,10 +14,10 @@
 
 1. Đồng bộ nhánh `main`: `git pull --ff-only origin main` (sau khi kiểm tra working tree sạch).
 2. Nhấp đúp `run.bat`, hoặc chạy `npm run dev` trong thư mục dự án.
-3. Launcher khởi động Backend trước, xác nhận `http://127.0.0.1:3001/api/health` trả về `status: ok`, `phase: mvp2.6` và `inputMode: simulation`, rồi mới mở Vite Frontend ở `http://127.0.0.1:5173/`.
+3. Launcher chạy một Node.js process manager (không lồng `concurrently` / `tsx watch` qua Windows CMD), khởi động Backend trước và xác nhận `http://127.0.0.1:3001/api/health` trả về `status: ok`, `phase: mvp2.6` và `inputMode: simulation`, rồi mới mở Vite Frontend ở `http://127.0.0.1:5173/`.
 4. Mở `/game` để xem trận PvP; nhấn **BẬT GIẢ LẬP** trên Dashboard.
 
-Nếu Backend không mở được cổng 3001, launcher sẽ báo nguyên nhân thay vì để Vite liên tục báo `ECONNREFUSED`. Kiểm tra log `[dev:server]` và cài đặt `.env` (`HOST=127.0.0.1`, `PORT=3001`). Tắt các tiến trình dev cũ trước khi chạy lại `run.bat`. `npm run dev:web` chỉ chạy Frontend độc lập, không tự mở Backend.
+Nếu Backend không mở được cổng 3001, launcher sẽ báo nguyên nhân thay vì để Vite liên tục báo `ECONNREFUSED`. Nếu cổng 3001 đã có tiến trình chiếm dụng, launcher yêu cầu đóng tiến trình cũ. **Backend chạy ở chế độ ổn định (không tự reload); khi sửa source backend hãy khởi động lại `run.bat`. Frontend vẫn hỗ trợ HMR.** Kiểm tra log `[dev:server]` và cài đặt `.env` (`HOST=127.0.0.1`, `PORT=3001`). Tắt các tiến trình dev cũ trước khi chạy lại `run.bat`. `npm run dev:web` chỉ chạy Frontend độc lập, không tự mở Backend.
 
 TikTok LIVE API vẫn tạm hoãn; không có kết nối TikTok thật ở chế độ này.
 

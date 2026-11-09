@@ -1,3 +1,13 @@
+## 2026-11-09 — Windows run.bat fails to start Backend under concurrently
+
+**User-reported log:** Windows 10, Node v24.21.0, `run.bat` prints `tsx watch server/src/index.ts` and the frontend readiness error after 30 seconds (`ECONNREFUSED 127.0.0.1:3001`). No backend `server.started` appears. The launcher then emits `. was unexpected at this time.` because of Windows CMD parenthesis parsing. Previously `npm run dev:server` worked when invoked alone.
+
+**Action:** replace the nested npm/concurrently/tsx-watch launcher with direct Node child processes. Backend is started first with the tsx import hook, health-checked, then Vite is started. Refuse an occupied port and propagate failures without swallowing server logs. Simplify batch error handling to avoid CMD parenthesis syntax failure.
+
+**Regression:** add a real startup smoke test for Backend + Frontend in GitHub Actions, alongside existing tests, typecheck, build. Windows 10 runtime must still be tested manually. The direct backend process does not auto-restart; use launcher restart after backend source changes.
+
+---
+
 ## 2026-11-09 — Windows run.bat startup / ECONNREFUSED regression
 
 **Reported behavior:** Vite started on port 5173 and repeatedly proxied Socket.IO polling requests to 127.0.0.1:3001 while Backend was not listening. Manually running `npm run dev:server` produced `server.started` and resolved the proxy error.
