@@ -50,3 +50,5 @@ Keep work on `tiktok-live-game-2`; keep `main` unchanged.
 ## Handoff
 
 See [docs/NEXT_STEPS.md](docs/NEXT_STEPS.md), [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/TAROT_LIVE_SPEC.md](docs/TAROT_LIVE_SPEC.md).
+
+CI validation: [GitHub Actions run 52697659658](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52697659658) on commit `dfeaa962` passed **84/84 tests**, startup smoke, TypeScript typecheck, production build and Windows launcher smoke.

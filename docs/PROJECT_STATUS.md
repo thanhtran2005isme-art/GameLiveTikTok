@@ -30,6 +30,15 @@
 | Topics | Done | LOVE, CAREER, MONEY, FAMILY, SELF, FUTURE |
 | Tests | Added | Deck asset and reading tests; CI pending |
 
+## CI evidence
+
+[Run 52697659658](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52697659658) on commit `dfeaa962` passed:
+- 84/84 unit/integration tests, 0 failures.
+- Development startup smoke.
+- TypeScript typecheck.
+- Vite production build.
+- Windows launcher smoke.
+
 ## Not implemented
 
 - Queue and reading engine are not wired into server runtime, Socket.IO or UI.
