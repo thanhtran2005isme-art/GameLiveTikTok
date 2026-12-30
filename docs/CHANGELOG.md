@@ -44,3 +44,10 @@
 - Preserved legacy Boss Battle dashboard at `/boss`.
 - Added session unit tests and Socket.IO dashboard-to-overlay integration coverage.
 - CI run [52700683366](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52700683366) passed 96/96 tests, typecheck, production build, startup smoke and Windows launcher smoke.
+
+
+## 2026-12-30 — P3 host/dealing prototype
+- Added animated host stage with the available Spine 2D fallback.
+- Added perspective deck/table, per-card travel and flip animations.
+- Kept reveal count controlled by the server.
+- Documented missing GLB model as a blocker for the real 3D character.

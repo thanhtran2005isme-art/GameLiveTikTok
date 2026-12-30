@@ -79,3 +79,13 @@ npm run build
 Keep Tarot work on `tiktok-live-game-2`; keep `main` unchanged. Real TikTok LIVE integration is intentionally disabled.
 
 CI validation: [run 52700683366](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52700683366) passed **96/96 tests**, startup smoke, TypeScript typecheck, production build and Windows launcher smoke.
+
+
+## P3 host and dealing prototype
+
+- The overlay now includes an animated host stage and a perspective card table.
+- The repository's `69/Hero_69.json` asset is a **2D Spine 3.8.75 skeleton** (35 bones, 33 slots, 14 animations), not a 3D model.
+- Temporary host animation mapping: `idling` for idle, `standby` while starting/shuffling, and `swipe` for each deal. These are reused 2D clips, not purpose-built Tarot motions.
+- Deck prop, card travel and card flips use CSS 3D transforms. FREE/PRIORITY show 3 positions; PREMIUM shows 5.
+- A real 3D character is still pending. Add a licensed/owned rigged model at `public/assets/tarot/host/tarot-reader.glb` with animation clips for Idle, Shuffle, Draw/Deal and Reveal. See `public/assets/tarot/host/README.md`.
+- The host stage remains a fallback presentation until that GLB asset is supplied; do not describe the current Spine character as 3D.

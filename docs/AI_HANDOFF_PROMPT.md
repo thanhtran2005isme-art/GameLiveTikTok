@@ -58,3 +58,12 @@ Run `npm test`, `npm run typecheck` and `npm run build`. Report CI results separ
 - Latest P2 implementation commit: `90d6852b608347de6bcfbcdfc45710994ed9be1c`.
 - CI [run 52700683366](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52700683366) passed 96/96 tests, typecheck, production build, startup smoke and Windows launcher smoke.
 - Manual browser, visual 9:16 composition and TikTok LIVE Studio capture are still to be checked by the project owner.
+
+
+## P3 current state
+- `src/tarot/TarotHostStage.tsx` adds the overlay host stage and card dealing.
+- Available `69/Hero_69.json` is Spine 3.8.75 2D, 35 bones, 33 slots, 14 animations; it is not a 3D model.
+- Temporary mapping: idle=`idling`, shuffle/start=`standby`, deal=`swipe`. These are placeholders, not dedicated Tarot clips.
+- Deck/table/cards use CSS 3D transforms and reveal only after the server's `revealedCardCount` advances.
+- A true 3D host is blocked until a rigged GLB/GLTF model is supplied. Expected path and animation contract: `public/assets/tarot/host/README.md`.
+- Do not claim P3 3D character complete until the actual rigged model is loaded and browser/WebGL validated.

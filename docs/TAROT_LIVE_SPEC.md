@@ -221,3 +221,13 @@ A future TikTok adapter should normalize real comments and gift events into the 
 - The overlay receives the same snapshot and shows only the first `revealedCardCount` cards. After completion it can show the last completed reading until the next one starts.
 - Queue and session state are in memory for this MVP. Server restart clears the session.
 - No TikTok API or account credentials are used. Gift coin values are test inputs, not a live gift catalog mapping.
+
+
+## 15. P3 host and dealing prototype
+
+- The overlay host stage loads the existing Hero_69 Spine skeleton as a temporary 2D character fallback.
+- Hero_69 is a Spine 3.8.75 2D skeleton (35 bones, 33 slots, 14 animations), not a 3D mesh.
+- Current placeholder animation mapping: `idling` for idle, `standby` for start/shuffle and `swipe` for each deal.
+- Deck prop, table and card objects use CSS perspective transforms. One server reveal increment starts one card travel/flip animation.
+- FREE/PRIORITY display three card positions; PREMIUM displays five.
+- A true 3D host requires an owned/licensed rigged GLB/GLTF model with hand/table anchors and Idle, Shuffle, Draw/Deal and Reveal clips. The required asset contract is in `public/assets/tarot/host/README.md`.

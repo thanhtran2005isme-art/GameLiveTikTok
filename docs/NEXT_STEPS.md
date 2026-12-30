@@ -43,14 +43,17 @@
 - [x] Tests cover gift upgrades, pending credit, repeat gifts, active-reading immutability and reveal progression.
 - [x] Full CI: [run 52700683366](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52700683366), 96/96 tests, typecheck, production build, startup smoke and Windows launcher smoke passed.
 
-## P3 — 3D host and synchronized dealing (next)
+## P3 — Host and synchronized dealing prototype (partial)
 
-1. Add the 3D character scene to `/tarot-live` without changing the server session contract.
-2. Load a rigged GLB and verify idle, shuffle, draw, deal and reveal animations.
-3. Add a deck prop and card objects aligned to the character's hand/table anchors.
-4. Trigger one draw/deal animation for each server reveal event.
-5. FREE/PRIORITY reveal three cards; PREMIUM reveals five.
-6. Preserve a non-3D fallback overlay when WebGL or model assets are unavailable.
+1. [x] Add a host stage to `/tarot-live` without changing the server session contract.
+2. [x] Reuse the existing Hero_69 Spine 2D model as a temporary character fallback; map idle/start/deal to existing clips.
+3. [x] Add a perspective deck prop, table, card travel and 3D flip presentation using CSS transforms.
+4. [x] Trigger one deal/flip sequence for each server reveal increment.
+5. [x] FREE/PRIORITY render three cards; PREMIUM renders five.
+6. [x] Preserve an illustrated fallback if the Spine assets fail to load.
+7. [ ] Supply a rigged GLB/GLTF character with hand/table anchors and dedicated Idle, Shuffle, Draw/Deal and Reveal clips.
+8. [ ] Replace the Spine fallback with the real 3D model; validate model scale, lighting, camera and animation timing.
+9. [ ] Browser/WebGL visual check at 9:16 and TikTok LIVE Studio capture check.
 
 ## P4 — Production readiness
 

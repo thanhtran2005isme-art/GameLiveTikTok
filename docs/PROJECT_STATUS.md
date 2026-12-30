@@ -3,7 +3,7 @@
 **Date:** 2026-12-30  
 **Branch:** `tiktok-live-game-2`  
 **Environment:** Zorin OS / Linux, Node.js 22  
-**Phase:** P2 Simulation Mode implemented; P3 3D host and synchronized dealing next.
+**Phase:** P2 complete; P3 host/dealing prototype implemented with a 2D Spine fallback. Actual 3D character model is blocked on a GLB asset.
 
 ## Accepted rules
 
@@ -30,6 +30,9 @@
 | HTTP snapshot | Done | `GET /api/tarot/snapshot` |
 | Tarot Dashboard | Done | Comment form, gift simulator, two queues and admin controls |
 | 9:16 Live Overlay | Done | Receives snapshots and reveals cards one by one |
+| Host stage | Prototype | Existing Hero_69 Spine 2D fallback, idle/start/deal clip mapping |
+| 3D card presentation | Prototype | CSS perspective deck, table, card travel and flip |
+| Rigged 3D host | Blocked | No GLB/GLTF/FBX/VRM model in repository |
 | Tests | Passed | 96/96 full suite; includes session and Socket.IO integration |
 
 ## P2 behavior
@@ -54,11 +57,11 @@
 
 ## Not implemented
 
-- 3D host character, deck prop, shuffle/draw/deal animations.
+- Actual 3D host mesh/rig and dedicated shuffle/draw/deal animation clips; current character is a 2D Spine fallback.
 - Real TikTok LIVE event integration.
 - Persistent database storage; queue state is in memory and resets when the server restarts.
 - Authentication for remote administration; keep the backend bound to localhost during simulation.
 
 ## Next
 
-Build the 3D host and synchronize idle, shuffle, draw, deal and flip animations with the existing TarotSession state. Do not move queue decisions or card selection into the browser.
+Obtain a rigged GLB host with hand/table anchors and Idle, Shuffle, Draw/Deal and Reveal clips; replace the temporary Spine 2D fallback while keeping the existing server reveal contract.

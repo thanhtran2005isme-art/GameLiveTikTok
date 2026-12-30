@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import TarotHostStage from './TarotHostStage';
 import { io, type Socket } from 'socket.io-client';
 import type { ClientToServerEvents, ServerToClientEvents } from '../../shared/types';
 import type { TarotSessionSnapshot } from '../../shared/tarot-types';
@@ -42,27 +43,13 @@ export default function TarotLiveOverlay() {
             <p className="tarot-overlay-question">{reading.question}</p>
             <div className="tarot-overlay-progress"><i style={{ width: (revealedCount / reading.cardCount * 100) + '%' }} /></div>
             <div className="tarot-overlay-progress-label">{revealedCount}/{reading.cardCount} LÁ ĐÃ LẬT</div>
-            <div className={'tarot-overlay-cards tarot-overlay-count-' + reading.cardCount}>
-              {reading.cards.map((card, index) => {
-                const shown = index < revealedCount;
-                return (
-                  <article className={'tarot-overlay-card' + (shown ? ' shown' : ' hidden')} key={card.cardId}>
-                    {shown ? (
-                      <>
-                        <img src={card.imagePath} alt={card.nameVi} />
-                        <div className="tarot-overlay-card-text"><small>{card.positionLabel}</small><strong>{card.nameVi}</strong><span>{card.orientationLabel} · {card.keywords.slice(0, 2).join(' / ')}</span><p>{card.topicInterpretation}</p></div>
-                      </>
-                    ) : <div className="tarot-overlay-card-back"><span>✦</span><small>LÁ {index + 1}</small></div>}
-                  </article>
-                );
-              })}
-            </div>
+            <TarotHostStage reading={reading} active={Boolean(active)} revealedCardCount={revealedCount} />
             {finished && <div className="tarot-overlay-summary"><small>THÔNG ĐIỆP TỔNG HỢP</small><p>{reading.summary}</p><p>{reading.advice}</p></div>}
             <p className="tarot-overlay-disclaimer">{reading.disclaimer}</p>
           </section>
         ) : (
           <section className="tarot-overlay-waiting">
-            <div className="tarot-overlay-orbit">✦</div>
+            <TarotHostStage reading={null} active={false} revealedCardCount={0} />
             <span>CHỜ LƯỢT TRẢI BÀI TIẾP THEO</span>
             <h1>Thông điệp dành cho bạn</h1>
             <p>Comment chủ đề và câu hỏi để tham gia hàng chờ Tarot LIVE.</p>

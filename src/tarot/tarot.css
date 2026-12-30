@@ -16,3 +16,69 @@
 @media(max-width:1050px){.tarot-workspace{grid-template-columns:1fr}.tarot-right-column{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.tarot-intro{align-items:start;flex-direction:column}.tarot-stats{width:100%}.tarot-stats div{flex:1}}
 @media(max-width:680px){.tarot-dashboard{width:calc(100% - 24px);padding-top:12px}.tarot-topbar{align-items:flex-start}.tarot-topbar-actions{justify-content:flex-end}.tarot-connection{width:100%;justify-content:flex-end}.tarot-topbar-actions .tarot-button{min-height:34px;padding:0 9px;font-size:8px}.tarot-brand strong{font-size:14px}.tarot-brand small{font-size:7px}.tarot-intro{padding:25px 0 18px}.tarot-stats{gap:6px}.tarot-stats div{min-width:0;padding:10px}.tarot-stats small{font-size:7px}.tarot-stats strong{font-size:20px}.tarot-panel{padding:14px}.tarot-form{grid-template-columns:1fr}.tarot-question-field,.tarot-form-footer{grid-column:auto}.tarot-form-footer{align-items:flex-start;flex-direction:column}.tarot-gift-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.tarot-right-column{grid-template-columns:1fr}.tarot-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tarot-admin-controls .tarot-button{flex:1 1 100%}.tarot-footer{font-size:7px}.tarot-overlay-frame{padding:15px 12px 12px}.tarot-overlay-cards{gap:5px}.tarot-overlay-card-text{padding:5px}.tarot-overlay-card-text p{font-size:7px}.tarot-overlay-card-text strong{font-size:9px}.tarot-overlay-card-text span{font-size:6px}.tarot-overlay-viewer h1{font-size:24px}.tarot-overlay-question{font-size:9px}}
 @media(max-width:420px){.tarot-overlay-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.tarot-overlay-card-text p{font-size:7px}}
+
+
+/* P3 Tarot host stage: 2D Spine host fallback + perspective card/table animation.
+   Replace the host sprite with a rigged GLB when a licensed 3D character is supplied. */
+.tarot-host-stage{display:grid;width:100%;gap:10px;margin-top:12px;perspective:1100px}
+.tarot-host-scene{position:relative;isolation:isolate;min-height:194px;overflow:hidden;border:1px solid rgba(221,190,131,.2);border-radius:12px;background:radial-gradient(ellipse at 36% 42%,rgba(125,88,127,.36),rgba(35,27,45,.72) 42%,rgba(10,12,22,.97) 100%);box-shadow:inset 0 0 42px rgba(195,151,88,.07)}
+.tarot-host-scene:after{position:absolute;z-index:-1;content:"";left:7%;right:7%;bottom:17px;height:24px;border-radius:50%;background:rgba(0,0,0,.42);filter:blur(12px)}
+.tarot-host-scene-glow{position:absolute;z-index:-1;left:12%;top:8%;width:46%;height:78%;border-radius:50%;background:rgba(210,164,106,.14);filter:blur(26px)}
+.tarot-host-character-wrap{position:absolute;left:1%;bottom:7px;width:43%;height:190px;display:flex;align-items:flex-end;justify-content:center;overflow:visible}
+.tarot-host-character{position:absolute;inset:0;overflow:visible}
+.tarot-host-character .spine-player{width:100%;height:100%;background:transparent!important;overflow:visible}
+.tarot-host-character .spine-player canvas{display:block;width:100%;height:100%;background:transparent!important;transform:scale(1.12);transform-origin:50% 100%}
+.tarot-host-copy{position:absolute;left:42%;top:29%;display:grid;gap:5px;max-width:30%;pointer-events:none}
+.tarot-host-eyebrow{color:#c9a978;font-size:7px;font-weight:800;letter-spacing:1.5px}
+.tarot-host-copy strong{color:#f0dfc0;font-family:Georgia,serif;font-size:clamp(12px,2vw,17px);font-weight:500}
+.tarot-host-copy small{color:#b5a68d;font-size:7px;line-height:1.5}
+.tarot-host-copy .tarot-host-error{color:#e8a6a0;overflow-wrap:anywhere}
+.tarot-host-deck-prop{position:absolute;right:8%;bottom:30px;width:76px;height:94px;transform:perspective(500px) rotateX(14deg) rotateZ(9deg);transform-style:preserve-3d}
+.tarot-deck-layer,.tarot-deck-top{position:absolute;inset:0;border:1px solid rgba(230,201,143,.65);border-radius:7px;background:repeating-linear-gradient(45deg,#352a43,#352a43 5px,#29223a 5px,#29223a 10px);box-shadow:2px 3px 0 #100f1b,4px 6px 0 #a47c4e,6px 9px 0 #171321}
+.deck-layer-one{transform:translate(-7px,-8px)}.deck-layer-two{transform:translate(-4px,-4px)}.deck-layer-three{transform:translate(-2px,-2px)}
+.tarot-deck-top{display:grid;place-items:center;background:radial-gradient(circle,#67503c,#2a2037 62%,#181725);box-shadow:0 4px 10px rgba(0,0,0,.35)}
+.tarot-deck-top:before{position:absolute;inset:6px;content:"";border:1px solid rgba(225,194,134,.7);border-radius:4px}
+.tarot-deck-top i{color:#ebd19a;font-size:24px;font-style:normal}
+.tarot-host-deck-prop small{position:absolute;top:104px;left:50%;width:120px;transform:translateX(-50%);color:#c8ad7e;text-align:center;font-size:7px;letter-spacing:1px}
+.tarot-host-model-note{position:absolute;left:10px;bottom:7px;color:rgba(219,194,151,.65);font-size:6px;font-weight:800;letter-spacing:.7px}
+.tarot-host-star{position:absolute;color:rgba(229,194,137,.65);animation:tarot-host-twinkle 3s ease-in-out infinite}
+.tarot-host-star-one{top:22px;left:52%;font-size:14px}.tarot-host-star-two{top:54px;right:23%;font-size:10px;animation-delay:1.2s}
+.tarot-host-motion-shuffle .tarot-host-deck-prop{animation:tarot-deck-shuffle .32s ease-in-out 4}
+.tarot-host-motion-deal .tarot-host-deck-prop{animation:tarot-deck-deal .82s ease-in-out}
+.tarot-host-character-fallback{position:absolute;left:50%;bottom:7px;width:92px;height:168px;transform:translateX(-50%)}
+.tarot-fallback-head{position:absolute;left:32px;top:4px;width:31px;height:36px;border-radius:48% 48% 44% 44%;background:linear-gradient(120deg,#f0d7b4,#8f6e5c);box-shadow:inset -5px -2px 0 rgba(28,20,30,.3)}
+.tarot-fallback-body{position:absolute;left:16px;top:39px;width:64px;height:112px;border-radius:18px 18px 8px 8px;background:linear-gradient(100deg,#d5bd91,#433047 58%,#1b1729);clip-path:polygon(22% 0,78% 0,100% 100%,0 100%)}
+.tarot-fallback-arm{position:absolute;top:48px;width:17px;height:91px;border-radius:12px;background:linear-gradient(90deg,#d4b98d,#49374a);transform-origin:top center}
+.tarot-fallback-arm-left{left:16px;transform:rotate(18deg)}.tarot-fallback-arm-right{right:12px;transform:rotate(-25deg)}
+.tarot-host-table{position:relative;padding:10px 10px 12px;border:1px solid rgba(221,190,131,.2);border-radius:11px;background:linear-gradient(160deg,rgba(57,43,51,.95),rgba(21,19,31,.98));box-shadow:0 10px 28px rgba(0,0,0,.22),inset 0 0 30px rgba(201,163,101,.05);transform:rotateX(1deg);transform-origin:top center}
+.tarot-host-table:before{position:absolute;z-index:0;content:"";inset:5px;border:1px solid rgba(221,190,131,.08);border-radius:8px;pointer-events:none}
+.tarot-host-table-header{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 2px 9px;color:#c9ad7b;font-size:7px;letter-spacing:.8px}
+.tarot-host-table-header strong{color:#e9d4ad;font-size:7px}
+.tarot-host-card-grid{position:relative;z-index:1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px 6px;align-items:start}
+.tarot-host-card{grid-column:span 2;min-width:0;aspect-ratio:0.66;perspective:900px;transform-style:preserve-3d;position:relative}
+.tarot-host-card:nth-child(4){grid-column:2 / span 2}.tarot-host-card:nth-child(5){grid-column:4 / span 2}
+.tarot-host-card-inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .62s cubic-bezier(.2,.75,.2,1)}
+.tarot-host-card.is-face-up .tarot-host-card-inner{transform:rotateY(180deg)}
+.tarot-host-card.is-dealing{animation:tarot-card-fly .82s cubic-bezier(.18,.76,.25,1) both;z-index:5}
+.tarot-host-card-back,.tarot-host-card-front{position:absolute;inset:0;overflow:hidden;border:1px solid rgba(231,203,151,.72);border-radius:6px;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 7px 14px rgba(0,0,0,.28)}
+.tarot-host-card-back{display:grid;place-content:center;justify-items:center;gap:5px;background:repeating-linear-gradient(45deg,#392c48,#392c48 5px,#29233b 5px,#29233b 10px)}
+.tarot-host-card-back:before{position:absolute;content:"";inset:5px;border:1px solid rgba(230,200,142,.66);border-radius:3px}
+.tarot-host-card-back span{color:#e8cb91;font-size:clamp(17px,4vw,25px)}.tarot-host-card-back small{color:#d5bb8a;font-size:7px;letter-spacing:1px}
+.tarot-host-card-front{transform:rotateY(180deg);display:flex;flex-direction:column;background:#17131f}
+.tarot-host-card-front img{width:100%;height:55%;min-height:0;object-fit:cover;display:block}
+.tarot-host-card-front.is-reversed img{transform:rotate(180deg)}
+.tarot-host-card-caption{min-height:0;flex:1;overflow:hidden;padding:5px 6px;background:linear-gradient(180deg,#211a29,#12131e)}
+.tarot-host-card-caption small,.tarot-host-card-caption strong,.tarot-host-card-caption span{display:block}
+.tarot-host-card-caption small{overflow:hidden;color:#c5a66e;font-size:6px;line-height:1.3;white-space:nowrap;text-overflow:ellipsis}
+.tarot-host-card-caption strong{margin:3px 0;color:#f0dfc1;font-family:Georgia,serif;font-size:clamp(8px,1.7vw,11px);line-height:1.2}
+.tarot-host-card-caption span{overflow:hidden;color:#d0b27a;font-size:6px;white-space:nowrap;text-overflow:ellipsis}
+.tarot-host-card-caption p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin:4px 0 0;color:#c4b7a4;font-size:6px;line-height:1.45}
+.tarot-host-reading-summary{position:relative;z-index:1;margin-top:10px;padding:9px 10px;border-left:2px solid #c5a16b;background:rgba(194,157,99,.08)}
+.tarot-host-reading-summary small{color:#e5c990;font-size:7px;letter-spacing:1px}.tarot-host-reading-summary p{margin:5px 0 0;color:#d2c3a9;font-size:8px;line-height:1.5}
+.tarot-host-empty-deck{min-height:112px;display:grid;place-content:center;justify-items:center;gap:6px;text-align:center}
+.tarot-host-empty-deck span{color:#e2c28c;font-size:25px}.tarot-host-empty-deck strong{color:#ebdec6;font-family:Georgia,serif;font-size:13px;font-weight:500}.tarot-host-empty-deck small{color:#a99a83;font-size:8px}
+@keyframes tarot-host-twinkle{0%,100%{opacity:.35;transform:scale(.85)}50%{opacity:1;transform:scale(1.2)}}
+@keyframes tarot-deck-shuffle{0%,100%{transform:perspective(500px) rotateX(14deg) rotateZ(9deg) translateX(0)}25%{transform:perspective(500px) rotateX(14deg) rotateZ(-5deg) translateX(-5px)}75%{transform:perspective(500px) rotateX(14deg) rotateZ(15deg) translateX(5px)}}
+@keyframes tarot-deck-deal{0%{transform:perspective(500px) rotateX(14deg) rotateZ(9deg) translate(0,0)}55%{transform:perspective(500px) rotateX(14deg) rotateZ(-8deg) translate(-20px,-18px)}100%{transform:perspective(500px) rotateX(14deg) rotateZ(9deg) translate(0,0)}}
+@keyframes tarot-card-fly{0%{transform:translate(120px,-140px) rotateZ(18deg) scale(.65);opacity:.15}65%{transform:translate(-5px,5px) rotateZ(-3deg) scale(1.04);opacity:1}100%{transform:translate(0,0) rotateZ(0) scale(1);opacity:1}}
+@media(max-width:430px){.tarot-host-scene{min-height:174px}.tarot-host-character-wrap{height:170px;width:44%}.tarot-host-deck-prop{right:6%;transform:perspective(500px) rotateX(14deg) rotateZ(9deg) scale(.82)}.tarot-host-copy{left:40%;top:27%;max-width:34%}.tarot-host-card-grid{gap:6px 4px}.tarot-host-card-caption{padding:4px}.tarot-host-card-caption p{-webkit-line-clamp:2}.tarot-host-table{padding:8px 7px}.tarot-host-card{aspect-ratio:.68}}

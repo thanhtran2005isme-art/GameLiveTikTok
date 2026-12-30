@@ -66,3 +66,12 @@ Simulation Mode (current)     TikTok LIVE (future, disabled)
 The Tarot runtime is now wired for local Simulation Mode. It remains in-memory and does not connect to TikTok.
 
 - PREMIUM card interpretations include extra per-position context and a more detailed reflective next-step prompt; FREE/PRIORITY use concise standard interpretations.
+
+
+## P3 host/dealing prototype
+
+- `src/tarot/TarotHostStage.tsx` loads the available Hero_69 Spine 2D skeleton as a temporary character fallback.
+- Current animation mapping is `idling` (idle), `standby` (start/shuffle placeholder) and `swipe` (deal placeholder). The source model has no purpose-built Tarot shuffle or card-deal clips.
+- The deck prop, table and card objects use CSS perspective/3D transforms. A server reveal increment starts a deal motion; after the deal transition the corresponding card flips face-up.
+- The server remains authoritative. `TarotSession.revealNextCard()` controls which card may be revealed; the client only animates that state.
+- **Actual 3D host is not included yet.** No GLB/GLTF/FBX/VRM model exists in the current repository. See `public/assets/tarot/host/README.md` for the required asset contract.

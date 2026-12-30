@@ -77,3 +77,13 @@
 **Verification:** [CI run 52700683366](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52700683366) on commit `90d6852` passed 96/96 tests, startup smoke, typecheck, production build and Windows launcher smoke. Manual browser rendering and TikTok LIVE Studio capture have not been performed.
 
 **Next:** build the 3D host and synchronized card dealing using the existing session/reveal contract.
+
+
+## 2026-12-30 — Session 06: P3 host/dealing prototype
+
+- Added `TarotHostStage` to the 9:16 overlay.
+- Reused the existing Hero_69 Spine 2D skeleton as a temporary host fallback; idle/start/deal actions map to existing `idling`, `standby` and `swipe` clips.
+- Added a perspective deck prop and table plus card travel and flip transitions using CSS 3D transforms.
+- Each server reveal increment animates one card; the number of positions remains 3 for FREE/PRIORITY and 5 for PREMIUM.
+- Confirmed the repository has no rigged 3D model. A real 3D host is blocked on a GLB/GLTF asset with hand/table anchors and dedicated animation clips.
+- CI and browser/WebGL visual verification are pending.

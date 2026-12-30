@@ -81,3 +81,11 @@
 - **Reason:** Comments and simulated gifts from the same nickname must resolve to the same queue identity.
 - **Consequence:** Two simulated viewers using the same nickname share one identity; a real adapter must use the platform user ID instead.
 - **Status:** Accepted.
+
+
+## ADR-TAROT-014 — Keep the P3 host replaceable until a 3D model is supplied
+- **Date:** 2026-12-30
+- **Decision:** Use the existing Hero_69 Spine 2D skeleton as a temporary host fallback and keep the card/table stage independent of the character implementation.
+- **Reason:** The repository has no rigged 3D model. This lets card dealing and server synchronization be developed without misrepresenting a 2D asset as 3D.
+- **Consequence:** Replace the fallback with a rigged GLB when an owned/licensed model with required clips and anchors is available.
+- **Status:** Accepted.
