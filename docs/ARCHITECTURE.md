@@ -1,59 +1,66 @@
 # Architecture — Tarot LIVE
 
-## Target architecture
+## Target flow
 
 ```text
-TikTok LIVE (future event source)       Simulation Mode (current event source)
-                \                         /
-                 \                       /
-                  -> Normalized Live Event Adapter
-                              |
-                       Queue Manager
-                              |
-                    Tarot Reading Engine
-                              |
-                    Authoritative Session State
-                              |
-                         Socket.IO
-                       /           \
-              Admin Dashboard    9:16 Live Overlay
-                                     |
-                             3D host + deck + cards
-                                     |
-                               TikTok LIVE Studio
-                               (capture only)
+Simulation Mode (current)     TikTok LIVE (future, disabled)
+            \                    /
+             -> Normalized Live Event
+                         |
+                   Queue Manager
+                         |
+                Tarot Reading Engine
+                         |
+              Authoritative Session
+                         |
+                     Socket.IO
+                   /           \
+            Admin Dashboard   9:16 Live Overlay
+                                  |
+                          3D host + deck + cards
+                                  |
+                            TikTok LIVE Studio
+                            (capture only)
 ```
 
-## Modules
+## Implemented domain modules
 
-- `shared/tarot-types.ts`: topic, tier, queue ticket, gift, reading and socket contracts.
-- `server/src/tarot/QueueManager.ts`: FIFO lanes, paid tier ordering and 2-paid-to-1-free fairness.
-- `server/src/tarot/TarotDeck.ts`: unbiased card selection, upright/reversed orientation.
-- `server/src/tarot/ReadingEngine.ts`: 3-card and 5-card spreads plus structured interpretations.
-- `server/src/adapters/SimulationAdapter.ts`: local comments and simulated gifts.
-- Future `server/src/adapters/TikTokAdapter.ts`: normalize real platform comments/gifts to the same contracts; not implemented or active.
-- `src/tarot-admin/`: queue and session control dashboard.
-- `src/tarot-live/`: portrait live overlay and 3D host scene.
+- `shared/tarot-types.ts`: topics, tiers, request/gift inputs, queue ticket, tier policy and snapshot.
+- `server/src/tarot/QueueManager.ts`: FREE FIFO, paid tier ordering, 2:1 fairness, gift upgrades/accumulation, pending credits, unlimited requests and active ticket lifecycle.
+- `server/src/tarot/QueueManager.test.ts`: 23 targeted acceptance/boundary tests.
+
+## Planned modules
+
+- `server/src/tarot/TarotDeck.ts`: unbiased draw and upright/reversed orientation.
+- `server/src/tarot/ReadingEngine.ts`: 3-card and 5-card spreads with structured interpretations.
+- Simulation adapter for local comments and coin-valued gifts.
+- `src/tarot-admin/`: queue/session dashboard.
+- `src/tarot-live/`: portrait live overlay and 3D host.
 
 ## Queue contract
 
-See [TAROT_LIVE_SPEC.md](TAROT_LIVE_SPEC.md). Queue selection is deterministic:
-- paid order: PREMIUM, then PRIORITY, FIFO within tier;
-- at most two consecutive paid tickets while a FREE ticket is waiting;
-- choose FREE after two paid tickets;
-- fallback to whichever lane is non-empty;
-- no user reading quota.
+QueueManager is a pure domain module, not yet wired into server or UI.
 
-A queue ticket is immutable in identity and question. Gift upgrades can change tier while the ticket is waiting, but never after its reading has started. A gift received during an active reading applies to the viewer's oldest waiting ticket, or creates a separate request if there is no waiting ticket and enough topic/question context is available.
+- FREE requests enter FIFO.
+- PRIORITY (1–9 coins) and PREMIUM (10+ coins) enter the paid queue.
+- PREMIUM is selected before PRIORITY; FIFO within each tier.
+- Paid FIFO uses a dedicated queue sequence assigned when a ticket enters its current paid tier. Upgrading FREE → PRIORITY or PRIORITY → PREMIUM joins the tail of that tier.
+- If FREE waits and two paid readings have been selected consecutively, FREE is selected next.
+- If one lane is empty, continue the other.
+- No per-user quota; every valid request is a separate ticket.
+- Gift applies to the oldest waiting ticket. If none waits, hold credit for next request unless explicit topic/question create a ticket.
+- Gift never mutates active ticket.
 
-## Reading contract
+## Tier policy
 
-- FREE / PRIORITY: 3 unique cards.
-- PREMIUM: 5 unique cards.
-- Cards and orientation are selected independently of gift value.
-- The server owns the selected spread and publishes the reveal sequence; clients only animate the authoritative sequence.
-- Interpretations are structured data, not arbitrary UI strings.
+| Tier | Gift coins | Cards | Interpretation |
+|---|---:|---:|---|
+| FREE | 0 | 3 | STANDARD |
+| PRIORITY | 1–9 | 3 | STANDARD |
+| PREMIUM | 10+ | 5 | DETAILED |
+
+Defaults: priority threshold 1, premium threshold 10, max paid streak 2. Constructor options can override them.
 
 ## Runtime status
 
-This branch is currently at specification stage. The inherited Boss Battle runtime must be replaced or isolated as the Tarot application is implemented. Do not present this architecture as already running.
+Queue domain and tests are implemented. TarotDeck, ReadingEngine, server wiring, Socket.IO, admin UI, live overlay and 3D host remain unimplemented.

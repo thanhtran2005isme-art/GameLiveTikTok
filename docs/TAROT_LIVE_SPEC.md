@@ -34,7 +34,7 @@ Maintain two logical queues:
 
 Within the paid queue:
 1. PREMIUM is selected before PRIORITY.
-2. Within the same paid tier, preserve FIFO order by accepted time and ticket ID.
+2. Within the same paid tier, preserve FIFO order by the time a ticket enters that tier and its queue sequence. If a FREE ticket is upgraded to PRIORITY, or PRIORITY to PREMIUM, it joins the tail of the new tier.
 
 Selection algorithm:
 1. If both queues contain requests and two paid readings have been served consecutively, select the oldest FREE request and reset the paid streak to zero.
@@ -85,8 +85,9 @@ Do not require public full name, date of birth, phone number, address or other s
 
 If a gift arrives without a pending request:
 - If the gift has an explicitly configured topic mapping, create a request in that topic and prompt the viewer to add a question.
-- Otherwise create a pending "topic/question needed" request or ask the viewer to comment with a topic; do not invent a personal question.
-- Gifts sent during an active reading do not change cards already drawn. Apply them to the viewer's oldest waiting ticket, or create a new ticket if no waiting ticket exists.
+- Otherwise hold the gift value as pending credit and ask the viewer to comment with a topic and question; do not invent a personal question.
+- If no waiting ticket exists and the gift includes explicit topic and question, a new ticket may be created directly.
+- Gifts sent during an active reading do not change cards already drawn. Apply them to the viewer's oldest waiting ticket; if none waits, hold credit for the next request.
 
 ## 6. Spreads
 

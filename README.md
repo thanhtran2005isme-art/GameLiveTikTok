@@ -1,65 +1,56 @@
 # Tarot LIVE
 
-> A browser-based TikTok LIVE tarot experience. A 3D host shuffles and deals cards one by one while a realtime queue selects viewers from free and gift-priority lanes.
+> TikTok LIVE Tarot experience: viewers register with comments, gifts improve queue priority and reading depth, and a 3D host shuffles and deals cards one by one.
 
-**Active branch:** `tiktok-live-game-2`  
-**Development OS:** Zorin OS / Linux  
-**Current phase:** Product specification accepted; Tarot runtime implementation has not started.  
-**Input mode:** Local Simulation Mode first. TikTok LIVE API is not connected.
+**Branch:** `tiktok-live-game-2`  
+**Development OS:** Zorin OS / Linux · Node.js 22  
+**Current phase:** Queue Manager domain implemented; Tarot UI, deck and 3D host are not implemented yet.  
+**Input:** Simulation Mode first; no real TikTok LIVE connection.
 
-## Product rules
+## Accepted reading tiers
 
-- Every viewer can request a FREE reading: 3 cards, FIFO.
-- A gift worth 1–9 coins creates or upgrades a PRIORITY request: 3 cards, priority queue.
-- A gift worth 10 or more coins creates or upgrades a PREMIUM request: 5 cards, detailed interpretation, highest paid priority.
-- Queue fairness: two paid readings, then one FREE reading when a FREE request is waiting.
-- If no paid request exists, serve FREE requests FIFO. If no FREE request exists, continue paid requests.
-- No per-user reading limit. Every valid request is a separate ticket, including repeat requests from the same viewer.
-- Gift tier changes queue position and reading depth, never the positivity or certainty of the card result.
+| Tier | Entry | Cards | Interpretation | Queue |
+|---|---|---:|---|---|
+| FREE | Comment, no gift required | 3 | Standard | FIFO free queue |
+| PRIORITY | Gift 1–9 coins by default | 3 | Standard | Paid priority |
+| PREMIUM | Gift >=10 coins by default | 5 | Detailed | Highest paid tier |
 
-Full accepted specification: [docs/TAROT_LIVE_SPEC.md](docs/TAROT_LIVE_SPEC.md).
+- PREMIUM before PRIORITY; FIFO within each tier.
+- At most two paid readings consecutively while FREE is waiting, then one FREE.
+- If one lane is empty, continue the other lane.
+- Unlimited requests per viewer; each valid request is a separate ticket.
+- Gifts upgrade the viewer's oldest waiting ticket. If none waits, gift credit is held for their next request.
+- A gift never mutates an active reading or biases card selection.
 
-## Viewer comment examples
+Full specification: [docs/TAROT_LIVE_SPEC.md](docs/TAROT_LIVE_SPEC.md).
 
-```text
-LOVE | Người ấy có thật lòng với mình không?
-CAREER | Công việc hiện tại có nên tiếp tục không?
-MONEY | Tài chính 3 tháng tới cần chú ý điều gì?
-FAMILY | Làm sao cải thiện mối quan hệ trong gia đình?
-SELF | Mình đang cần thay đổi điều gì?
-FUTURE | Cơ hội nào nên chú ý trong thời gian tới?
-```
+## Queue Manager
 
-Do not request full legal names, dates of birth, phone numbers or addresses in public chat. Nickname, topic and question are enough for Tarot.
+- Types: `shared/tarot-types.ts`
+- Engine: `server/src/tarot/QueueManager.ts`
+- Tests: `server/src/tarot/QueueManager.test.ts`
+- API: `addRequest()`, `applyGift()`, `startNext()`, `completeActive()`, `getSnapshot()`.
 
-## Technology direction
+This is currently a tested domain module, not yet connected to Socket.IO or the Tarot UI.
 
-- Frontend: React + TypeScript + Vite.
-- Backend: Node.js + TypeScript.
-- Realtime: Socket.IO.
-- 3D: Three.js / React Three Fiber.
-- Live broadcast: TikTok LIVE Studio captures the browser overlay.
-- Storage: start with SQLite or a durable local store; choose PostgreSQL if hosted multi-session operation is needed.
-
-## Zorin OS quick start
-
-This branch currently inherits the previous Boss Battle application shell. The Tarot UI and runtime are not implemented yet. Do not treat the old Boss Battle Dashboard or routes as the Tarot product.
-
-Check the local environment:
+## Zorin OS
 
 ```bash
-node -v
-npm -v
+cd ~/GameLiveTikTok
 git branch --show-current
+npm ci
+npm test
+npm run typecheck
+npm run build
 ```
 
-Expected branch: `tiktok-live-game-2`. The first implementation task is to create the Tarot queue domain and tests before wiring UI.
+Keep work on `tiktok-live-game-2`; keep `main` unchanged.
 
-## Project handoff
+## Handoff
 
-- [Current status](docs/PROJECT_STATUS.md)
+- [Status](docs/PROJECT_STATUS.md)
 - [Next steps](docs/NEXT_STEPS.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Decisions](docs/DECISIONS.md)
-- [Change history](docs/CHANGELOG.md)
 - [Development log](docs/DEVELOPMENT_LOG.md)
+- [Changelog](docs/CHANGELOG.md)

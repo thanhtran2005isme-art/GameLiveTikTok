@@ -2,34 +2,51 @@
 
 **Date:** 2026-12-30  
 **Branch:** `tiktok-live-game-2`  
-**Repository:** https://github.com/thanhtran2005isme-art/GameLiveTikTok  
-**Development environment:** Zorin OS / Linux  
-**Product phase:** Accepted specification; implementation not yet started.
+**Environment:** Zorin OS / Linux, Node.js 22  
+**Phase:** P0 Queue Manager implemented; P1 Tarot deck/reading engine next.
 
-## Accepted product rules
+## Accepted rules
 
 - FREE: 3 cards, FIFO.
-- PRIORITY: gift value 1–9 coins by default; 3 cards; paid queue.
-- PREMIUM: gift value >=10 coins by default; 5 cards; detailed reading; ahead of PRIORITY.
-- Fairness: at most two paid readings consecutively while FREE requests are waiting, then one FREE reading.
-- If there is no paid request, continue FREE FIFO. If there is no FREE request, continue paid queue.
-- No per-user reading limit. Every valid request is a separate ticket.
-- Gifts change queue priority and spread depth only; they do not bias the card draw or force a positive result.
-- TikTok integration is not active. Build and verify Simulation Mode first.
-- Full details and acceptance criteria: [TAROT_LIVE_SPEC.md](TAROT_LIVE_SPEC.md).
+- PRIORITY: 1–9 coins by default; 3 cards.
+- PREMIUM: 10+ coins by default; 5 cards and detailed interpretation; ahead of PRIORITY.
+- Two paid readings, then one FREE if FREE is waiting.
+- If a lane is empty, continue the other lane.
+- No per-user reading limit; every valid request is a distinct ticket.
+- Gifts upgrade the oldest waiting request; if none waits, credit the next request.
+- Gifts never mutate the active reading or bias card selection.
+- Real TikTok LIVE integration is not active. Simulation Mode comes first.
 
-## Inherited code warning
+## Implemented
 
-This branch was created from the existing Boss Battle repository. The current source tree still contains Boss Battle / Phaser / Spine code. It is not yet the Tarot runtime. Do not claim Tarot features are implemented until the new queue engine, reading engine, admin UI and live overlay exist and have tests.
+| Module | Status | Notes |
+|---|---|---|
+| Shared Tarot types | Done | Topics, requests, gifts, tiers, tickets and snapshots |
+| QueueManager | Done | FREE FIFO, PREMIUM > PRIORITY, 2:1 fairness |
+| Gift processing | Done | Accumulation, tier upgrades, pending credit |
+| Active ticket lifecycle | Done | One active ticket; gifts cannot mutate it |
+| Unlimited viewer requests | Done | No per-user quota |
+| Event idempotency | Done | Duplicate event IDs rejected |
+| Queue tests | Done | 23 targeted QueueManager cases |
+
+## CI evidence
+
+[Run 52694276117](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52694276117) on commit `3b47b01` passed:
+- 67/67 unit/integration tests.
+- Development startup smoke.
+- TypeScript typecheck.
+- Vite production build.
+- Windows launcher smoke.
+
+## Not implemented
+
+- QueueManager is not wired into server runtime, Socket.IO or UI.
+- TarotDeck and ReadingEngine.
+- Tarot simulation comments/gift controls.
+- Admin Dashboard and 9:16 live overlay.
+- 3D host, deck prop, dealing and card flip animation.
+- Real TikTok LIVE event integration.
 
 ## Next deliverable
 
-Implement the deterministic queue manager and shared Tarot request types, with tests for:
-- FREE FIFO;
-- PRIORITY FIFO;
-- PREMIUM ahead of PRIORITY;
-- 2 paid : 1 free fairness;
-- empty-lane fallback;
-- repeated requests from the same viewer;
-- gift-based tier upgrades;
-- duplicate event ID idempotency.
+Implement TarotDeck and ReadingEngine: unbiased card draws, no duplicate cards within one spread, upright/reversed orientation, three-card FREE/PRIORITY and five-card PREMIUM spreads.

@@ -21,3 +21,21 @@
 **Current state:** product specification documented on `tiktok-live-game-2`. Queue manager and Tarot UI have not yet been implemented.
 
 **Next:** implement QueueManager and acceptance tests before starting the 3D scene.
+
+
+## 2026-12-30 — Session 02: Implement Tarot Queue Manager
+
+**Implemented:**
+- Shared Tarot types and tier metadata.
+- FREE FIFO; paid queue PREMIUM → PRIORITY, FIFO within each tier.
+- Two-paid-to-one-free fairness and empty-lane fallback.
+- Gift accumulation on the oldest waiting request: 1–9 coins => PRIORITY / 3 cards; 10+ => PREMIUM / 5 cards / detailed interpretation.
+- Pending gift credit if no request waits; explicit topic/question can create a ticket.
+- Active tickets cannot be mutated by later gifts.
+- Unlimited distinct requests per viewer; duplicate event IDs are rejected.
+- Dedicated paid-tier sequence ensures upgrades join the tail of the new tier.
+- 23 targeted QueueManager tests.
+
+**Verification:** CI run [52694276117](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52694276117) on commit `3b47b01` passed 67/67 tests, startup smoke, typecheck, production build and Windows launcher smoke.
+
+**Next:** implement TarotDeck and ReadingEngine.

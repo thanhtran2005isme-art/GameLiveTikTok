@@ -1,77 +1,82 @@
 # Next steps — Tarot LIVE
 
-> Read this file first when resuming the Tarot branch. Do not follow the old Boss Battle handoff.
+> Continue on `tiktok-live-game-2`. Keep `main` unchanged.
 
 ## Current baseline
 
-- Project: Tarot LIVE.
-- Repository: https://github.com/thanhtran2005isme-art/GameLiveTikTok.
-- Required branch: `tiktok-live-game-2`.
-- Development OS: Zorin OS / Linux.
-- Product specification: [TAROT_LIVE_SPEC.md](TAROT_LIVE_SPEC.md).
-- Current state: specification is documented; application runtime still contains inherited Boss Battle code. Tarot features are not implemented yet.
-- Keep `main` unchanged. Do not merge this branch into main without explicit instruction.
+- Queue domain: `shared/tarot-types.ts`, `server/src/tarot/QueueManager.ts`.
+- Tests: `server/src/tarot/QueueManager.test.ts`.
+- Latest implementation commit: `3b47b01a8b9efba85b6b71506fdb9611ad08bc24`.
+- [CI run 52694276117](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52694276117): 67/67 tests, typecheck, build and Windows launcher smoke passed.
+- Queue Manager is not wired into server/Socket.IO/UI yet.
 
-## Accepted business rules
+## Accepted rules
 
-1. FREE is always available: 3 cards, FIFO.
-2. PRIORITY: gifts worth 1–9 coins by default; 3 cards.
-3. PREMIUM: gifts worth at least 10 coins by default; 5 cards and detailed interpretation.
-4. Paid queue order: PREMIUM before PRIORITY; FIFO inside each tier.
-5. Fairness: after two paid readings, serve one FREE request if one is waiting.
-6. If paid queue is empty, serve FREE FIFO. If free queue is empty, continue paid.
-7. No per-user reading count limit. Each valid request is a separate ticket, including repeated requests from the same viewer.
-8. Duplicate transport event IDs are idempotent; this is not a user quota.
-9. Comment chooses topic and question. Gift value chooses tier. Optional gift-to-topic mapping may be configured but must not override an explicit comment topic.
-10. Never ask for legal full name or birth date in public chat.
+1. FREE: 3 cards, FIFO.
+2. PRIORITY: 1–9 gift coins, 3 cards.
+3. PREMIUM: 10+ gift coins, 5 cards and detailed interpretation.
+4. PREMIUM before PRIORITY; FIFO within a tier.
+5. Two paid readings then one FREE if FREE is waiting.
+6. If paid is empty, serve FREE FIFO. If FREE is empty, continue paid.
+7. No per-user reading quota; each valid request is a separate ticket.
+8. Gift upgrades the viewer's oldest waiting ticket; if none waits, hold gift credit for the next request.
+9. A gift never mutates an active reading.
+10. Event ID deduplication prevents duplicate transport events, not repeat user requests.
 
-## Implementation plan — do this in order
+## P0 — Queue Manager complete
 
-### P0 — Tarot domain and queue engine
-- Add shared Tarot types: viewer, topic, question, tier, ticket, gift event, reading result.
-- Implement deterministic QueueManager with two queues and paid streak counter.
-- Implement FREE / PRIORITY / PREMIUM classification from gift coin value.
-- Implement upgrades when gifts arrive for a viewer's oldest waiting ticket.
-- Preserve unlimited distinct requests per viewer.
-- Add unit tests for all queue acceptance cases in TAROT_LIVE_SPEC.md.
+- [x] Shared Tarot domain types.
+- [x] FREE / PRIORITY / PREMIUM classification and card-count policy.
+- [x] FREE FIFO and paid-tier ordering.
+- [x] Two-paid-to-one-free fairness and empty-lane fallback.
+- [x] Gift upgrades, accumulation and pending gift credits.
+- [x] Unlimited requests per viewer.
+- [x] Duplicate event-ID protection.
+- [x] Active ticket lifecycle and immutability.
+- [x] 23 targeted unit tests.
+- [x] Full CI.
 
-### P1 — Tarot deck and reading engine
-- Add 78-card deck data (or stage 22 Major Arcana first if asset/content licensing requires it).
-- Define upright/reversed meanings and topic-specific spread labels.
-- Draw without replacement within each spread using unbiased randomness.
-- FREE / PRIORITY draw 3; PREMIUM draw 5.
-- Generate structured interpretation data, independent of gift tier except depth/number of cards.
+## P1 — Tarot deck and reading engine
 
-### P2 — Simulation Mode
-- Add a TikTok-like comment simulator with nickname, comment, and timestamp.
-- Add gift simulator with configurable gift name and coin value.
-- Test a 1-coin gift, 10-coin gift, cumulative gift upgrade, and gifts while a reading is active.
-- Show queue lane, tier, queue position and the reason for selection.
+1. Define 78 card records (or start with 22 Major Arcana if art/content licensing requires).
+2. Add stable IDs, Vietnamese/English names, suit/arcana, keywords and upright/reversed meanings.
+3. Implement unbiased draw without replacement inside each spread.
+4. Define topic-specific three-card positions for FREE/PRIORITY.
+5. Define five-card PREMIUM spread and detailed interpretation data.
+6. Test uniqueness, orientation, card count and independence from gift tier.
 
-### P3 — Admin and LIVE overlay
-- Admin: queue controls, Next, Skip, Remove, Finish, Pause/Resume, tier/gift configuration.
-- Live overlay: 9:16 portrait scene, 3D host, deck, table, current viewer/topic/question, cards and interpretation.
-- Synchronize shuffle, one-by-one draw, placement, flip and interpretation with a server-authoritative reading state.
+## P2 — Simulation Mode
 
-### P4 — 3D character and card dealing
-- Select/import a rigged GLB character with idle, shuffle, draw, deal, reveal and idle animations.
-- Attach deck/card motion to hand/table anchors.
-- Cards are separate objects so FREE/PRIORITY deal three and PREMIUM deals five.
-- Ensure 16:9/9:16 capture options and browser performance on Zorin OS.
+- Simulated comments with nickname, topic and question.
+- Simulated gifts with gift name, coin value and repeat count.
+- Exercise 1, 9, 10 coins, repeat gift accumulation and gift during active reading.
+- Show queue lane, tier, position and selection reason.
 
-### P5 — TikTok integration (later)
-- Only evaluate real TikTok LIVE event integration after Simulation Mode passes all acceptance tests.
-- TikTok LIVE Studio is the capture/broadcast application; it does not itself provide comment/gift events to the web app.
+## P3 — Server, Admin and LIVE overlay
 
-## Local development — Zorin OS
+- Wire QueueManager into a server-authoritative Tarot session.
+- Socket.IO events for comment, gift, queue snapshot and reading lifecycle.
+- Admin: Next, Skip, Remove, Finish, Pause/Resume and gift threshold settings.
+- 9:16 portrait overlay with viewer, topic, question, cards and interpretation.
+
+## P4 — 3D host and dealing
+
+- Rigged GLB character with idle, shuffle, draw, deal and reveal animations.
+- Animate cards from hand anchor to table positions.
+- FREE/PRIORITY deals 3; PREMIUM deals 5.
+- Keep animation separate from authoritative queue/deck state.
+
+## P5 — TikTok event integration
+
+Only after Simulation Mode acceptance and explicit owner approval. TikTok LIVE Studio is the capture/broadcast layer, not the event API.
+
+## Zorin OS
 
 ```bash
 cd ~/GameLiveTikTok
-git status
 git branch --show-current
-node -v
-npm -v
+git status --short
+npm test
+npm run typecheck
+npm run build
 ```
-
-Expected branch: `tiktok-live-game-2`. Do not pull `main` into this branch.
-

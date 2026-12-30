@@ -7,3 +7,14 @@
 - Accepted unlimited readings per viewer; every request is a distinct ticket.
 - Documented topics, public-comment privacy, 3D host dealing flow, Simulation Mode and acceptance tests.
 - No Tarot runtime features are claimed as implemented yet.
+
+
+## 2026-12-30 — Tarot Queue Manager foundation
+- Added shared Tarot types and deterministic QueueManager.
+- Implemented FREE FIFO, PREMIUM-before-PRIORITY ordering, FIFO within tier and 2-paid-to-1-free fairness.
+- Implemented 1–9 coin PRIORITY (3 cards) and 10+ coin PREMIUM (5 cards, detailed).
+- Added gift accumulation, oldest-waiting-ticket upgrades and pending gift credit.
+- Gifts do not mutate active readings; viewers can submit unlimited requests.
+- Added duplicate event-ID protection and 23 targeted tests.
+- Added dedicated paid-tier sequence so upgraded requests join the tail of their new tier.
+- Added CI trigger for the Tarot branch.

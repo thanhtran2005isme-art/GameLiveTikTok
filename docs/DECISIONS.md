@@ -29,3 +29,16 @@
 - **Decision:** Gift amount changes only queue tier and spread size/detail. Card selection and orientation remain unbiased and independent of gift tier.
 - **Reason:** Preserve trust and avoid implying a paid result is more positive or certain.
 - **Status:** Accepted.
+
+
+## ADR-TAROT-006 — Gift credit applies to the oldest waiting request
+- **Date:** 2026-12-30
+- **Decision:** A gift upgrades the viewer's oldest waiting ticket. If none waits, hold credit for their next request. Explicit topic and question may create a new ticket immediately.
+- **Reason:** A gift must not silently change a reading already in progress.
+- **Status:** Accepted.
+
+## ADR-TAROT-007 — Paid FIFO starts when a ticket enters its current tier
+- **Date:** 2026-12-30
+- **Decision:** When a ticket changes tier, assign a new paid queue sequence at the time of the tier change.
+- **Reason:** An upgraded ticket joins the tail of the target tier and cannot jump ahead of viewers already waiting there.
+- **Status:** Accepted.
