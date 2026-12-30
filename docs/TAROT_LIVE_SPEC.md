@@ -231,3 +231,9 @@ A future TikTok adapter should normalize real comments and gift events into the 
 - Deck prop, table and card objects use CSS perspective transforms. One server reveal increment starts one card travel/flip animation.
 - FREE/PRIORITY display three card positions; PREMIUM displays five.
 - A true 3D host requires an owned/licensed rigged GLB/GLTF model with hand/table anchors and Idle, Shuffle, Draw/Deal and Reveal clips. The required asset contract is in `public/assets/tarot/host/README.md`.
+
+## Original 3D host V1 — Madame Luna
+- Replaces the Zoro placeholder with original procedural Three.js meshes, materials, articulated hands, a held deck and animated draw/deal/turn sequence. No external character assets.
+- Preview: `/tarot-host-test` (Idle, Shuffle, five target positions, Draw/Deal/Reveal, export GLB). Export uses sampled transform animation clips, not a skinned armature; the exported file can be edited in Blender.
+- The live overlay keeps server-authoritative reveal counts and CSS card faces; the 3D hand/card prop is visual only. WebGL failures retain the HTML card display.
+- This is a stylized V1; browser visual approval, finger articulation, lip sync and production-grade sculpting are not complete. CI and visual verification must be reported separately.

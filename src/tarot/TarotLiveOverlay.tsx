@@ -26,7 +26,6 @@ export default function TarotLiveOverlay() {
   const active = snapshot.activeReading;
   const reading = active ?? snapshot.lastCompletedReading;
   const revealedCount = active ? snapshot.revealedCardCount : reading?.cardCount ?? 0;
-  const finished = Boolean(reading && revealedCount >= reading.cardCount);
 
   return (
     <main className="tarot-live-overlay">
@@ -44,7 +43,6 @@ export default function TarotLiveOverlay() {
             <div className="tarot-overlay-progress"><i style={{ width: (revealedCount / reading.cardCount * 100) + '%' }} /></div>
             <div className="tarot-overlay-progress-label">{revealedCount}/{reading.cardCount} LÁ ĐÃ LẬT</div>
             <TarotHostStage reading={reading} active={Boolean(active)} revealedCardCount={revealedCount} />
-            {finished && <div className="tarot-overlay-summary"><small>THÔNG ĐIỆP TỔNG HỢP</small><p>{reading.summary}</p><p>{reading.advice}</p></div>}
             <p className="tarot-overlay-disclaimer">{reading.disclaimer}</p>
           </section>
         ) : (

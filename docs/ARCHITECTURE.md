@@ -75,3 +75,9 @@ The Tarot runtime is now wired for local Simulation Mode. It remains in-memory a
 - The deck prop, table and card objects use CSS perspective/3D transforms. A server reveal increment starts a deal motion; after the deal transition the corresponding card flips face-up.
 - The server remains authoritative. `TarotSession.revealNextCard()` controls which card may be revealed; the client only animates that state.
 - **Actual 3D host is not included yet.** No GLB/GLTF/FBX/VRM model exists in the current repository. See `public/assets/tarot/host/README.md` for the required asset contract.
+
+## Original 3D host V1 — Madame Luna
+- Replaces the Zoro placeholder with original procedural Three.js meshes, materials, articulated hands, a held deck and animated draw/deal/turn sequence. No external character assets.
+- Preview: `/tarot-host-test` (Idle, Shuffle, five target positions, Draw/Deal/Reveal, export GLB). Export uses sampled transform animation clips, not a skinned armature; the exported file can be edited in Blender.
+- The live overlay keeps server-authoritative reveal counts and CSS card faces; the 3D hand/card prop is visual only. WebGL failures retain the HTML card display.
+- This is a stylized V1; browser visual approval, finger articulation, lip sync and production-grade sculpting are not complete. CI and visual verification must be reported separately.

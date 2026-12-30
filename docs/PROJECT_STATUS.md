@@ -3,7 +3,7 @@
 **Date:** 2026-12-30  
 **Branch:** `tiktok-live-game-2`  
 **Environment:** Zorin OS / Linux, Node.js 22  
-**Phase:** P2 complete; P3 host/dealing prototype implemented with a 2D Spine fallback. Actual 3D character model is blocked on a GLB asset.
+**Phase:** P2 complete; original procedural 3D host V1 implemented; visual verification pending.
 
 ## Accepted rules
 
@@ -30,9 +30,9 @@
 | HTTP snapshot | Done | `GET /api/tarot/snapshot` |
 | Tarot Dashboard | Done | Comment form, gift simulator, two queues and admin controls |
 | 9:16 Live Overlay | Done | Receives snapshots and reveals cards one by one |
-| Host stage | Prototype | Existing Hero_69 Spine 2D fallback, idle/start/deal clip mapping |
+| Host stage | V1 | Original Madame Luna procedural 3D host |
 | 3D card presentation | Prototype | CSS perspective deck, table, card travel and flip |
-| Rigged 3D host | Blocked | No GLB/GLTF/FBX/VRM model in repository |
+| Articulated 3D host | V1 | Mesh joints and GLB export; no skin weights |
 | Tests | Passed | 96/96 full suite; includes session and Socket.IO integration |
 
 ## P2 behavior
@@ -66,11 +66,18 @@
 
 ## Not implemented
 
-- Actual 3D host mesh/rig and dedicated shuffle/draw/deal animation clips; current character is a 2D Spine fallback.
+- Production-quality skinned rig, finger articulation and lip sync; original mesh-joint host V1 is implemented.
 - Real TikTok LIVE event integration.
 - Persistent database storage; queue state is in memory and resets when the server restarts.
 - Authentication for remote administration; keep the backend bound to localhost during simulation.
 
 ## Next
 
-Obtain a rigged GLB host with hand/table anchors and Idle, Shuffle, Draw/Deal and Reveal clips; replace the temporary Spine 2D fallback while keeping the existing server reveal contract.
+Verify Madame Luna in the browser, refine art and movement, and test 9:16 capture.
+
+
+## Original 3D host V1 — Madame Luna
+- Replaces the Zoro placeholder with original procedural Three.js meshes, materials, articulated hands, a held deck and animated draw/deal/turn sequence. No external character assets.
+- Preview: `/tarot-host-test` (Idle, Shuffle, five target positions, Draw/Deal/Reveal, export GLB). Export uses sampled transform animation clips, not a skinned armature; the exported file can be edited in Blender.
+- The live overlay keeps server-authoritative reveal counts and CSS card faces; the 3D hand/card prop is visual only. WebGL failures retain the HTML card display.
+- This is a stylized V1; browser visual approval, finger articulation, lip sync and production-grade sculpting are not complete. CI and visual verification must be reported separately.

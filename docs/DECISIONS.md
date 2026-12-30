@@ -89,3 +89,9 @@
 - **Reason:** The repository has no rigged 3D model. This lets card dealing and server synchronization be developed without misrepresenting a 2D asset as 3D.
 - **Consequence:** Replace the fallback with a rigged GLB when an owned/licensed model with required clips and anchors is available.
 - **Status:** Accepted.
+
+
+## ADR-TAROT-015 — Original procedural 3D character
+- Supersedes the temporary Spine host decision. User rejected generic free models and requested original art.
+- Use pinned Three.js and articulated original meshes; export GLB from preview. No external model or art license dependency.
+- Keep reading selection server-authoritative; browser visual verification remains required.

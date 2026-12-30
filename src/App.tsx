@@ -15,6 +15,7 @@ import MatchResultPanel from './game/MatchResultPanel';
 import ZoroAnimationGallery from './game/ZoroAnimationGallery';
 import TarotDashboard from './tarot/TarotDashboard';
 import TarotLiveOverlay from './tarot/TarotLiveOverlay';
+import TarotReaderPreview from './tarot/TarotReaderPreview';
 
 type GameSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 type ConnectionState = 'connecting' | 'connected' | 'disconnected';
@@ -479,6 +480,7 @@ export default function App() {
   const pathname = window.location.pathname;
   if (pathname === '/tarot') return <TarotDashboard />;
   if (pathname === '/tarot-live') return <TarotLiveOverlay />;
+  if (pathname === '/tarot-host-test') return <TarotReaderPreview />;
   if (pathname === '/zoro-test') return <ZoroAnimationGallery />;
   if (pathname === '/game') return <GameDisplay />;
   if (pathname === '/boss') return <Dashboard />;
