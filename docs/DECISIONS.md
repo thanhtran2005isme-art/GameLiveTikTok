@@ -55,3 +55,10 @@
 - **Decision:** Use Node.js `crypto.randomInt` with partial Fisher–Yates selection and independently selected orientation.
 - **Reason:** Avoid modulo bias and duplicate cards within one spread.
 - **Status:** Accepted.
+
+ 
+## ADR-TAROT-010 — PREMIUM interpretation is deeper, not more positive
+- **Date:** 2026-12-30
+- **Decision:** PREMIUM adds position-aware explanation and a longer reflective prompt, while card selection remains unbiased and card meanings are not made more favorable.
+- **Reason:** The higher tier provides more reading depth without implying that gifts purchase a better outcome.
+- **Status:** Accepted.

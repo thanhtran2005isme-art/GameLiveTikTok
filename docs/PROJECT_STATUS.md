@@ -26,14 +26,14 @@
 | Card metadata | Done | VI/EN names, upright/reversed keywords and meanings |
 | Card artwork | Done | 78 original local SVG faces |
 | Secure draw | Done | crypto.randomInt + partial Fisher–Yates |
-| ReadingEngine | Done | 3/5 cards, orientation and topic interpretation |
+| ReadingEngine | Done | 3/5 cards, orientation, topic interpretation and extra PREMIUM detail layer |
 | Topics | Done | LOVE, CAREER, MONEY, FAMILY, SELF, FUTURE |
 | Tests | Added | Deck asset and reading tests; CI pending |
 
 ## CI evidence
 
-[Run 52697659658](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52697659658) on commit `dfeaa962` passed:
-- 84/84 unit/integration tests, 0 failures.
+[Run 52698191864](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52698191864) on commit `15198bc` passed:
+- 85/85 unit/integration tests, 0 failures.
 - Development startup smoke.
 - TypeScript typecheck.
 - Vite production build.

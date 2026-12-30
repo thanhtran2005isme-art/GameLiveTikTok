@@ -46,3 +46,5 @@ Simulation Mode (current)     TikTok LIVE (future, disabled)
 ## Runtime status
 
 QueueManager, TarotDeck and ReadingEngine are domain modules. They are not yet wired into server runtime, Socket.IO or UI.
+
+- PREMIUM card interpretations include extra per-position context and a more detailed reflective next-step prompt; FREE/PRIORITY use concise standard interpretations.

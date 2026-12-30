@@ -53,3 +53,12 @@
 - CI pending; no browser/live UI exists for manual testing yet.
 
 **Next:** build a server-authoritative Tarot Simulation Mode using QueueManager and ReadingEngine.
+
+ 
+## 2026-12-30 — Session 04: Add PREMIUM interpretation depth
+
+- Added `interpretationDepth` to the reading result contract.
+- PREMIUM now adds a position-aware interpretation sentence for each card and a longer reflective next-step prompt; FREE/PRIORITY remain concise.
+- Added a regression test proving PREMIUM text is more detailed than the standard tier.
+- [CI run 52698191864](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52698191864) on commit `15198bc` passed 85/85 tests, typecheck, production build, startup smoke and Windows launcher smoke.
+- Browser rendering and live animation remain untested because the Tarot UI/3D host is not implemented yet.

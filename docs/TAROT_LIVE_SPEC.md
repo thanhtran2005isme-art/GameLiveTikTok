@@ -207,3 +207,5 @@ A future TikTok adapter should normalize real comments and gift events into the 
 - Topic-specific spread positions and interpretation lenses support LOVE, CAREER, MONEY, FAMILY, SELF and FUTURE.
 - Results include image paths, names, orientation, keywords, general meaning, topic interpretation, synthesis, advice and a reflective-use disclaimer.
 - Interpretation templates are deterministic and do not require an external AI/API.
+
+- PREMIUM output includes additional per-position context and a more detailed reflective next-step prompt than FREE/PRIORITY.

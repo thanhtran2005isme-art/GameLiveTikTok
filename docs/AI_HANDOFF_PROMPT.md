@@ -43,3 +43,14 @@
 6. Evaluate TikTok event integration only after simulation acceptance and explicit owner approval.
 
 Always separate automated CI from manual browser/3D/LIVE Studio verification.
+
+ 
+## Current P1 baseline — 2026-12-30
+- TarotDeck: `server/src/tarot/TarotDeck.ts`, 78 cards (22 Major, 56 Minor).
+- Card faces: 78 original local SVGs in `public/assets/tarot/cards/`.
+- ReadingEngine: `server/src/tarot/ReadingEngine.ts`; FREE/PRIORITY draw 3, PREMIUM draws 5.
+- Topics: LOVE, CAREER, MONEY, FAMILY, SELF, FUTURE.
+- PREMIUM has extra per-position context and a longer reflective prompt.
+- Latest code commit: `15198bc8d2604249534d715a5ce74bdccfddc8c3`.
+- CI [run 52698191864](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52698191864) passed 85/85 tests, typecheck, production build and Windows launcher smoke.
+- Next: implement the Tarot Simulation Mode server session and connect QueueManager + ReadingEngine; do not start the 3D host before that server flow is testable.

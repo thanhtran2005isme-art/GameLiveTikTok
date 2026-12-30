@@ -29,3 +29,8 @@
 - Added deck asset and reading-engine tests.
 - Domain modules are not yet connected to runtime or UI.
 - CI run [52697659658](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52697659658) passed 84/84 tests, typecheck, production build and startup checks.
+
+ 
+## 2026-12-30 — PREMIUM interpretation depth
+- Added per-position context and a longer reflective next-step prompt to PREMIUM readings.
+- Added regression coverage; CI run [52698191864](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52698191864) passed 85/85 tests and all build checks.

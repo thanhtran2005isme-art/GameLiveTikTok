@@ -27,7 +27,7 @@
 - [x] FREE/PRIORITY 3-card and PREMIUM 5-card spreads.
 - [x] Topic-specific positions and interpretation for LOVE, CAREER, MONEY, FAMILY, SELF and FUTURE.
 - [x] Tests for deck count, asset presence, uniqueness, orientation and reading output.
-- [x] Full CI: [run 52697659658](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52697659658), 84/84 tests, typecheck, production build, startup smoke and Windows launcher smoke passed.
+- [x] Full CI: [run 52698191864](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52698191864), 85/85 tests, typecheck, production build, startup smoke and Windows launcher smoke passed.
 
 ## P2 — Simulation Mode (next)
 
