@@ -1,0 +1,196 @@
+# Tarot LIVE — Product & Queue Specification
+
+**Status:** Accepted product rules for the new project on branch `tiktok-live-game-2`.
+**Platform:** Browser-based live overlay + admin dashboard; TikTok LIVE Studio captures the overlay.
+**Current integration mode:** Local Simulation Mode. TikTok LIVE events are not connected yet.
+
+## 1. Product goal
+
+Create an interactive Tarot LIVE experience where a 3D host character visibly shuffles and deals cards one by one. Viewers join by commenting with a topic and question. Gifts improve queue priority and, at a higher tier, unlock a larger spread and a more detailed interpretation.
+
+**Free viewers are always eligible.** Gifts must never be the only way to receive a reading.
+
+Tarot is presented as entertainment and reflective guidance, not a guaranteed prediction or a replacement for professional medical, legal or financial advice.
+
+## 2. Reading tiers
+
+| Tier | Entry | Cards | Queue position | Interpretation |
+|---|---|---:|---|---|
+| FREE | Valid comment request; no gift required | 3 | FIFO free queue | Three concise card meanings, combined summary and practical reflection |
+| PRIORITY | Gift value from 1 through 9 coins by default | 3 | Priority queue | Same three-card spread and same core reading quality as FREE; gift changes queue priority, not the truth or positivity of the result |
+| PREMIUM | Gift value of 10 or more coins by default | 5 | Highest paid tier | Five-card spread, detailed meaning for each card, relationships between cards, overall synthesis and more extensive reflective advice |
+
+The default thresholds are configurable in the Admin Dashboard. The initial mapping is 1–9 coins => PRIORITY and >=10 coins => PREMIUM. The 10-coin tier is not a separate chance of receiving a more positive result; it changes spread depth and interpretation detail only.
+
+A gift's coin value is computed from the platform's reported gift coin price and valid repeat count. If multiple gifts are associated with the same waiting ticket, their value may accumulate toward the PREMIUM threshold. The exact aggregation rule must be configurable and visible to the operator.
+
+All tiers use the same card deck and unbiased draw logic. Never manipulate card selection based on gift amount.
+
+## 3. Queue policy — two paid readings, then one free
+
+Maintain two logical queues:
+- `priorityQueue`: PREMIUM and PRIORITY requests.
+- `freeQueue`: FREE requests.
+
+Within the paid queue:
+1. PREMIUM is selected before PRIORITY.
+2. Within the same paid tier, preserve FIFO order by accepted time and ticket ID.
+
+Selection algorithm:
+1. If both queues contain requests and two paid readings have been served consecutively, select the oldest FREE request and reset the paid streak to zero.
+2. Otherwise, if the paid queue contains a request, select the highest paid tier (PREMIUM before PRIORITY), FIFO within that tier, and increment the paid streak.
+3. If no paid request exists, select the oldest FREE request and reset the paid streak.
+4. If no FREE request exists, continue serving paid requests; do not idle to reserve an empty free slot.
+5. If both queues are empty, wait for a new request.
+
+The fairness rule is therefore **at most two consecutive paid readings while a free request is waiting**. It does not block paid readings when the free queue is empty.
+
+Examples:
+- Paid, Paid, Free, Paid, Paid, Free.
+- If there is no paid request: Free, Free, Free in FIFO order.
+- If there is no free request: Paid requests continue; PREMIUM is ahead of PRIORITY.
+
+## 4. Unlimited readings per viewer
+
+- There is no per-user lifetime, daily or per-LIVE reading quota.
+- A viewer may submit multiple valid requests, including while another request from the same viewer is waiting or being served.
+- Each accepted request gets its own ticket, topic, question, tier, timestamps and reading result.
+- A completed viewer may register again immediately.
+- Repeated requests are not silently merged or discarded.
+- Event-ID idempotency prevents the same transport event from being processed twice; it is a technical duplicate safeguard, not a user quota.
+- The Admin Dashboard may remove spam, skip a ticket or block abusive accounts manually. Moderation controls must not become an automatic reading-count limit.
+
+## 5. Registration and comment format
+
+A valid comment should be short. Recommended format:
+
+`LOVE | Người ấy có thật lòng với mình không?`
+`CAREER | Công việc hiện tại có nên tiếp tục không?`
+`MONEY | Tài chính 3 tháng tới cần chú ý điều gì?`
+`FAMILY | Làm sao cải thiện mối quan hệ trong gia đình?`
+`SELF | Mình đang cần thay đổi điều gì?`
+`FUTURE | Cơ hội nào nên chú ý trong thời gian tới?`
+
+Supported topic aliases for MVP:
+- `LOVE`, `EX`: love / relationships.
+- `CAREER`, `WORK`: work / career.
+- `MONEY`, `FINANCE`: financial reflection.
+- `FAMILY`: family relationships.
+- `SELF`, `GROWTH`: self-reflection.
+- `FUTURE`: general direction.
+
+TikTok supplies a platform user ID and display name when a real connector is added. Simulation Mode asks the tester for a nickname and uses a stable synthetic ID.
+
+Do not require public full name, date of birth, phone number, address or other sensitive personal information. Tarot readings do not need these fields. If a future numerology feature needs a birth date, it must be optional, purpose-limited and collected privately rather than in public LIVE chat.
+
+If a gift arrives without a pending request:
+- If the gift has an explicitly configured topic mapping, create a request in that topic and prompt the viewer to add a question.
+- Otherwise create a pending "topic/question needed" request or ask the viewer to comment with a topic; do not invent a personal question.
+- Gifts sent during an active reading do not change cards already drawn. Apply them to the viewer's oldest waiting ticket, or create a new ticket if no waiting ticket exists.
+
+## 6. Spreads
+
+FREE and PRIORITY use a three-card spread:
+1. Current situation / context.
+2. Main influence or challenge.
+3. Advice / constructive next step.
+
+PREMIUM uses a five-card spread:
+1. Current situation.
+2. Hidden influence / what may be overlooked.
+3. Main challenge.
+4. Opportunity / possible direction.
+5. Advice / next step.
+
+Topic-specific labels may refine the spread (for example, love: current dynamic / emotional need / advice), but the card count and tier rules remain unchanged.
+
+Each card has upright or reversed orientation. Do not duplicate the same card within a single spread. The random draw must be unbiased and independent of queue tier, gift identity or viewer profile.
+
+## 7. Reading presentation
+
+For each card show:
+- Card artwork and name.
+- Upright / reversed orientation.
+- A short keyword.
+- Meaning in the selected topic.
+
+FREE and PRIORITY:
+- Explain all three cards briefly.
+- Connect them into one coherent summary.
+- Give one practical reflective suggestion.
+
+PREMIUM:
+- Explain all five cards in more depth.
+- Explain how the cards relate to each other.
+- Summarize the overall pattern.
+- Offer several reflective considerations or next steps.
+
+Do not claim certainty about another person's private thoughts, future events, pregnancy, illness, death, legal outcomes or investment returns.
+
+## 8. 3D host and dealing sequence
+
+The live overlay uses a 3D character holding a deck of cards. The character's animation and card motion are synchronized to the reading state:
+
+1. Idle / welcome.
+2. Shuffle the deck.
+3. Draw card 1 from the deck and place it in position 1.
+4. Draw card 2 and place it in position 2.
+5. Draw card 3 and place it in position 3.
+6. For PREMIUM only, draw and place cards 4 and 5.
+7. Flip cards in order, with a readable pause between reveals.
+8. Display the interpretation.
+9. Close the reading and transition to the next ticket.
+
+The first MVP may animate the card objects separately from the character rig, but their start/end points must visually align with the character's hand and the table. The 3D character must not be required for queue logic or random card selection.
+
+## 9. Dashboard requirements
+
+- Start / pause / resume queue.
+- Show active reading and both waiting queues.
+- Show tier, gift coin value, topic, question, nickname, arrival time and queue position.
+- Next, skip, remove, redraw (with audit confirmation) and finish reading.
+- Configure coin thresholds, gift mappings, topic aliases and the 2-paid-to-1-free rule.
+- Configure reading duration / animation pauses.
+- See simulation comments and gift events with their processing result.
+- Show current paid streak and explain why the next ticket was selected.
+- No per-viewer reading limit setting in the default product policy.
+
+## 10. Simulation Mode and future TikTok adapter
+
+Simulation Mode must be fully usable without TikTok credentials:
+- Create virtual viewers.
+- Type comments with nicknames.
+- Simulate gift events with a gift name and coin value.
+- Verify FREE / PRIORITY / PREMIUM classification.
+- Verify FIFO and 2-paid-to-1-free selection.
+- Verify repeated requests from the same viewer are allowed.
+- Verify 3-card and 5-card dealing sequences.
+
+A future TikTok adapter should normalize real comments and gift events into the same internal request/event contract. TikTok LIVE Studio is only the video capture/broadcast layer; it is not the source of game events.
+
+## 11. Acceptance tests for queue policy
+
+1. Three FREE requests are selected in FIFO order when there are no paid requests.
+2. With at least three FREE and two PRIORITY requests, the order is PRIORITY, PRIORITY, FREE.
+3. With PREMIUM and PRIORITY both waiting, PREMIUM is selected first; FIFO is preserved within each tier.
+4. After two paid readings, select FREE if one is waiting.
+5. If FREE is empty, continue paid readings without an artificial pause.
+6. If paid queues are empty, continue FREE in FIFO order.
+7. A 1-coin gift upgrades/creates PRIORITY and still uses three cards.
+8. A 10-coin gift upgrades/creates PREMIUM and uses five cards with detailed interpretation.
+9. A viewer may submit and complete any number of requests in one LIVE session.
+10. Multiple tickets from the same viewer remain distinct and retain their own question.
+11. Duplicate transport event IDs are processed once.
+12. A gift received during an active reading does not mutate cards already drawn.
+13. A free request is never blocked just because the viewer has not sent a gift.
+
+## 12. Implementation order
+
+1. Replace the inherited Boss Battle README/runtime plan with the Tarot LIVE project contract on this branch.
+2. Build shared types and deterministic queue manager with unit tests.
+3. Build Tarot deck and reading/spread engine.
+4. Build Simulation Mode for comments and coin-valued gifts.
+5. Build Admin Dashboard and 9:16 live overlay.
+6. Add 3D character, deck prop and synchronized one-by-one card dealing.
+7. Only after Simulation Mode acceptance, evaluate a real TikTok LIVE adapter.
+

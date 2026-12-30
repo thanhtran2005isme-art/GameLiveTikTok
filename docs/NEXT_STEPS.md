@@ -1,131 +1,77 @@
-# Next steps and project handoff
+# Next steps — Tarot LIVE
 
-> **Read this file first when resuming the project.** Current active runtime mode is Simulation Mode only. TikTok LIVE API integration is paused until the owner explicitly requests it.
+> Read this file first when resuming the Tarot branch. Do not follow the old Boss Battle handoff.
 
-## Current verified baseline — 2026-11-09
+## Current baseline
 
-- **Project:** Boss Battle LIVE
-- **Repository:** https://github.com/thanhtran2005isme-art/GameLiveTikTok
-- **Required working branch:** `main` only. Never create branches, worktrees or PRs.
-- **Simulation-only runtime commit:** `b8c7ccba40a6ae017910e0331698716917cd7e36`.
-- **MVP 2.6:** symmetric Player-vs-Boss PvP merged into main via PR #1.
-- **MVP 3 adapter foundation:** previously merged via PR #2. Its source and isolated unit tests are retained, but it must not be wired into runtime now.
-- **Latest verified main CI:** [run 42582085484](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/42582085484) on commit `5dfc6c7`: 41/41 tests, typecheck and production build passed.
-- **Manual acceptance:** Windows browser, Spine/WebGL, 16:9, 12-instance performance and LIVE Studio capture are still pending.
+- Project: Tarot LIVE.
+- Repository: https://github.com/thanhtran2005isme-art/GameLiveTikTok.
+- Required branch: `tiktok-live-game-2`.
+- Development OS: Zorin OS / Linux.
+- Product specification: [TAROT_LIVE_SPEC.md](TAROT_LIVE_SPEC.md).
+- Current state: specification is documented; application runtime still contains inherited Boss Battle code. Tarot features are not implemented yet.
+- Keep `main` unchanged. Do not merge this branch into main without explicit instruction.
 
-## Active runtime contract — Simulation Mode only
+## Accepted business rules
 
-- Dashboard uses local simulated viewers and manually submitted simulation comments.
-- SimulationAdapter is the only active external-input adapter.
-- No TikTokAdapter instance or TikTokLiveConnectorProvider import is allowed in the running server.
-- No TikTok connect/disconnect UI, Socket.IO events, runtime status, auto-connect, username, signing key or TikTok credential is required.
-- `/api/health` must expose `inputMode: "simulation"` and SimulationAdapter status, with no active TikTok connection state.
-- TikTokAdapter source and isolated unit tests may remain for future evaluation; they must not be reachable from the active runtime.
-- Do not install `tiktok-live-connector` or test a real LIVE session in this phase.
-- TikTok LIVE Studio may still be used to capture the local `/game` window. This is only video capture, not API integration.
+1. FREE is always available: 3 cards, FIFO.
+2. PRIORITY: gifts worth 1–9 coins by default; 3 cards.
+3. PREMIUM: gifts worth at least 10 coins by default; 5 cards and detailed interpretation.
+4. Paid queue order: PREMIUM before PRIORITY; FIFO inside each tier.
+5. Fairness: after two paid readings, serve one FREE request if one is waiting.
+6. If paid queue is empty, serve FREE FIFO. If free queue is empty, continue paid.
+7. No per-user reading count limit. Each valid request is a separate ticket, including repeated requests from the same viewer.
+8. Duplicate transport event IDs are idempotent; this is not a user quota.
+9. Comment chooses topic and question. Gift value chooses tier. Optional gift-to-topic mapping may be configured but must not override an explicit comment topic.
+10. Never ask for legal full name or birth date in public chat.
 
-## Next work — execute in this order
+## Implementation plan — do this in order
 
-### P0 — Diagnose Windows 10 launcher exit
+### P0 — Tarot domain and queue engine
+- Add shared Tarot types: viewer, topic, question, tier, ticket, gift event, reading result.
+- Implement deterministic QueueManager with two queues and paid streak counter.
+- Implement FREE / PRIORITY / PREMIUM classification from gift coin value.
+- Implement upgrades when gifts arrive for a viewer's oldest waiting ticket.
+- Preserve unlimited distinct requests per viewer.
+- Add unit tests for all queue acceptance cases in TAROT_LIVE_SPEC.md.
 
-1. On a clean main working tree, pull the latest launcher fix and run `run.bat` on Windows 10.
-2. If it exits, copy the exit code shown on screen and inspect `logs/dev-session.log` (remove secrets before sharing). CMD must remain open until a key is pressed.
-3. Confirm Backend health `127.0.0.1:3001/api/health` and Vite `127.0.0.1:5173/` during the run.
-4. Only mark this fixed after reproducing success on the user's Windows 10 host; Windows GitHub Actions passing alone is insufficient.
+### P1 — Tarot deck and reading engine
+- Add 78-card deck data (or stage 22 Major Arcana first if asset/content licensing requires it).
+- Define upright/reversed meanings and topic-specific spread labels.
+- Draw without replacement within each spread using unbiased randomness.
+- FREE / PRIORITY draw 3; PREMIUM draw 5.
+- Generate structured interpretation data, independent of gift tier except depth/number of cards.
 
-### P1 — Manual acceptance of the current Simulation Mode gameplay and presentation
+### P2 — Simulation Mode
+- Add a TikTok-like comment simulator with nickname, comment, and timestamp.
+- Add gift simulator with configurable gift name and coin value.
+- Test a 1-coin gift, 10-coin gift, cumulative gift upgrade, and gifts while a reading is active.
+- Show queue lane, tier, queue position and the reason for selection.
 
-1. On Windows, sync the existing main branch and start with `run.bat` or `npm run dev`.
-2. Open Dashboard at `http://127.0.0.1:5173/` and Game Display at `http://127.0.0.1:5173/game`.
-3. Confirm the Dashboard exposes Simulation Mode as the only input mode. There must be no TikTok connect form, username field, connect button or real connection status.
-4. Run 1v1, 3v3 and 6v6. Confirm both Player and Boss joins create real Zoro fighters; faction lock, role assignment, auto-combat, cooldowns, healing, shields, Energy and both Ultimates behave symmetrically.
-5. Exercise more than six living fighters per side. Confirm visible slots rotate without dropping participants from server-side combat or leaderboard.
-6. Inspect Spine animation ordering and terminal states (dead/win/lose), feet/ground anchoring, facing/mirroring, name/HP/role labels, and target-specific ATTACK/HEAL/DEFEND/Ultimate effects.
-7. Test the 16:9 Game Display at 1366×768 and 1920×1080, plus a narrower viewport. Confirm no horizontal page scroll, clipped fighters, overlapping HUD or right-edge cropping.
-8. Test up to 12 concurrent Spine/WebGL fighter instances. Record browser, machine/GPU, FPS or observed performance, console errors and texture/rendering defects.
-9. Test manual comments: PLAYER/P/JOIN, BOSS/B, A/ATTACK, S/SKILL, H/HEAL, D/DEFEND, GIFT, ordinary comments, invalid/empty comments and duplicate event IDs.
-10. Test 3/6/9/12 virtual viewers, automatic simulated chat cadence, start/stop simulation, reset, browser refresh/reconnect and Dashboard/Game Display snapshot synchronization.
-11. If streaming capture is needed, capture only `/game` in TikTok LIVE Studio. This does not require or authorize TikTok API connection.
-12. Record each check as PASS / FAIL / NOT RUN with evidence. Do not mark manual acceptance complete from CI alone.
+### P3 — Admin and LIVE overlay
+- Admin: queue controls, Next, Skip, Remove, Finish, Pause/Resume, tier/gift configuration.
+- Live overlay: 9:16 portrait scene, 3D host, deck, table, current viewer/topic/question, cards and interpretation.
+- Synchronize shuffle, one-by-one draw, placement, flip and interpretation with a server-authoritative reading state.
 
-**P0 exit criteria:** the checks pass on the target Windows/browser setup, or every failure has a reproducible issue and an agreed remediation plan.
+### P4 — 3D character and card dealing
+- Select/import a rigged GLB character with idle, shuffle, draw, deal, reveal and idle animations.
+- Attach deck/card motion to hand/table anchors.
+- Cards are separate objects so FREE/PRIORITY deal three and PREMIUM deals five.
+- Ensure 16:9/9:16 capture options and browser performance on Zorin OS.
 
-### P1 — Improve and harden Simulation Mode
+### P5 — TikTok integration (later)
+- Only evaluate real TikTok LIVE event integration after Simulation Mode passes all acceptance tests.
+- TikTok LIVE Studio is the capture/broadcast application; it does not itself provide comment/gift events to the web app.
 
-Only after the P0 acceptance pass, consider simulation improvements grounded in observed defects:
-- deterministic scenario presets for balanced 1v1 / 3v3 / 6v6 / 12-viewer test runs;
-- repeatable event sequences and test fixtures for join, command, cooldown, gift and reset cases;
-- visible simulation status and safe error feedback;
-- bounded event volume, queue backpressure, deduplication and cleanup under repeated start/stop;
-- test isolation so simulation timers cannot leak between sessions/tests.
+## Local development — Zorin OS
 
-Do not add unrelated gameplay features before validating the existing loop.
+```bash
+cd ~/GameLiveTikTok
+git status
+git branch --show-current
+node -v
+npm -v
+```
 
-### Deferred — TikTok LIVE API integration
+Expected branch: `tiktok-live-game-2`. Do not pull `main` into this branch.
 
-This work is explicitly paused. Do not:
-- install or dynamically load the optional connector;
-- add TikTok username/signing-key configuration;
-- expose connect/disconnect buttons or Socket.IO handlers;
-- connect to a real TikTok LIVE session;
-- map real likes/gifts to gameplay or Energy.
-
-Resume only after the owner explicitly asks to start TikTok integration again. At that point, re-read [TIKTOK_INTEGRATION.md](TIKTOK_INTEGRATION.md), review licensing and provider terms, and present a plan before changing runtime behavior.
-
-## Start-of-session protocol
-
-1. Read [AGENTS.md](../AGENTS.md), this file, [PROJECT_STATUS.md](PROJECT_STATUS.md), [AI_HANDOFF_PROMPT.md](AI_HANDOFF_PROMPT.md), [ARCHITECTURE.md](ARCHITECTURE.md), [DECISIONS.md](DECISIONS.md), and the relevant specialist document.
-2. Inspect actual repository state, latest remote main SHA, working tree and current CI. Never assume this handoff SHA is still HEAD.
-3. Follow the direct-main-only workflow in AGENTS.md. Preserve all existing uncommitted work.
-4. Select the highest-priority unfinished Simulation Mode task above. Confirm acceptance criteria before coding.
-5. Inspect actual code paths and tests; do not duplicate implemented behavior.
-6. Add/update regression tests, implement the smallest complete change, and run all quality gates.
-7. Update status, next steps, development log, changelog and specialist docs.
-8. Commit directly to main. No branch and no PR.
-
-## Local development
-
-Requirements: Node.js `^20.19.0 || >=22.12.0`.
-
-~~~bash
-npm ci
-npm run dev
-~~~
-
-On Windows, `run.bat` starts the same combined development workflow.
-
-- Dashboard: http://127.0.0.1:5173/
-- Game Display: http://127.0.0.1:5173/game
-- Zoro animation gallery: http://127.0.0.1:5173/zoro-test
-- Health through Vite proxy: http://127.0.0.1:5173/api/health
-- Direct backend health: http://127.0.0.1:3001/api/health
-
-Quality gates:
-
-~~~bash
-npm test
-npm run typecheck
-npm run build
-~~~
-
-## Current limitations and safeguards
-
-- Game state is in backend memory; restarting the backend resets the match.
-- Backend has no admin authentication and must remain loopback-only.
-- Keep GameEngine authoritative; React/Phaser only render server snapshots/events.
-- Keep SimulationAdapter as the only active input adapter in this phase.
-- TikTokAdapter/connector source is deferred and must remain disconnected until an explicit owner request.
-- Earlier Boss-raid / 25k-HP NPC / Boss-supporter-only instructions are historical and superseded by [MVP-2.6.md](MVP-2.6.md).
-
-## End-of-session reporting
-
-Report:
-- What changed and why.
-- Files/modules affected.
-- Exact test commands and pass/fail counts.
-- Manual checks performed and evidence; clearly state NOT RUN when not performed.
-- Security, compatibility and regression risks.
-- Commit SHA on main.
-- The next single highest-priority Simulation Mode task.
-
-Do not claim completion if any required gate is unverified.
