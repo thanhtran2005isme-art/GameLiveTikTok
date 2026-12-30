@@ -87,3 +87,6 @@
 - Each server reveal increment animates one card; the number of positions remains 3 for FREE/PRIORITY and 5 for PREMIUM.
 - Confirmed the repository has no rigged 3D model. A real 3D host is blocked on a GLB/GLTF asset with hand/table anchors and dedicated animation clips.
 - CI and browser/WebGL visual verification are pending.
+
+
+**CI verification:** [run 52713823473](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52713823473) on commit `68d0579` passed 96/96 tests, typecheck, production build, development startup smoke and Windows launcher smoke. Browser rendering and TikTok LIVE Studio capture remain unverified.

@@ -51,3 +51,5 @@
 - Added perspective deck/table, per-card travel and flip animations.
 - Kept reveal count controlled by the server.
 - Documented missing GLB model as a blocker for the real 3D character.
+
+- CI run [52713823473](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52713823473) passed 96/96 tests, typecheck, production build, startup smoke and Windows launcher smoke.

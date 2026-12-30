@@ -67,3 +67,6 @@ Run `npm test`, `npm run typecheck` and `npm run build`. Report CI results separ
 - Deck/table/cards use CSS 3D transforms and reveal only after the server's `revealedCardCount` advances.
 - A true 3D host is blocked until a rigged GLB/GLTF model is supplied. Expected path and animation contract: `public/assets/tarot/host/README.md`.
 - Do not claim P3 3D character complete until the actual rigged model is loaded and browser/WebGL validated.
+
+
+P3 prototype CI: [run 52713823473](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52713823473) passed 96/96 tests, typecheck, production build, startup smoke and Windows launcher smoke. This does not validate browser visuals or actual 3D model rendering.

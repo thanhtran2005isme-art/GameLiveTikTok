@@ -89,3 +89,5 @@ CI validation: [run 52700683366](https://github.com/thanhtran2005isme-art/GameLi
 - Deck prop, card travel and card flips use CSS 3D transforms. FREE/PRIORITY show 3 positions; PREMIUM shows 5.
 - A real 3D character is still pending. Add a licensed/owned rigged model at `public/assets/tarot/host/tarot-reader.glb` with animation clips for Idle, Shuffle, Draw/Deal and Reveal. See `public/assets/tarot/host/README.md`.
 - The host stage remains a fallback presentation until that GLB asset is supplied; do not describe the current Spine character as 3D.
+
+CI validation: [run 52713823473](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52713823473) passed **96/96 tests**, startup smoke, TypeScript typecheck, production build and Windows launcher smoke. The host remains a 2D Spine fallback until a real GLB model is supplied.

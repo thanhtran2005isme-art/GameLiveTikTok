@@ -55,6 +55,15 @@
 - Vite production build.
 - Windows launcher smoke.
 
+## CI evidence
+
+[Run 52713823473](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52713823473) on commit `68d0579` passed:
+- 96/96 unit and integration tests, 0 failures.
+- Development startup smoke.
+- TypeScript typecheck.
+- Vite production build.
+- Windows launcher smoke.
+
 ## Not implemented
 
 - Actual 3D host mesh/rig and dedicated shuffle/draw/deal animation clips; current character is a 2D Spine fallback.
