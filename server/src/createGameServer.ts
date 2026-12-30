@@ -9,6 +9,7 @@ import type {
 import { GameEngine } from './game/GameEngine.js';
 import { SimulationAdapter } from './adapters/SimulationAdapter.js';
 import { writeLog } from './observability/logger.js';
+import { TarotSession } from './tarot/TarotSession.js';
 
 const allowedOrigins = ['http://127.0.0.1:5173', 'http://localhost:5173'];
 
@@ -16,6 +17,7 @@ export function createGameServer() {
   let publishSnapshot: (snapshot: GameSnapshot) => void = () => undefined;
   const engine = new GameEngine((snapshot) => publishSnapshot(snapshot));
   const simulationAdapter = new SimulationAdapter(engine);
+  const tarotSession = new TarotSession();
   const httpServer = createServer((request, response) => {
     response.setHeader('Content-Type', 'application/json; charset=utf-8');
     response.setHeader('Cache-Control', 'no-store');
@@ -30,6 +32,12 @@ export function createGameServer() {
         clients: io.engine.clientsCount,
         simulation: simulationAdapter.getStatus(),
       }));
+      return;
+    }
+
+    if (request.method === 'GET' && request.url === '/api/tarot/snapshot') {
+      response.writeHead(200);
+      response.end(JSON.stringify(tarotSession.getSnapshot()));
       return;
     }
 
@@ -58,6 +66,7 @@ export function createGameServer() {
   io.on('connection', (socket) => {
     socket.emit('game:snapshot', engine.getSnapshot());
     socket.emit('simulation:status', simulationAdapter.getStatus());
+    socket.emit('tarot:snapshot', tarotSession.getSnapshot());
     socket.emit('server:status', {
       state: 'online',
       phase: 'mvp2.6',
@@ -78,6 +87,36 @@ export function createGameServer() {
             message: 'Backend không xử lý được bình luận.',
           });
         });
+    });
+
+    socket.on('tarot:comment:send', (request, acknowledge) => {
+      const result = tarotSession.addComment(request);
+      io.emit('tarot:snapshot', tarotSession.getSnapshot());
+      acknowledge(result);
+    });
+
+    socket.on('tarot:gift:send', (request, acknowledge) => {
+      const result = tarotSession.applyGift(request);
+      io.emit('tarot:snapshot', tarotSession.getSnapshot());
+      acknowledge(result);
+    });
+
+    socket.on('tarot:admin:next', (acknowledge) => {
+      const result = tarotSession.startNext();
+      io.emit('tarot:snapshot', tarotSession.getSnapshot());
+      acknowledge(result);
+    });
+
+    socket.on('tarot:admin:reveal-next', (acknowledge) => {
+      const result = tarotSession.revealNextCard();
+      io.emit('tarot:snapshot', tarotSession.getSnapshot());
+      acknowledge(result);
+    });
+
+    socket.on('tarot:admin:finish', (acknowledge) => {
+      const result = tarotSession.finishActive();
+      io.emit('tarot:snapshot', tarotSession.getSnapshot());
+      acknowledge(result);
     });
 
     socket.on('game:command', (request) => {
@@ -122,5 +161,5 @@ export function createGameServer() {
 
   });
 
-  return { httpServer, io, engine, simulationAdapter };
+  return { httpServer, io, engine, simulationAdapter, tarotSession };
 }

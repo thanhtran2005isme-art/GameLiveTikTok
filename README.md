@@ -1,54 +1,79 @@
 # Tarot LIVE
 
-> TikTok LIVE Tarot experience: viewers register with comments, gifts improve queue priority and reading depth, and a 3D host will shuffle and deal cards one by one.
+TikTok LIVE Tarot experience. Viewers register through simulated comments, gifts improve queue priority and reading depth, and the live overlay reveals cards one by one.
 
-**Branch:** `tiktok-live-game-2`  
-**Development OS:** Zorin OS / Linux · Node.js 22  
-**Current phase:** Queue Manager, 78-card Tarot deck and ReadingEngine domain implemented. Simulation UI, live overlay and 3D host are next.  
-**Input:** Local Simulation Mode first; no real TikTok LIVE connection.
+**Repository:** https://github.com/thanhtran2005isme-art/GameLiveTikTok  
+**Active branch:** `tiktok-live-game-2`  
+**Development:** Zorin OS / Linux · Node.js 22  
+**Current phase:** P2 Simulation Mode implemented. Real TikTok events and the 3D host are not connected.
 
-## Reading tiers
+## Run
+
+```bash
+cd ~/GameLiveTikTok
+npm ci
+npm run dev
+```
+
+- Tarot Dashboard: http://127.0.0.1:5173/
+- 9:16 live overlay: http://127.0.0.1:5173/tarot-live
+- Legacy Boss Battle dashboard: http://127.0.0.1:5173/boss
+- Legacy game display: http://127.0.0.1:5173/game
+
+Capture the `/tarot-live` window in TikTok LIVE Studio. It is designed for a vertical 9:16 canvas.
+
+## Product rules
 
 | Tier | Entry | Cards | Interpretation | Queue |
 |---|---|---:|---|---|
-| FREE | Comment, no gift | 3 | Standard | FIFO |
-| PRIORITY | Gift 1–9 coins | 3 | Standard | Paid priority |
-| PREMIUM | Gift 10+ coins | 5 | Detailed | Highest paid tier |
+| FREE | Valid comment, no gift | 3 | Standard | FIFO free queue |
+| PRIORITY | Gift 1–9 coins by default | 3 | Standard | Paid queue |
+| PREMIUM | Gift >=10 coins by default | 5 | Detailed | Highest paid tier |
 
 - PREMIUM before PRIORITY; FIFO within each tier.
 - At most two paid readings while FREE is waiting, then one FREE.
-- If one lane is empty, continue the other.
-- Unlimited requests per viewer; each request is a separate ticket.
-- Gifts upgrade the oldest waiting ticket; if none waits, credit is held for the next request.
+- If one lane is empty, continue the other lane.
+- Unlimited requests per viewer; each valid request is a separate ticket.
+- Gifts upgrade the oldest waiting ticket. If none waits, gift credit is held for the next request.
 - Gifts never mutate an active reading or bias card selection.
 
-## Tarot deck and ReadingEngine
+## P2 Simulation Mode
+
+1. Enter nickname, topic and question, then submit a simulated comment.
+2. Send simulated gifts worth 1, 5, 10, 20 or 50 coins; repeat count is configurable.
+3. Backend classifies the ticket through QueueManager.
+4. Dashboard shows FREE and paid queues, ticket details and the paid streak.
+5. Admin clicks Next to start a reading, Reveal Next to flip one card, and Finish to complete it.
+6. The 9:16 overlay receives server snapshots and only displays cards as the reveal count advances.
+
+Simulation maps a nickname to a stable synthetic viewer ID. Two viewers using the same nickname share one simulated identity. A future TikTok adapter must use the platform user ID.
+
+## Tarot deck and engine
 
 - 78 cards: 22 Major Arcana + 56 Minor Arcana.
 - Vietnamese/English names, upright/reversed keywords and meanings.
 - 78 original local SVG card faces in `public/assets/tarot/cards/`.
-- Secure draw using Node.js crypto `randomInt` and partial Fisher–Yates; no repeats within one spread.
+- Secure no-repeat draw using Node.js crypto `randomInt` and partial Fisher–Yates.
 - FREE/PRIORITY: 3 cards; PREMIUM: 5 cards.
-- Topic spreads and interpretation lenses: LOVE, CAREER, MONEY, FAMILY, SELF and FUTURE.
+- Topic spreads: LOVE, CAREER, MONEY, FAMILY, SELF and FUTURE.
 - Deterministic interpretation; no external AI/API dependency.
 
-Code: `server/src/tarot/QueueManager.ts`, `TarotDeck.ts`, `ReadingEngine.ts`, `shared/tarot-types.ts`.
+## Main modules
 
-## Zorin OS
+- `server/src/tarot/QueueManager.ts` — queue priority and fairness.
+- `server/src/tarot/TarotDeck.ts` — card catalogue and secure draw.
+- `server/src/tarot/ReadingEngine.ts` — spread and interpretation generation.
+- `server/src/tarot/TarotSession.ts` — server-authoritative reading lifecycle.
+- `server/src/createGameServer.ts` — Socket.IO and HTTP integration.
+- `src/tarot/TarotDashboard.tsx` — simulation/admin screen.
+- `src/tarot/TarotLiveOverlay.tsx` — 9:16 live overlay.
+
+## Verify
 
 ```bash
-cd ~/GameLiveTikTok
-git branch --show-current
-npm ci
 npm test
 npm run typecheck
 npm run build
 ```
 
-Keep work on `tiktok-live-game-2`; keep `main` unchanged.
-
-## Handoff
-
-See [docs/NEXT_STEPS.md](docs/NEXT_STEPS.md), [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/TAROT_LIVE_SPEC.md](docs/TAROT_LIVE_SPEC.md).
-
-CI validation: [GitHub Actions run 52697659658](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52697659658) on commit `dfeaa962` passed **84/84 tests**, startup smoke, TypeScript typecheck, production build and Windows launcher smoke.
+Keep Tarot work on `tiktok-live-game-2`; keep `main` unchanged. Real TikTok LIVE integration is intentionally disabled.

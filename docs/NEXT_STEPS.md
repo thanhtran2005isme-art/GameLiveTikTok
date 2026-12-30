@@ -7,9 +7,11 @@
 - Queue: `server/src/tarot/QueueManager.ts`.
 - Deck: `server/src/tarot/TarotDeck.ts`.
 - Reading engine: `server/src/tarot/ReadingEngine.ts`.
-- Shared types: `shared/tarot-types.ts`.
+- Session: `server/src/tarot/TarotSession.ts`.
+- Dashboard: `src/tarot/TarotDashboard.tsx`.
+- Live overlay: `src/tarot/TarotLiveOverlay.tsx`.
 - Card art: `public/assets/tarot/cards/` (78 SVGs).
-- CI must be checked against the current commit.
+- Runtime is local Simulation Mode only; TikTok event integration is disabled.
 
 ## P0 — Queue Manager complete
 
@@ -25,35 +27,37 @@
 - [x] 78 original local SVG card faces.
 - [x] Secure no-repeat draw and independent orientation.
 - [x] FREE/PRIORITY 3-card and PREMIUM 5-card spreads.
-- [x] Topic-specific positions and interpretation for LOVE, CAREER, MONEY, FAMILY, SELF and FUTURE.
-- [x] Tests for deck count, asset presence, uniqueness, orientation and reading output.
-- [x] Full CI: [run 52698191864](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52698191864), 85/85 tests, typecheck, production build, startup smoke and Windows launcher smoke passed.
+- [x] Topic-specific positions and interpretation for six topics.
 
-## P2 — Simulation Mode (next)
+## P2 — Simulation Mode complete
 
-1. Add comment simulator with nickname, topic and question.
-2. Add gift simulator with name, coin value and repeat count.
-3. Wire QueueManager and ReadingEngine into a server-authoritative Tarot session.
-4. Add Socket.IO events for requests, gifts, queue snapshots and reading lifecycle.
-5. Show FREE/PRIORITY/PREMIUM lanes, tier, position and card count in Admin.
-6. Start/finish a reading and publish the result to the live overlay.
-7. Test gifts during active reading and repeat requests from the same viewer.
+- [x] Comment registration with nickname, topic and question.
+- [x] Gift simulation with 1, 5, 10, 20 and 50 coin values plus repeat count.
+- [x] Server maps gifts to tiers through QueueManager.
+- [x] Stable synthetic user ID derived from nickname for simulation.
+- [x] Server-authoritative TarotSession combines QueueManager and ReadingEngine.
+- [x] Socket.IO events for comments, gifts, admin actions and snapshots.
+- [x] Two queues shown separately in the Dashboard.
+- [x] Next, Reveal Next and Finish controls.
+- [x] 9:16 overlay receives snapshots and reveals only the cards authorized by the server.
+- [x] Tests cover gift upgrades, pending credit, repeat gifts, active-reading immutability and reveal progression.
+- [ ] Full CI confirmation for this commit.
 
-## P3 — Admin and LIVE overlay
+## P3 — 3D host and synchronized dealing (next)
 
-- Controls: Next, Skip, Remove, Finish, Pause/Resume and gift thresholds.
-- 9:16 overlay: host, current viewer, topic, question, cards and interpretation.
-- Reveal cards one at a time from server-authoritative reading state.
+1. Add the 3D character scene to `/tarot-live` without changing the server session contract.
+2. Load a rigged GLB and verify idle, shuffle, draw, deal and reveal animations.
+3. Add a deck prop and card objects aligned to the character's hand/table anchors.
+4. Trigger one draw/deal animation for each server reveal event.
+5. FREE/PRIORITY reveal three cards; PREMIUM reveals five.
+6. Preserve a non-3D fallback overlay when WebGL or model assets are unavailable.
 
-## P4 — 3D host and dealing
+## P4 — Production readiness
 
-- Rigged GLB with idle, shuffle, draw, deal and reveal animations.
-- Animate cards from hand anchor to table positions.
-- FREE/PRIORITY deals 3; PREMIUM deals 5.
-
-## P5 — TikTok integration
-
-Only after Simulation Mode acceptance and explicit owner approval. TikTok LIVE Studio is the capture layer, not the event API.
+- Add persistence if the stream must survive server restarts.
+- Add operator authentication before exposing dashboard controls outside localhost.
+- Add gift catalog mapping and real platform user IDs only after selecting a supported TikTok event provider.
+- Keep real TikTok integration disabled until explicitly approved.
 
 ## Zorin OS
 

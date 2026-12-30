@@ -3,7 +3,7 @@
 **Date:** 2026-12-30  
 **Branch:** `tiktok-live-game-2`  
 **Environment:** Zorin OS / Linux, Node.js 22  
-**Phase:** P1 Tarot deck and reading engine implemented; P2 Simulation Mode next.
+**Phase:** P2 Simulation Mode implemented; P3 3D host and synchronized dealing next.
 
 ## Accepted rules
 
@@ -23,30 +23,33 @@
 |---|---|---|
 | QueueManager | Done | FREE FIFO, paid order, 2:1 fairness |
 | Tarot deck | Done | 78 cards, 22 Major + 56 Minor |
-| Card metadata | Done | VI/EN names, upright/reversed keywords and meanings |
 | Card artwork | Done | 78 original local SVG faces |
-| Secure draw | Done | crypto.randomInt + partial Fisher–Yates |
-| ReadingEngine | Done | 3/5 cards, orientation, topic interpretation and extra PREMIUM detail layer |
-| Topics | Done | LOVE, CAREER, MONEY, FAMILY, SELF, FUTURE |
-| Tests | Added | Deck asset and reading tests; CI pending |
+| ReadingEngine | Done | 3/5 cards, orientation and topic interpretation |
+| TarotSession | Done | Comment/gift intake, start, reveal, finish and snapshot |
+| Socket.IO | Done | Tarot request, gift, admin and snapshot events |
+| HTTP snapshot | Done | `GET /api/tarot/snapshot` |
+| Tarot Dashboard | Done | Comment form, gift simulator, two queues and admin controls |
+| 9:16 Live Overlay | Done | Receives snapshots and reveals cards one by one |
+| Tests | Added | Session and Socket.IO integration tests; CI pending |
 
-## CI evidence
+## P2 behavior
 
-[Run 52698191864](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52698191864) on commit `15198bc` passed:
-- 85/85 unit/integration tests, 0 failures.
-- Development startup smoke.
-- TypeScript typecheck.
-- Vite production build.
-- Windows launcher smoke.
+- Comment: nickname + topic + question creates a FREE ticket.
+- Gift: 1–9 coins => PRIORITY / 3 cards; 10+ => PREMIUM / 5 cards.
+- Repeat gifts accumulate on the oldest waiting ticket.
+- If no waiting ticket exists, gift credit is held for the next comment.
+- Next starts one server-authoritative reading.
+- Reveal Next increments the revealed-card count by exactly one.
+- Finish completes the active ticket and preserves the last reading for the overlay.
+- Dashboard and overlay receive the same server snapshot.
 
 ## Not implemented
 
-- Queue and reading engine are not wired into server runtime, Socket.IO or UI.
-- Tarot comment/gift Simulation UI.
-- Admin Dashboard and 9:16 live overlay.
-- 3D host, deck prop, dealing and flip animation.
+- 3D host character, deck prop, shuffle/draw/deal animations.
 - Real TikTok LIVE event integration.
+- Persistent database storage; queue state is in memory and resets when the server restarts.
+- Authentication for remote administration; keep the backend bound to localhost during simulation.
 
 ## Next
 
-Implement a server-authoritative Tarot Simulation Mode with comments, coin-valued gifts, queue snapshots, start/finish reading and overlay state.
+Build the 3D host and synchronize idle, shuffle, draw, deal and flip animations with the existing TarotSession state. Do not move queue decisions or card selection into the browser.

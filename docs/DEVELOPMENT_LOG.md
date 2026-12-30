@@ -62,3 +62,18 @@
 - Added a regression test proving PREMIUM text is more detailed than the standard tier.
 - [CI run 52698191864](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52698191864) on commit `15198bc` passed 85/85 tests, typecheck, production build, startup smoke and Windows launcher smoke.
 - Browser rendering and live animation remain untested because the Tarot UI/3D host is not implemented yet.
+
+## 2026-12-30 — Session 05: Implement P2 Tarot Simulation Mode
+
+- Added `TarotSession` to coordinate QueueManager and ReadingEngine on the server.
+- Added simulation comment intake using nickname, topic and question.
+- Added simulated gifts with coin value and repeat count; QueueManager handles PRIORITY/PREMIUM upgrades and pending credit.
+- Added Socket.IO comment, gift, Next, Reveal Next, Finish and snapshot events.
+- Added `GET /api/tarot/snapshot`.
+- Added `/` Dashboard with two queue lanes and operator controls.
+- Added `/tarot-live` 9:16 overlay that only renders cards revealed by the server.
+- Preserved the inherited Boss Battle dashboard at `/boss`; TikTok integration remains disabled.
+
+**Verification:** CI pending for this commit. Manual browser and TikTok LIVE Studio capture have not been performed.
+
+**Next:** build the 3D host and synchronized card dealing using the existing session/reveal contract.

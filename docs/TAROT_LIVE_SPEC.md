@@ -209,3 +209,15 @@ A future TikTok adapter should normalize real comments and gift events into the 
 - Interpretation templates are deterministic and do not require an external AI/API.
 
 - PREMIUM output includes additional per-position context and a more detailed reflective next-step prompt than FREE/PRIORITY.
+
+## 14. P2 Simulation Mode runtime
+
+- Dashboard route: `/`; live overlay route: `/tarot-live`; inherited Boss Battle dashboard is preserved at `/boss`.
+- Comment input: event ID, nickname, topic and question. Server creates a FREE ticket and derives a stable synthetic viewer ID from the nickname.
+- Gift input: event ID, nickname, gift name, coin value and repeat count. 1–9 coins classify as PRIORITY; 10+ coins classify as PREMIUM. Repeat gifts accumulate on the oldest waiting ticket.
+- If the viewer has no waiting ticket, gift credit is held for their next comment. An active reading is never changed by a later gift.
+- Socket.IO broadcasts the authoritative TarotSession snapshot after every operation.
+- Admin actions: Next starts a reading; Reveal Next advances one card; Finish completes the active ticket.
+- The overlay receives the same snapshot and shows only the first `revealedCardCount` cards. After completion it can show the last completed reading until the next one starts.
+- Queue and session state are in memory for this MVP. Server restart clears the session.
+- No TikTok API or account credentials are used. Gift coin values are test inputs, not a live gift catalog mapping.

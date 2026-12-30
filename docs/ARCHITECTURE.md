@@ -45,6 +45,24 @@ Simulation Mode (current)     TikTok LIVE (future, disabled)
 
 ## Runtime status
 
-QueueManager, TarotDeck and ReadingEngine are domain modules. They are not yet wired into server runtime, Socket.IO or UI.
+## P2 runtime modules
+
+- `server/src/tarot/TarotSession.ts`: owns QueueManager + ReadingEngine and controls the active reading, revealed-card count and last completed reading.
+- `server/src/createGameServer.ts`: publishes `tarot:snapshot`, accepts comment/gift/admin Socket.IO events and exposes `GET /api/tarot/snapshot`.
+- `src/tarot/TarotDashboard.tsx`: local comment/gift simulator, two queue lanes and Next/Reveal Next/Finish controls.
+- `src/tarot/TarotLiveOverlay.tsx`: vertical 9:16 overlay. It renders only the first `revealedCardCount` cards from the authoritative reading snapshot.
+
+## Session contract
+
+- Simulation comment input contains event ID, nickname, topic and question. The server derives a stable synthetic user ID from the nickname.
+- Simulation gift input contains event ID, nickname, gift name, coin value and repeat count.
+- QueueManager remains the source of truth for tier classification and queue fairness.
+- ReadingEngine creates a reading only after the server selects the next ticket.
+- `startNext()` creates one active reading; it does not start another while one is active.
+- `revealNextCard()` advances exactly one card; the overlay never reveals future cards early.
+- `finishActive()` completes the ticket and retains the last reading for the overlay.
+- Gifts during an active reading apply to another waiting ticket or become pending credit; the active reading is not mutated.
+
+The Tarot runtime is now wired for local Simulation Mode. It remains in-memory and does not connect to TikTok.
 
 - PREMIUM card interpretations include extra per-position context and a more detailed reflective next-step prompt; FREE/PRIORITY use concise standard interpretations.

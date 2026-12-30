@@ -97,3 +97,45 @@ export interface TarotReadingResult{
  id:string;ticketId:string;userId:string;displayName:string;topic:TarotTopic;question:string;tier:TarotTier;interpretationDepth:TarotInterpretationDepth;spreadName:string;
  cardCount:TarotCardCount;cards:TarotReadingCard[];summary:string;advice:string;disclaimer:string;createdAt:number;
 }
+
+
+export interface TarotSimulationCommentInput {
+  eventId: string;
+  displayName: string;
+  topic: TarotTopic;
+  question: string;
+}
+
+export interface TarotSimulationGiftInput {
+  eventId: string;
+  displayName: string;
+  giftName: string;
+  coinValue: number;
+  repeatCount?: number;
+}
+
+export type TarotSessionOperationCode =
+  | TarotQueueResultCode
+  | 'READING_STARTED'
+  | 'EMPTY_QUEUE'
+  | 'ACTIVE_READING'
+  | 'CARD_REVEALED'
+  | 'ALL_CARDS_REVEALED'
+  | 'NO_ACTIVE_READING'
+  | 'READING_COMPLETED';
+
+export interface TarotSessionOperationResult {
+  accepted: boolean;
+  code: TarotSessionOperationCode;
+  message: string;
+  ticket?: TarotQueueTicket;
+  reading?: TarotReadingResult;
+}
+
+export interface TarotSessionSnapshot {
+  queue: TarotQueueSnapshot;
+  activeReading: TarotReadingResult | null;
+  revealedCardCount: number;
+  completedCount: number;
+  lastCompletedReading: TarotReadingResult | null;
+}

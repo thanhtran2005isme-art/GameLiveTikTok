@@ -34,3 +34,12 @@
 ## 2026-12-30 — PREMIUM interpretation depth
 - Added per-position context and a longer reflective next-step prompt to PREMIUM readings.
 - Added regression coverage; CI run [52698191864](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52698191864) passed 85/85 tests and all build checks.
+
+## 2026-12-30 — P2 Tarot Simulation Mode
+- Added server-authoritative TarotSession and Socket.IO event handlers.
+- Added comment and gift simulation; 1–9 coins => PRIORITY, 10+ => PREMIUM.
+- Added gift repeat count and pending credit behavior.
+- Added Tarot Dashboard at `/` with two queue lanes and Next/Reveal Next/Finish controls.
+- Added 9:16 live overlay at `/tarot-live` with progressive card reveals.
+- Preserved legacy Boss Battle dashboard at `/boss`.
+- Added session unit tests and Socket.IO dashboard-to-overlay integration coverage.

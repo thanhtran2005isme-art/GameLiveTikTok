@@ -13,6 +13,8 @@ import type {
 import GameCanvas from './game/GameCanvas';
 import MatchResultPanel from './game/MatchResultPanel';
 import ZoroAnimationGallery from './game/ZoroAnimationGallery';
+import TarotDashboard from './tarot/TarotDashboard';
+import TarotLiveOverlay from './tarot/TarotLiveOverlay';
 
 type GameSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 type ConnectionState = 'connecting' | 'connected' | 'disconnected';
@@ -235,6 +237,7 @@ function Dashboard() {
       <header className="app-header">
         <a className="brand" href="/"><span className="brand-mark">⚔</span><span><strong>FACTION WAR LIVE</strong><small>TWO TEAMS · MVP 2.6</small></span></a>
         <div className="header-right">
+          <a className="secondary-button" href="/tarot">TAROT LIVE</a>
           <span className="connection-label"><span className="connection-dot" /> {connection === 'connected' ? 'GAME SERVER ONLINE' : connection === 'connecting' ? 'CONNECTING...' : 'SERVER OFFLINE'}</span>
           <span className="header-divider" />
           <span className="round-label">ROUND #{String(snapshot.round).padStart(3, '0')}</span>
@@ -474,7 +477,10 @@ function GameDisplay() {
 
 export default function App() {
   const pathname = window.location.pathname;
+  if (pathname === '/tarot') return <TarotDashboard />;
+  if (pathname === '/tarot-live') return <TarotLiveOverlay />;
   if (pathname === '/zoro-test') return <ZoroAnimationGallery />;
   if (pathname === '/game') return <GameDisplay />;
-  return <Dashboard />;
+  if (pathname === '/boss') return <Dashboard />;
+  return <TarotDashboard />;
 }

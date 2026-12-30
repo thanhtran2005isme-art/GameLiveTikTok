@@ -62,3 +62,22 @@
 - **Decision:** PREMIUM adds position-aware explanation and a longer reflective prompt, while card selection remains unbiased and card meanings are not made more favorable.
 - **Reason:** The higher tier provides more reading depth without implying that gifts purchase a better outcome.
 - **Status:** Accepted.
+
+## ADR-TAROT-011 — Server owns Tarot session and reveal progression
+- **Date:** 2026-12-30
+- **Decision:** QueueManager and ReadingEngine are coordinated by a server-authoritative TarotSession. The server owns the active ticket, generated reading and revealed-card count.
+- **Reason:** Dashboard and live overlay must stay synchronized; clients do not choose queue order or draw cards independently.
+- **Status:** Accepted.
+
+## ADR-TAROT-012 — Reveal cards incrementally
+- **Date:** 2026-12-30
+- **Decision:** Admin explicitly reveals one card at a time. The overlay displays only the first N cards where N is the server's revealed-card count.
+- **Reason:** This provides a controllable MVP dealing sequence before 3D animations are added.
+- **Status:** Accepted.
+
+## ADR-TAROT-013 — Simulation nickname maps to synthetic viewer ID
+- **Date:** 2026-12-30
+- **Decision:** Normalize the nickname into a stable synthetic user ID in local Simulation Mode.
+- **Reason:** Comments and simulated gifts from the same nickname must resolve to the same queue identity.
+- **Consequence:** Two simulated viewers using the same nickname share one identity; a real adapter must use the platform user ID instead.
+- **Status:** Accepted.

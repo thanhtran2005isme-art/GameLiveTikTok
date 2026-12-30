@@ -1,3 +1,5 @@
+import type { TarotSessionOperationResult, TarotSessionSnapshot, TarotSimulationCommentInput, TarotSimulationGiftInput } from './tarot-types.js';
+
 export type GameStatus = 'LOBBY' | 'BATTLE' | 'VICTORY' | 'DEFEAT' | 'DRAW';
 export type PlayerRole = 'WARRIOR' | 'HEALER' | 'GUARDIAN';
 export type Faction = 'PLAYER' | 'BOSS';
@@ -197,6 +199,7 @@ export interface ServerToClientEvents {
   'game:admin-result': (result: AdminResult) => void;
   'server:status': (status: { state: 'online'; phase: 'mvp2' | 'mvp2.6' | 'mvp3'; queueDepth: number }) => void;
   'simulation:status': (status: SimulationStatus) => void;
+  'tarot:snapshot': (snapshot: TarotSessionSnapshot) => void;
 }
 
 export interface ClientToServerEvents {
@@ -206,6 +209,11 @@ export interface ClientToServerEvents {
   'admin:simulation:start': (viewerCount: number) => void;
   'admin:simulation:stop': () => void;
   'simulation:comment:send': (request: SimulationCommentRequest, acknowledge: (result: SimulationCommentResult) => void) => void;
+  'tarot:comment:send': (request: TarotSimulationCommentInput, acknowledge: (result: TarotSessionOperationResult) => void) => void;
+  'tarot:gift:send': (request: TarotSimulationGiftInput, acknowledge: (result: TarotSessionOperationResult) => void) => void;
+  'tarot:admin:next': (acknowledge: (result: TarotSessionOperationResult) => void) => void;
+  'tarot:admin:reveal-next': (acknowledge: (result: TarotSessionOperationResult) => void) => void;
+  'tarot:admin:finish': (acknowledge: (result: TarotSessionOperationResult) => void) => void;
 }
 
 export interface InterServerEvents {}

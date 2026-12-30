@@ -19,6 +19,10 @@ function nextAdminResult(socket: ClientSocket): Promise<AdminResult> {
   return new Promise((resolve) => socket.once('game:admin-result', resolve));
 }
 
+function nextTarotSnapshot(socket: ClientSocket) {
+  return new Promise<import('../../shared/tarot-types.js').TarotSessionSnapshot>((resolve) => socket.once('tarot:snapshot', resolve));
+}
+
 function nextSimulationStatus(socket: ClientSocket): Promise<SimulationStatus> {
   return new Promise((resolve) => socket.once('simulation:status', resolve));
 }
@@ -339,5 +343,78 @@ test('P0 regression: 1v1, 3v3, 6v6 and overflow rosters resync on reconnect and 
     dashboard.disconnect();
     display?.disconnect();
     await new Promise<void>(resolve => server.io.close(() => resolve()));
+  }
+});
+
+
+test('Tarot Simulation Mode sends comments, gifts, queue and card reveals to the live overlay', async () => {
+  const server = createGameServer();
+  await new Promise<void>((resolve) => server.httpServer.listen(0, '127.0.0.1', resolve));
+  const address = server.httpServer.address() as AddressInfo;
+  const url = 'http://127.0.0.1:' + address.port;
+  const dashboard = createClient(url, { forceNew: true, autoConnect: false, transports: ['websocket'] }) as ClientSocket;
+  const overlay = createClient(url, { forceNew: true, autoConnect: false, transports: ['websocket'] }) as ClientSocket;
+
+  try {
+    const dashboardInitial = nextTarotSnapshot(dashboard);
+    const overlayInitial = nextTarotSnapshot(overlay);
+    const dashboardReady = nextConnect(dashboard);
+    const overlayReady = nextConnect(overlay);
+    dashboard.connect();
+    overlay.connect();
+    await Promise.all([dashboardReady, overlayReady]);
+    assert.equal((await dashboardInitial).queue.waitingCount, 0);
+    assert.equal((await overlayInitial).queue.waitingCount, 0);
+
+    const queuedSnapshot = nextTarotSnapshot(overlay);
+    const queued = await new Promise<any>((resolve) => dashboard.emit('tarot:comment:send', {
+      eventId: 'tarot-comment-live-1',
+      displayName: 'Live Viewer',
+      topic: 'LOVE',
+      question: 'Mối quan hệ này cần chú ý điều gì?',
+    }, resolve));
+    assert.equal(queued.accepted, true);
+    assert.equal(queued.ticket.tier, 'FREE');
+    assert.equal((await queuedSnapshot).queue.freeQueue.length, 1);
+
+    const giftedSnapshot = nextTarotSnapshot(overlay);
+    const gifted = await new Promise<any>((resolve) => dashboard.emit('tarot:gift:send', {
+      eventId: 'tarot-gift-live-1',
+      displayName: 'Live Viewer',
+      giftName: 'Hoa hồng mô phỏng',
+      coinValue: 10,
+      repeatCount: 1,
+    }, resolve));
+    assert.equal(gifted.ticket.tier, 'PREMIUM');
+    assert.equal((await giftedSnapshot).queue.paidQueue[0]?.cardCount, 5);
+
+    const startedSnapshot = nextTarotSnapshot(overlay);
+    const started = await new Promise<any>((resolve) => dashboard.emit('tarot:admin:next', resolve));
+    assert.equal(started.accepted, true);
+    assert.equal(started.reading.cardCount, 5);
+    const active = await startedSnapshot;
+    assert.equal(active.activeReading?.tier, 'PREMIUM');
+    assert.equal(active.revealedCardCount, 0);
+
+    const revealedSnapshot = nextTarotSnapshot(overlay);
+    const revealed = await new Promise<any>((resolve) => dashboard.emit('tarot:admin:reveal-next', resolve));
+    assert.equal(revealed.code, 'CARD_REVEALED');
+    assert.equal((await revealedSnapshot).revealedCardCount, 1);
+
+    const completedSnapshot = nextTarotSnapshot(overlay);
+    const completed = await new Promise<any>((resolve) => dashboard.emit('tarot:admin:finish', resolve));
+    assert.equal(completed.code, 'READING_COMPLETED');
+    const finalSnapshot = await completedSnapshot;
+    assert.equal(finalSnapshot.activeReading, null);
+    assert.equal(finalSnapshot.completedCount, 1);
+    assert.equal(finalSnapshot.lastCompletedReading?.cards.length, 5);
+
+    const health = await fetch(url + '/api/tarot/snapshot');
+    assert.equal(health.status, 200);
+    assert.equal((await health.json() as { completedCount: number }).completedCount, 1);
+  } finally {
+    dashboard.disconnect();
+    overlay.disconnect();
+    await new Promise<void>((resolve) => server.io.close(() => resolve()));
   }
 });
