@@ -117,3 +117,9 @@
 - Resculpted the face at smaller proportions with layered silver hair, subtler eyes and a woven green coat. Synchronized cheek and jaw morphs with the lips and revised gaze, greeting timing and sleeve rotation.
 - The GLB preserves the character, skins, materials and seven animation clips. The backdrop and desk belong to the web stage.
 - Verified 103 tests, typecheck, build, five preview deal slots, GLB download, and FREE/PREMIUM reading transitions in a 9:16 Chrome WebGL viewport. LIVE Studio capture remains pending.
+
+## P3 — Photographic Madame Luna
+
+- Generated the original mature portrait and botanical brocade. Built a curved, textured 3D face and hair projection from offline facial landmarks, with mouth, eye and gaze morphs. The full body still uses the existing live hand and card rig.
+- Added a close-up camera in the preview. The web player loads local assets, and the GLB embeds both textures and five facial morphs.
+- Verified 104 tests, typecheck and build, close-up playback, all five deal slots, GLB export, and 9:16 FREE/PREMIUM playback in Chrome WebGL. Profile realism is outside the portrait's intended camera range. LIVE Studio capture remains pending.

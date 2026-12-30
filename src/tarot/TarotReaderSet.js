@@ -123,7 +123,7 @@ export function addReaderRoom(scene) {
   return setProps(room);
 }
 
-export function lightReader(scene, model) {
+export function lightReader(scene) {
   scene.add(new THREE.HemisphereLight(0xc1c9b2, 0x52463a, 1.58));
 
   const key = new THREE.DirectionalLight(0xffddb5, 2.03);
@@ -148,9 +148,11 @@ export function lightReader(scene, model) {
   const bounce = new THREE.DirectionalLight(0xd6baab, .67);
   bounce.position.set(2, 1.8, 3.2);
   scene.add(bounce);
+}
 
+export function castReaderShadows(model) {
   model.root.traverse(node => {
-    if (node.isSkinnedMesh || ['Face', 'Scalp_Salt_and_Pepper', 'Woven_Tailored_Coat'].includes(node.name)
+    if (node.isSkinnedMesh || ['Face', 'Luna_Photo_Portrait', 'Scalp_Salt_and_Pepper', 'Woven_Tailored_Coat'].includes(node.name)
       || node.name.endsWith('_Palm') || node.name.endsWith('_Paper')) {
       node.castShadow = true;
     }

@@ -6,6 +6,7 @@ export const ARM_LENGTHS: Readonly<{ upper: number; lower: number }>;
 export const CARD_SIZE: Readonly<{ halfWidth: number; halfLength: number; deck: number; packet: number; drawn: number }>;
 export function mountTarotReader(canvas: HTMLCanvasElement, onError: (message: string) => void): {
  setMotion(motion: ReaderMotion, index?: number, count?: number): void;
+ setPortraitCamera(enabled: boolean): void;
  dispose(): void;
 };
 export function exportReaderGLB(): Promise<ArrayBuffer>;
@@ -70,3 +71,19 @@ interface ReaderModel {
 
 export function createReaderModel(): ReaderModel;
 export function poseReader(model: ReaderModel, motion: ReaderMotion, seconds: number, index?: number, count?: number, idleSeconds?: number): void;
+
+interface PortraitMeshData {
+  positions: number[];
+  uvs: number[];
+  indices: number[];
+  eyes: number[][][];
+  mouth: number[][];
+  chin: number[];
+}
+
+export function makeReaderPortraitGeometry(data: PortraitMeshData): {
+  getAttribute(name: 'position' | 'uv'): VertexPositions;
+  morphAttributes: { position: (VertexPositions & { name: string })[] };
+  getIndex(): { count: number; getX(index: number): number };
+  dispose(): void;
+};

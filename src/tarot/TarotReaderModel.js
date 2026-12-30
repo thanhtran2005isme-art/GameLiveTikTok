@@ -1,14 +1,16 @@
 import * as THREE from 'three';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { sculptReader } from './TarotReaderSculpt.js';
-import { addReaderRoom, animateFlames, lightReader } from './TarotReaderSet.js';
+import { loadReaderPortrait } from './TarotReaderPortrait.js';
+import { addReaderRoom, animateFlames, castReaderShadows, lightReader } from './TarotReaderSet.js';
 import { poseReader, READER_MOTIONS } from './TarotReaderMotion.js';
 
 export { DEAL_MS, DEAL_REVEAL_MS, READER_MOTIONS, poseReader } from './TarotReaderMotion.js';
 export { ARM_LENGTHS, CARD_SIZE } from './TarotReaderSculpt.js';
+export { makeReaderPortraitGeometry } from './TarotReaderPortrait.js';
 
-export function createReaderModel() {
-  const model = sculptReader();
+export function createReaderModel(portrait) {
+  const model = sculptReader(portrait);
   poseReader(model, 'IDLE', 0);
   return model;
 }
@@ -47,16 +49,36 @@ export function mountTarotReader(canvas, onError) {
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(30, 1, .1, 30);
-  camera.position.set(.52, 2.96, 6.08);
-  camera.lookAt(.045, 1.96, .54);
-  const model = createReaderModel();
-  scene.add(model.root);
-  lightReader(scene, model);
+  const wideEye = new THREE.Vector3(.32, 2.96, 6.08);
+  const wideTarget = new THREE.Vector3(.045, 1.96, .54);
+  const closeEye = new THREE.Vector3(.13, 2.68, 3.19);
+  const closeTarget = new THREE.Vector3(.02, 2.48, .14);
+  const target = wideTarget.clone();
+  camera.position.copy(wideEye);
+  camera.lookAt(target);
+  lightReader(scene);
   const flames = addReaderRoom(scene);
-  const animatedNodes = getAnimatedNodes(model);
-  let transition = null, frame = 0, disposed = false;
+  let transition = null, frame = 0, disposed = false, portraitCamera = false;
+  let model = null, animatedNodes = [];
   const mounted = performance.now();
   let motion = 'IDLE', started = mounted, index = 0, count = 3;
+
+  const mountModel = portrait => {
+    if (disposed) {
+      portrait?.texture.dispose();
+      portrait?.brocade?.dispose();
+      return;
+    }
+    model = createReaderModel(portrait);
+    castReaderShadows(model);
+    animatedNodes = getAnimatedNodes(model);
+    scene.add(model.root);
+  };
+  loadReaderPortrait().then(mountModel).catch(error => {
+    if (disposed) return;
+    console.warn('Madame Luna portrait could not load; using the local fallback.', error);
+    mountModel();
+  });
 
   function resize() {
     const width = Math.max(1, canvas.clientWidth), height = Math.max(1, canvas.clientHeight);
@@ -72,7 +94,12 @@ export function mountTarotReader(canvas, onError) {
     if (disposed) return;
     const duration = (now - started) / 1000;
     const elapsed = (now - mounted) / 1000;
-    poseReader(model, motion, duration, index, count, elapsed);
+    if (model) poseReader(model, motion, duration, index, count, elapsed);
+    const viewPosition = portraitCamera ? closeEye : wideEye;
+    const viewTarget = portraitCamera ? closeTarget : wideTarget;
+    camera.position.lerp(viewPosition, .13);
+    target.lerp(viewTarget, .13);
+    camera.lookAt(target);
     if (transition) {
       const mix = THREE.MathUtils.smoothstep(duration, 0, .18);
       transition.forEach(({ node, position, quaternion, scale, weights }) => {
@@ -102,6 +129,9 @@ export function mountTarotReader(canvas, onError) {
   frame = requestAnimationFrame(tick);
 
   return {
+    setPortraitCamera(enabled) {
+      portraitCamera = enabled;
+    },
     setMotion(next, nextIndex = 0, nextCount = 3) {
       transition = animatedNodes.map(node => ({
         node, position: node.position.clone(), quaternion: node.quaternion.clone(), scale: node.scale.clone(),
@@ -136,7 +166,7 @@ function getAnimatedNodes(model) {
 }
 
 export async function exportReaderGLB() {
-  const model = createReaderModel();
+  const model = createReaderModel(await loadReaderPortrait());
   const nodes = getAnimatedNodes(model);
   const props = [
     ['position', THREE.VectorKeyframeTrack, 3],

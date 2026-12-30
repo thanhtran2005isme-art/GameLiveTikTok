@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { addReaderPortrait } from './TarotReaderPortrait.js';
 
 export const vector = (x, y, z) => new THREE.Vector3(x, y, z);
 const standard = (color, roughness = .88) => new THREE.MeshStandardMaterial({ color, roughness });
@@ -53,7 +54,7 @@ const fabric = (color, sheenColor, normalMap) => new THREE.MeshPhysicalMaterial(
 function palette() {
   const weave = weaveTexture();
   return {
-    skin: standard(0xaf7f63, .79),
+    skin: standard(0xa67c68, .85),
     face: new THREE.MeshPhysicalMaterial({
       vertexColors: true, roughness: .76, specularIntensity: .25,
       normalMap: skinTexture(), normalScale: new THREE.Vector2(.19, .19),
@@ -68,7 +69,7 @@ function palette() {
     thread: standard(0x817250),
     gold: new THREE.MeshStandardMaterial({ color: 0xb89960, roughness: .53, metalness: .52 }),
     stone: standard(0x426c61, .48),
-    nail: standard(0xb28a75, .73),
+    nail: standard(0xbd9584, .73),
     paper: standard(0xbba881), card: standard(0x192c27),
   };
 }
@@ -425,7 +426,7 @@ export function crescent(parent, name, material, x, y, z, radius) {
 function makeRobe(body, p) {
   const profile = new THREE.SplineCurve([
     [.06, .70], [.56, .74], [.50, 1.25], [.439, 1.48], [.534, 1.72],
-    [.516, 1.88], [.38, 1.99], [.139, 2.105],
+    [.556, 1.88], [.415, 1.99], [.139, 2.105],
   ].map(pair => new THREE.Vector2(...pair)));
   mesh(body, 'Woven_Tailored_Coat', surface(80, 48, (u, v) => {
     const { x: radius, y } = profile.getPoint(v);
@@ -474,6 +475,20 @@ function makeRobe(body, p) {
     }
     mesh(body, name + '_Lapel_Stitches', mergeGeometries(stitching), p.thread);
     stitching.forEach(geometry => geometry.dispose());
+
+    const embroidery = [];
+    for (let i = 0; i < 13; i++) {
+      const t = .26 + i * .045;
+      const anchor = inner.getPoint(t).lerp(outer.getPoint(t), .53).add(vector(0, 0, .032 - .010 * t));
+      const stem = new THREE.QuadraticBezierCurve3(
+        anchor.clone().add(vector(-side * .014, -.008, -.002)),
+        anchor.clone().add(vector(-side * .005, .012, .002)),
+        anchor.clone().add(vector(side * .019, .028, -.004)),
+      );
+      embroidery.push(new THREE.TubeGeometry(stem, 6, .0022, 4, false));
+    }
+    mesh(body, name + '_Lapel_Embroidery', mergeGeometries(embroidery), p.thread);
+    embroidery.forEach(geometry => geometry.dispose());
   }
   for (const [i, y, z] of [[0, 1.60, .337], [1, 1.429, .281], [2, 1.266, .286]]) {
     ellipsoid(body, 'Aged_Brass_Button_' + i, p.gold, .035, y, z, .026, .026, .011);
@@ -511,7 +526,7 @@ function makeArm(body, p, side) {
     bones.push(joint);
   }
   const geometry = surface(SLEEVE_SIDES, SLEEVE_ROWS, (u, t) => {
-    const a = u * TAU;
+    const a = (u + .5) * TAU;
     const radius = .154 - .079 * t + .014 * gaussian(0, t - .83, 1, .13)
       + (.007 + .012 * t) * Math.sin(a * 5 + t * 4.4) + .004 * Math.sin(a * 13 - t * 9);
     const shoulderCap = .05 + .95 * Math.sin(Math.min(1, t * 8) * Math.PI / 2);
@@ -589,25 +604,42 @@ function makePacket(body, name, p, thickness) {
   return packet;
 }
 
-export function sculptReader() {
+export function sculptReader(portrait) {
   const p = palette();
+  if (portrait?.brocade) {
+    p.robe.name = 'Luna_Forest_Brocade';
+    p.robe.map = portrait.brocade;
+    p.robe.color.set(0xf4e9d7);
+    p.robe.emissiveMap = portrait.brocade;
+    p.robe.emissive.set(0x9d957f);
+    p.robe.emissiveIntensity = 1.15;
+    p.robe.sheenColor.set(0x586454);
+  }
   const root = new THREE.Group();
   root.name = 'Madame_Luna';
   const body = group(root, 'Breathing_Pivot', 0, 1.32, 0);
   const bust = group(body, 'Bust', 0, -1.32, 0);
   makeRobe(bust, p);
   const head = group(bust, 'Head', 0, 2.465, .047);
-  head.scale.set(.79, .87, .85);
-  const face = makeFace(head, p);
-  const eyes = [-1, 1].map(side => makeEye(head, p, side));
-  const mouth = makeMouth(head, p);
-  const expressions = [face, ...mouth];
-  const locks = makeHair(head, p);
+  let photoFace = null;
+  let eyes = [], mouth = [], locks = [];
+  let expressions;
+  if (portrait) {
+    photoFace = addReaderPortrait(head, portrait);
+    expressions = [photoFace];
+  } else {
+    head.scale.set(.79, .87, .85);
+    const face = makeFace(head, p);
+    eyes = [-1, 1].map(side => makeEye(head, p, side));
+    mouth = makeMouth(head, p);
+    expressions = [face, ...mouth];
+    locks = makeHair(head, p);
+  }
   const left = makeArm(bust, p, -1);
   const right = makeArm(bust, p, 1);
 
   return {
-    root, body, bust, head, eyes, mouth, expressions, locks, left, right,
+    root, body, bust, head, photoFace, eyes, mouth, expressions, locks, left, right,
     deck: makePacket(bust, 'Deck_Anchor', p, CARD_SIZE.deck),
     packet: makePacket(bust, 'Shuffle_Packet', p, CARD_SIZE.packet),
     drawn: makePacket(bust, 'Drawn_Card', p, CARD_SIZE.drawn),

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { mountTarotReader, type ReaderMotion } from './TarotReaderModel.js';
 
-export default function TarotReaderCanvas({motion, index=0, count=3, replay=0}: {
- motion: ReaderMotion; index?: number; count?: number; replay?: number | string;
+export default function TarotReaderCanvas({motion, index=0, count=3, replay=0, portraitCamera=false}: {
+ motion: ReaderMotion; index?: number; count?: number; replay?: number | string; portraitCamera?: boolean;
 }) {
  const canvasRef=useRef<HTMLCanvasElement>(null);
  const controller=useRef<ReturnType<typeof mountTarotReader>|null>(null);
@@ -14,6 +14,7 @@ export default function TarotReaderCanvas({motion, index=0, count=3, replay=0}: 
    return ()=>{controller.current?.dispose();controller.current=null;};
  },[]);
  useEffect(()=>{controller.current?.setMotion(motion,index,count);},[motion,index,count,replay]);
+ useEffect(()=>{controller.current?.setPortraitCamera(portraitCamera);},[portraitCamera]);
  return <div className="luna-canvas-wrap">
    <canvas ref={canvasRef} className="luna-canvas" aria-label="Madame Luna — nhân vật Tarot 3D" hidden={Boolean(error)} />
    {error&&<div className="luna-fallback"><strong>Madame Luna</strong><span>Không thể hiển thị 3D. Phần lật bài vẫn hoạt động.</span><small>{error}</small></div>}

@@ -114,7 +114,7 @@ function aboveTable(center, orientation) {
 }
 
 export function poseReader(model, motion, seconds, index = 0, count = 3, idleSeconds = seconds) {
-  const { body, bust, head, eyes, expressions, locks, left, right, deck, packet, drawn } = model;
+  const { body, bust, head, photoFace, eyes, expressions, locks, left, right, deck, packet, drawn } = model;
   const phase = idleSeconds * (Math.PI * 2 / 4.8);
   const t = clamp(seconds * 1000 / READER_MOTIONS[motion].duration);
   const breath = Math.sin(phase) + .16 * Math.sin(2 * phase + .4);
@@ -292,7 +292,7 @@ export function poseReader(model, motion, seconds, index = 0, count = 3, idleSec
     heldCard.quaternion.copy(carried ? rightRotation : propRotation);
   }
 
-  head.rotation.set(nod, .105 * gaze + .032 * Math.sin(phase - .3), tilt);
+  head.rotation.set(nod - (photoFace ? .44 * lean : 0), .105 * gaze + .032 * Math.sin(phase - .3), tilt);
   const blinkTime = (idleSeconds % 4.8) / 4.8;
   smile *= 1 - .80 * focus;
   open *= 1 - .77 * focus;
@@ -300,10 +300,15 @@ export function poseReader(model, motion, seconds, index = 0, count = 3, idleSec
     mesh.morphTargetInfluences[0] = smile;
     mesh.morphTargetInfluences[1] = open;
   }
+  const blinkAt = lag => beat(blinkTime + lag, .797, .814, .847)
+    + .63 * beat(blinkTime + lag, .871, .887, .916);
+  if (photoFace) {
+    photoFace.morphTargetInfluences[2] = blinkAt(-.0017);
+    photoFace.morphTargetInfluences[3] = blinkAt(.0017);
+    photoFace.morphTargetInfluences[4] = focus * .82;
+  }
   for (const { eye, gaze: pupil, brow, side } of eyes) {
-    const lag = side * .0017;
-    const blink = beat(blinkTime + lag, .797, .814, .847)
-      + .63 * beat(blinkTime + lag, .871, .887, .916);
+    const blink = blinkAt(side * .0017);
     eye.scale.y = (1 - .94 * blink) * (1 - .16 * focus - .10 * smile);
     brow.position.y = browRaise * (1 + side * .20) - focus * (.008 - side * .004);
     brow.position.z = .003 * focus;

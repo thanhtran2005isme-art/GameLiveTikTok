@@ -55,7 +55,7 @@ export default function TarotLiveOverlay() {
             </div>
           )}
         </section>
-        <footer className="tarot-overlay-footer"><span>FREE 3 LÁ · PRIORITY 3 LÁ · PREMIUM 5 LÁ</span><span>GIẢI TRÍ & TỰ SUY NGẪM</span></footer>
+        <footer className="tarot-overlay-footer"><span>FREE 3 LÁ · PRIORITY 3 LÁ · PREMIUM 5 LÁ</span><span>NHÂN VẬT AI · GIẢI TRÍ</span></footer>
       </div>
     </main>
   );

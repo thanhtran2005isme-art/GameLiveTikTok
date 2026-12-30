@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import {
-  ARM_LENGTHS, CARD_SIZE, createReaderModel, DEAL_MS, DEAL_REVEAL_MS, poseReader, READER_MOTIONS,
+  ARM_LENGTHS, CARD_SIZE, createReaderModel, DEAL_MS, DEAL_REVEAL_MS, makeReaderPortraitGeometry, poseReader, READER_MOTIONS,
 } from '../../../src/tarot/TarotReaderModel.js';
 
 test('Luna has weighted sleeves, finger joints and separate shuffle packets', () => {
@@ -30,6 +31,29 @@ test('the scalp and loose locks use their authored hair colors, and the face def
   const targets = face?.geometry?.morphAttributes?.position;
   assert.equal(targets?.length, 2);
   assert.ok(targets?.every(target => target.count === face?.geometry?.attributes.position.count));
+});
+
+test('the original portrait has textured triangles, facial depth and independent expression targets', async () => {
+  const source = new URL('../../../public/assets/tarot/host/luna-portrait-mesh.json', import.meta.url);
+  const data = JSON.parse(await readFile(source, 'utf8')) as Parameters<typeof makeReaderPortraitGeometry>[0];
+  const geometry = makeReaderPortraitGeometry(data);
+  try {
+    const positions = geometry.getAttribute('position');
+    assert.equal(geometry.getAttribute('uv').count, positions.count);
+    const depth = Array.from({ length: positions.count }, (_, i) => positions.getZ(i));
+    assert.ok(Math.max(...depth) - Math.min(...depth) > .14);
+    const index = geometry.getIndex();
+    assert.equal(index.count % 3, 0);
+    for (let i = 0; i < index.count; i++) assert.ok(index.getX(i) < positions.count);
+    assert.deepEqual(geometry.morphAttributes.position.map(pose => pose.name),
+      ['WarmSmile', 'SoftOpen', 'BlinkLeft', 'BlinkRight', 'LookDown']);
+    for (const target of geometry.morphAttributes.position) {
+      assert.equal(target.count, positions.count);
+      assert.ok(depth.some((_, i) => Math.abs(target.getY(i) - positions.getY(i)) > .003), target.name);
+    }
+  } finally {
+    geometry.dispose();
+  }
 });
 
 test('every gesture returns to its resting pose and puts the props away', () => {

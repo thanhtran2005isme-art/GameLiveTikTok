@@ -30,10 +30,10 @@
 | HTTP snapshot | Done | `GET /api/tarot/snapshot` |
 | Tarot Dashboard | Done | Comment form, gift simulator, two queues and admin controls |
 | 9:16 Live Overlay | Done | Receives snapshots and reveals cards one by one |
-| Host stage | P3 | Madame Luna with layered hair, woven tailoring, a candlelit room and seven clips |
+| Host stage | P3 | Original photographic head texture, 3D facial mesh, brocade costume and seven clips |
 | 3D card presentation | P3 | Card prop draws, travels and turns in WebGL; HTML card flips on the timed reveal cue |
 | Articulated 3D host | P3 | Fixed-length arm IK, edge pinch, skinned sleeves and animated mouth shapes in GLB |
-| Tests | Passed locally | 103/103 including mesh clearance, fixed-length reach, hair materials, facial poses and Socket.IO integration |
+| Tests | Passed locally | 104/104 including mesh clearance, fixed-length reach, portrait UVs and morphs, and Socket.IO integration |
 
 ## P2 behavior
 
@@ -66,7 +66,7 @@
 
 ## Not implemented
 
-- Lip sync and a full facial rig. The face uses procedural geometry, animated cheeks, jaw, mouth shapes, brows, eyelids and gaze.
+- Lip sync and a full facial rig. The textured face has five morph targets for expression and blinking. Its photographic detail is optimized for a front-facing performance.
 - Real TikTok LIVE event integration.
 - Persistent database storage; queue state is in memory and resets when the server restarts.
 - Authentication for remote administration; keep the backend bound to localhost during simulation.

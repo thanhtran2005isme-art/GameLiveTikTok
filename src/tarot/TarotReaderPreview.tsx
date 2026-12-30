@@ -8,6 +8,7 @@ const motions = Object.keys(READER_MOTIONS) as ReaderMotion[];
 export default function TarotReaderPreview() {
   const [playback, setPlayback] = useState({ motion: 'IDLE' as ReaderMotion, index: 0, replay: 0 });
   const [index, setIndex] = useState(0);
+  const [portraitCamera, setPortraitCamera] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [message, setMessage] = useState('');
   const { motion } = playback;
@@ -52,7 +53,7 @@ export default function TarotReaderPreview() {
         </div>
         <a className="tarot-button luna-light-button" href="/tarot-live">Mở khung LIVE ↗</a>
       </header>
-      <TarotReaderCanvas {...playback} count={5} />
+      <TarotReaderCanvas {...playback} count={5} portraitCamera={portraitCamera} />
       <section className="luna-preview-controls" aria-label="Thử hoạt ảnh">
         <div className="luna-preview-actions">
           <label>Vị trí lá
@@ -60,6 +61,10 @@ export default function TarotReaderPreview() {
               {[0, 1, 2, 3, 4].map(value => <option key={value} value={value}>{value + 1}</option>)}
             </select>
           </label>
+          <button type="button" className="tarot-button luna-motion-button" aria-pressed={portraitCamera}
+            onClick={() => setPortraitCamera(value => !value)}>
+            Góc cận mặt
+          </button>
           <button onClick={download} disabled={exporting} className="tarot-button luna-light-button">
             {exporting ? 'Đang xuất…' : 'Xuất GLB'}
           </button>
