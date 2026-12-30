@@ -4,6 +4,7 @@ import { crescent, curve, ellipsoid, group, mesh, ring, sculptReader } from './T
 import { poseReader, READER_MOTIONS } from './TarotReaderMotion.js';
 
 export { DEAL_MS, DEAL_REVEAL_MS, READER_MOTIONS, poseReader } from './TarotReaderMotion.js';
+export { ARM_LENGTHS, CARD_SIZE } from './TarotReaderSculpt.js';
 
 export function createReaderModel() {
   const model = sculptReader();
@@ -148,10 +149,13 @@ export function mountTarotReader(canvas, onError) {
     poseReader(model, motion, duration, index, count, elapsed);
     if (transition) {
       const mix = THREE.MathUtils.smoothstep(duration, 0, .18);
-      transition.forEach(({ node, position, quaternion, scale }) => {
+      transition.forEach(({ node, position, quaternion, scale, weights }) => {
         node.position.lerp(position, 1 - mix);
         node.quaternion.slerp(quaternion, 1 - mix);
         node.scale.lerp(scale, 1 - mix);
+        weights?.forEach((from, i) => {
+          node.morphTargetInfluences[i] = THREE.MathUtils.lerp(from, node.morphTargetInfluences[i], mix);
+        });
       });
       if (mix >= 1) transition = null;
     }
@@ -175,6 +179,7 @@ export function mountTarotReader(canvas, onError) {
     setMotion(next, nextIndex = 0, nextCount = 3) {
       transition = animatedNodes.map(node => ({
         node, position: node.position.clone(), quaternion: node.quaternion.clone(), scale: node.scale.clone(),
+        weights: node.morphTargetInfluences?.slice(),
       }));
       motion = next;
       index = nextIndex;
@@ -196,7 +201,8 @@ function getAnimatedNodes(model) {
   const arms = [model.left, model.right];
   return [
     model.body, model.head, model.deck, model.packet, model.drawn,
-    ...model.eyes.flatMap(({ eye, gaze }) => [eye, gaze]),
+    ...model.mouth,
+    ...model.eyes.flatMap(({ eye, gaze, brow }) => [eye, gaze, brow]),
     ...model.locks.flatMap(({ earring, lock }) => [earring, lock]),
     ...arms.flatMap(arm => [arm.wrist, ...arm.joints, ...[...arm.fingers, arm.thumb].flatMap(({ base, tip }) => [base, tip])]),
   ];
@@ -210,7 +216,13 @@ export async function exportReaderGLB() {
     ['quaternion', THREE.QuaternionKeyframeTrack, 4],
     ['scale', THREE.VectorKeyframeTrack, 3],
   ];
-  const channels = nodes.flatMap(node => props.map(([property, Track, size]) => ({ node, property, Track, size })));
+  const channels = nodes.flatMap(node => {
+    const transforms = props.map(([property, Track, size]) => ({ node, property, Track, size }));
+    if (node.morphTargetInfluences) transforms.push({
+      node, property: 'morphTargetInfluences', Track: THREE.NumberKeyframeTrack, size: node.morphTargetInfluences.length,
+    });
+    return transforms;
+  });
   const samples = Object.entries(READER_MOTIONS).map(([motion, { clip, duration }]) => {
     const seconds = duration / 1000;
     const steps = Math.ceil(seconds * 24);
@@ -223,7 +235,10 @@ export async function exportReaderGLB() {
         poseReader(model, motion, second, 1, 3, motion === 'IDLE' ? second : 0);
         // glTF has no visibility track. Scale the prop down during hidden frames.
         for (const prop of [model.packet, model.drawn]) prop.scale.setScalar(prop.visible ? 1 : .0001);
-        channels.forEach(({ node, property }, i) => values[i].push(...node[property].toArray()));
+        channels.forEach(({ node, property }, i) => {
+          const value = node[property];
+          values[i].push(...(Array.isArray(value) ? value : value.toArray()));
+        });
       }
       return { clip, seconds, times, values };
     });

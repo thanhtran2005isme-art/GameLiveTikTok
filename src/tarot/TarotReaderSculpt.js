@@ -144,7 +144,7 @@ function makeEye(head, p, side) {
   ellipsoid(gaze, gaze.name + '_Iris', p.iris, 0, 0, 0, .039, .040, .009);
   ellipsoid(gaze, gaze.name + '_Pupil', p.pupil, 0, 0, .007, .017, .024, .005);
   ellipsoid(gaze, gaze.name + '_Light', p.glint, -.013, .015, .014, .008, .007, .002);
-  curve(head, eye.name + '_Brow', p.shadowHair,
+  const brow = curve(head, eye.name + '_Brow', p.shadowHair,
     [[.069, .17], [.128, .204], [.192, .217], [.250, .207], [.276, .188]]
       .map(([bx, by]) => onFace(side * bx, by, .014)), .013);
   const rim = ring(head, eye.name + '_Spectacles', p.gold, .142, .009, side * .177, .078, .391);
@@ -152,25 +152,41 @@ function makeEye(head, p, side) {
   rim.rotation.y = side * .18;
   curve(head, eye.name + '_Temple', p.gold,
     [[side * .311, .097, .359], [side * .377, .12, .26], [side * .417, .10, .09]], .008);
-  return { eye, gaze };
+  return { eye, gaze, brow, side };
 }
 
 function makeMouth(head, p) {
-  const lip = (t, v) => {
-    const x = (t - .5) * .247;
-    const center = -.232 + .038 * ((t - .5) * 2) ** 2;
-    const arch = Math.sin(t * Math.PI);
-    const cupid = 1 - .34 * gaussian(0, t - .5, 1, .11);
-    const y = center + arch * (v < .5 ? (v * 2 - 1) * .025 : (v * 2 - 1) * .018 * cupid);
-    return onFace(x, y, .004 + .015 * arch * Math.sin(v * Math.PI));
-  };
-  mesh(head, 'Sculpted_Lips', surface(32, 12, lip), p.lip);
-  curve(head, 'Lip_Line', p.crease,
-    Array.from({ length: 17 }, (_, i) => {
-      const point = lip(i / 16, .51);
-      point[2] += .002;
-      return point;
-    }), .0036);
+  const expressions = [
+    { name: 'Rest', width: .114, corners: .003, opening: .003 },
+    { name: 'WarmSmile', width: .140, corners: .034, opening: .009 },
+    { name: 'SoftOpen', width: .121, corners: .012, opening: .037 },
+  ];
+  const build = ({ width, corners, opening }, surfacePart) => surface(32, 8, (u, v) => {
+    const across = 2 * u - 1;
+    const arch = Math.sin(Math.PI * u);
+    const x = width * across;
+    const center = -.237 + corners * across ** 2 + corners * .13 * across;
+    const top = center + opening * arch * .22;
+    const bottom = center - opening * arch * .78;
+    const cupid = 1 - .32 * gaussian(0, u - .5, 1, .11);
+    if (surfacePart === 'Recess') return onFace(x, THREE.MathUtils.lerp(bottom, top, v), .007);
+    const y = surfacePart === 'Upper'
+      ? top + v * arch * .021 * cupid
+      : bottom - (1 - v) * arch * .021;
+    const innerEdge = surfacePart === 'Upper' ? 1 - v : v;
+    return onFace(x, y, .008 + arch * (.010 * innerEdge + .008 * Math.sin(Math.PI * v)));
+  });
+  return ['Recess', 'Upper', 'Lower'].map(part => {
+    const [base, ...targets] = expressions.map(expression => build(expression, part));
+    base.morphAttributes.position = targets.map((target, i) => {
+      const attribute = target.getAttribute('position');
+      attribute.name = expressions[i + 1].name;
+      return attribute;
+    });
+    base.morphAttributes.normal = targets.map(target => target.getAttribute('normal'));
+    for (const target of targets) target.dispose();
+    return mesh(head, 'Mouth_' + part, base, part === 'Recess' ? p.crease : p.lip);
+  });
 }
 
 function makeLock(parent, name, material, points, width, depth) {
@@ -266,12 +282,13 @@ function makeRobe(body, p) {
 }
 
 const SLEEVE_JOINTS = 6;
-const SLEEVE_LENGTH = .91;
+export const ARM_LENGTHS = { upper: .52, lower: .55 };
+const SLEEVE_LENGTH = ARM_LENGTHS.upper + ARM_LENGTHS.lower;
 const SLEEVE_ROWS = 30;
 const SLEEVE_SIDES = 30;
 
-function makeFinger(hand, p, name, x, length, spread) {
-  const base = group(hand, name, x, -.003, .112);
+function makeFinger(hand, p, name, x, length, spread, y = -.003, z = .112) {
+  const base = group(hand, name, x, y, z);
   base.rotation.y = spread;
   const tip = group(base, name + '_Distal', 0, 0, length * .55);
   ellipsoid(base, name + '_Proximal', p.skin, 0, 0, length * .255, .022, .024, length * .34);
@@ -326,14 +343,18 @@ function makeArm(body, p, side) {
   ellipsoid(wrist, name + '_Palm', p.skin, 0, 0, .041, .073, .034, .106);
   const lengths = [.104, .125, .116, .086];
   const fingers = lengths.map((length, i) => makeFinger(wrist, p, name + '_Finger_' + i, (i - 1.5) * .035, length, (i - 1.5) * .06));
-  const thumb = makeFinger(wrist, p, name + '_Thumb', -side * .061, .095, -side * .70);
-  thumb.base.position.z = .03;
+  const thumb = makeFinger(wrist, p, name + '_Thumb', -side * .061, .104, -side * .70, -.012, .047);
   return { wrist, joints: bones.slice(1), fingers, thumb };
 }
 
+export const CARD_SIZE = {
+  halfWidth: .166, halfLength: .239, deck: .097, packet: .043, drawn: .007,
+};
+
 function roundedCard() {
   const shape = new THREE.Shape();
-  const x = .166, y = .239, r = .021;
+  const { halfWidth: x, halfLength: y } = CARD_SIZE;
+  const r = .021;
   shape.moveTo(-x + r, -y);
   shape.lineTo(x - r, -y);
   shape.quadraticCurveTo(x, -y, x, -y + r);
@@ -378,7 +399,7 @@ export function sculptReader() {
   makeFace(head, p);
   const eyes = [-1, 1].map(side => makeEye(head, p, side));
   curve(head, 'Spectacles_Bridge', p.gold, [[-.038, .099, .397], [0, .123, .429], [.038, .099, .397]], .008);
-  makeMouth(head, p);
+  const mouth = makeMouth(head, p);
   const locks = makeHair(head, p);
   const diadem = crescent(head, 'Crescent_Hairpin', p.gold, -.302, .391, .307, .092);
   diadem.rotation.z = -.63;
@@ -386,9 +407,9 @@ export function sculptReader() {
   const right = makeArm(bust, p, 1);
 
   return {
-    root, body, head, eyes, locks, left, right,
-    deck: makePacket(bust, 'Deck_Anchor', p, .097),
-    packet: makePacket(bust, 'Shuffle_Packet', p, .043),
-    drawn: makePacket(bust, 'Drawn_Card', p, .007),
+    root, body, bust, head, eyes, mouth, locks, left, right,
+    deck: makePacket(bust, 'Deck_Anchor', p, CARD_SIZE.deck),
+    packet: makePacket(bust, 'Shuffle_Packet', p, CARD_SIZE.packet),
+    drawn: makePacket(bust, 'Drawn_Card', p, CARD_SIZE.drawn),
   };
 }

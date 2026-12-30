@@ -32,8 +32,8 @@
 | 9:16 Live Overlay | Done | Receives snapshots and reveals cards one by one |
 | Host stage | P3 | Madame Luna with sculpted features, matte materials and seven clips |
 | 3D card presentation | P3 | Card prop draws, travels and turns in WebGL; HTML card flips on the timed reveal cue |
-| Articulated 3D host | P3 | Deforming sleeve skins, articulated fingers and GLB export |
-| Tests | Passed locally | 99/99 including motion poses, session and Socket.IO integration |
+| Articulated 3D host | P3 | Fixed-length arm IK, edge pinch, skinned sleeves and animated mouth shapes in GLB |
+| Tests | Passed locally | 102/102 including mesh clearance, fixed-length reach, facial poses and Socket.IO integration |
 
 ## P2 behavior
 
@@ -66,7 +66,7 @@
 
 ## Not implemented
 
-- Lip sync and a full facial rig. The face uses procedural geometry and animated eyelids and gaze.
+- Lip sync and a full facial rig. The face uses procedural geometry, animated mouth shapes, brows, eyelids and gaze.
 - Real TikTok LIVE event integration.
 - Persistent database storage; queue state is in memory and resets when the server restarts.
 - Authentication for remote administration; keep the backend bound to localhost during simulation.

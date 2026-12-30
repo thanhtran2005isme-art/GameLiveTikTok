@@ -103,3 +103,10 @@
 - Replaced segmented sleeves with skinned cloth, added finger joints and timed two-packet shuffling, card draw, placement and turn.
 - Added greeting, presentation and closing cues. The DOM face flip follows the WebGL turn cue and the five-card spread fits in one row.
 - Local verification: 99 tests, typecheck and production build, preview and 9:16 WebGL overlay in Chrome, and GLB containing two skins and seven motion clips. TikTok LIVE Studio capture remains pending.
+
+## P3 — Hand contact, sleeve reach and facial expression
+
+- Isolated the lifted card or packet at an overhanging edge, timed the thumb and fingers around its surfaces, and moved the hand away before the card settles.
+- Added fixed-length two-bone arm IK, with a torso lean and reachable spread positions for the far row.
+- Animated mouth shapes, brow and eyelids for concentration, greeting and presentation. GLB includes the mouth morph tracks.
+- Added regressions for sampled hand/card mesh clearance, fixed-length reach and facial poses. Rechecked the preview, five deal positions, GLB export and portrait overlay in Chrome WebGL.

@@ -2,13 +2,26 @@ export type ReaderMotion = 'IDLE' | 'GREET' | 'SHUFFLE' | 'DRAW' | 'DEAL' | 'PRE
 export const READER_MOTIONS: Readonly<Record<ReaderMotion, { label: string; clip: string; duration: number }>>;
 export const DEAL_REVEAL_MS: number;
 export const DEAL_MS: number;
+export const ARM_LENGTHS: Readonly<{ upper: number; lower: number }>;
+export const CARD_SIZE: Readonly<{ halfWidth: number; halfLength: number; deck: number; packet: number; drawn: number }>;
 export function mountTarotReader(canvas: HTMLCanvasElement, onError: (message: string) => void): {
  setMotion(motion: ReaderMotion, index?: number, count?: number): void;
  dispose(): void;
 };
 export function exportReaderGLB(): Promise<ArrayBuffer>;
 
+interface WorldMatrix {
+  clone(): WorldMatrix;
+  invert(): WorldMatrix;
+  multiply(other: WorldMatrix): WorldMatrix;
+}
+
 interface Position {
+  x: number;
+  y: number;
+  z: number;
+  set(x: number, y: number, z: number): Position;
+  applyMatrix4(matrix: WorldMatrix): Position;
   clone(): Position;
   distanceTo(other: Position): number;
   toArray(): number[];
@@ -19,19 +32,36 @@ interface Orientation {
   angleTo(other: Orientation): number;
 }
 
+interface VertexPositions {
+  count: number;
+  getX(index: number): number;
+  getY(index: number): number;
+  getZ(index: number): number;
+}
+
 interface ReaderNode {
+  name: string;
   isMesh?: boolean;
   isSkinnedMesh?: boolean;
-  geometry: { attributes: { position: { count: number }; skinWeight?: { count: number } } };
+  geometry?: { attributes: { position: VertexPositions; skinWeight?: { count: number } } };
+  matrixWorld: WorldMatrix;
+  position: Position;
+  traverse(visitor: (node: ReaderNode) => void): void;
+}
+
+interface ReaderArm {
+  wrist: ReaderNode;
+  joints: ReaderNode[];
 }
 
 interface ReaderModel {
-  root: { getObjectByName(name: string): ReaderNode | undefined };
-  right: { wrist: { position: Position } };
-  left: { wrist: { position: Position } };
-  deck: { position: Position; scale: { y: number } };
-  packet: { visible: boolean };
-  drawn: { position: Position; quaternion: Orientation; visible: boolean };
+  root: ReaderNode & { getObjectByName(name: string): ReaderNode | undefined; updateMatrixWorld(force?: boolean): void };
+  right: ReaderArm;
+  left: ReaderArm;
+  mouth: { morphTargetInfluences: number[] }[];
+  deck: ReaderNode & { scale: { y: number }; visible: boolean };
+  packet: ReaderNode & { visible: boolean };
+  drawn: ReaderNode & { quaternion: Orientation; visible: boolean };
 }
 
 export function createReaderModel(): ReaderModel;

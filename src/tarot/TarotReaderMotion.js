@@ -1,5 +1,5 @@
 import { Euler, Quaternion } from 'three';
-import { vector } from './TarotReaderSculpt.js';
+import { ARM_LENGTHS, CARD_SIZE, vector } from './TarotReaderSculpt.js';
 
 export const READER_MOTIONS = {
   IDLE: { label: 'Thở và chớp mắt', clip: 'Idle', duration: 4800 },
@@ -18,6 +18,10 @@ export const DEAL_MS = READER_MOTIONS.DEAL.duration;
 const UP = vector(0, 1, 0);
 const TURN = new Quaternion().setFromAxisAngle(vector(0, 0, 1), Math.PI);
 const SHUFFLE_CYCLES = 2;
+const TABLE_SURFACE = 1.142;
+const PINCH_TOP = -.038;
+const PINCH_EDGE = .155;
+const PICKUP_OVERHANG = .145;
 const clamp = value => Math.min(1, Math.max(0, value));
 const ease = value => {
   const t = clamp(value);
@@ -39,7 +43,23 @@ function sleevePoint(shoulder, elbow, wrist, t) {
   return before.lerp(elbow, mix).lerp(elbow.clone().lerp(after, mix), mix);
 }
 
-function poseArm(arm, shoulder, elbow, wrist, wristRotation, grip, fan) {
+function solveElbow(shoulder, wrist, side) {
+  const { upper, lower } = ARM_LENGTHS;
+  const direction = wrist.clone().sub(shoulder);
+  const reach = direction.length();
+  direction.multiplyScalar(1 / Math.max(reach, .001));
+  const distance = Math.min(upper + lower - .025, Math.max(.13, reach));
+  wrist.copy(shoulder).addScaledVector(direction, distance);
+  const along = (upper ** 2 + distance ** 2 - lower ** 2) / (2 * distance);
+  // Keep the elbow outside the chest, using the same bend direction across the table.
+  const pole = vector(side * .71, -.95, -.36);
+  pole.addScaledVector(direction, -pole.dot(direction)).normalize();
+  return shoulder.clone().addScaledVector(direction, along)
+    .addScaledVector(pole, Math.sqrt(upper ** 2 - along ** 2));
+}
+
+function poseArm(arm, side, shoulder, wrist, wristRotation, grip, fan, pinch = 0, thickness = 0) {
+  const elbow = solveElbow(shoulder, wrist, side);
   arm.joints.forEach((joint, i) => {
     const t = i / (arm.joints.length - 1);
     joint.position.copy(sleevePoint(shoulder, elbow, wrist, t));
@@ -49,39 +69,69 @@ function poseArm(arm, shoulder, elbow, wrist, wristRotation, grip, fan) {
   });
   arm.wrist.position.copy(wrist);
   arm.wrist.quaternion.copy(wristRotation);
-  arm.fingers.forEach((finger, i) => {
-    finger.base.rotation.set(-.08 - grip * (.49 + i * .07), finger.spread * (1 + fan), 0, 'YXZ');
-    finger.tip.rotation.x = -.09 - grip * (.57 + i * .06);
+  arm.fingers.forEach(({ base, tip, spread }, i) => {
+    const curl = -.08 - grip * (.17 + i * .03);
+    const pinchCurl = .12 + .015 * Math.abs(i - 1);
+    base.rotation.set(curl + (pinchCurl - curl) * pinch, spread * (1 + fan * (1 - pinch)), 0, 'YXZ');
+    tip.rotation.x = -.09 - grip * .17 + (.07 + .09 + grip * .17) * pinch;
   });
-  arm.thumb.base.rotation.set(-.17 - grip * .28, arm.thumb.spread * (1 + fan * .45), 0, 'YXZ');
-  arm.thumb.tip.rotation.x = grip * .50;
+  // Index and middle fingers bear down on the corner. The thumb meets the underside.
+  const { base, tip, spread } = arm.thumb;
+  base.position.y = -.012 + (PINCH_TOP - thickness - .032 + .012) * pinch;
+  base.position.z = .047 + .038 * pinch;
+  base.rotation.set(-.10 * (1 - pinch) - .06 * pinch,
+    spread * (1 + fan * .45) * (1 - pinch) + .22 * pinch, 0, 'YXZ');
+  tip.rotation.x = .10 * grip * (1 - pinch) - .06 * pinch;
 }
 
 function inHand(x, y, z, wrist, orientation) {
   return vector(x, y, z).applyQuaternion(orientation).add(wrist);
 }
 
+function gripOffset(thickness) {
+  return vector(0, PINCH_TOP - thickness, CARD_SIZE.halfLength + PINCH_EDGE);
+}
+
+function wristForCard(center, orientation, thickness) {
+  return center.clone().sub(gripOffset(thickness).applyQuaternion(orientation));
+}
+
 function tableTarget(index, count) {
-  if (count === 3) return vector((index - 1) * .45, 1.164, 1.37);
-  if (index < 3) return vector((index - 1) * .49, 1.164, 1.25);
-  return vector((index - 3.5) * .50, 1.164, 1.72);
+  if (count === 3) return vector((index - 1) * .45, TABLE_SURFACE, 1.09);
+  if (index < 3) return vector((index - 1) * .49, TABLE_SURFACE, .92);
+  return vector((index - 3.5) * .50, TABLE_SURFACE, 1.43);
+}
+
+function aboveTable(center, orientation) {
+  // Keep the lower edge of the rotating card above the felt, including during the flip.
+  const side = vector(1, 0, 0).applyQuaternion(orientation);
+  const end = vector(0, 0, 1).applyQuaternion(orientation);
+  const normal = UP.clone().applyQuaternion(orientation);
+  const depth = CARD_SIZE.halfWidth * Math.abs(side.y) + CARD_SIZE.halfLength * Math.abs(end.y)
+    + CARD_SIZE.drawn * Math.max(0, -normal.y);
+  center.y = Math.max(center.y, TABLE_SURFACE + depth + .003);
+  return center;
 }
 
 export function poseReader(model, motion, seconds, index = 0, count = 3, idleSeconds = seconds) {
-  const { body, head, eyes, locks, left, right, deck, packet, drawn } = model;
+  const { body, bust, head, eyes, mouth, locks, left, right, deck, packet, drawn } = model;
   const phase = idleSeconds * (Math.PI * 2 / 4.8);
   const t = clamp(seconds * 1000 / READER_MOTIONS[motion].duration);
   const breath = Math.sin(phase);
   const leftWrist = vector(-.368, 1.41 + .015 * breath, .68);
-  const rightWrist = vector(.374, 1.378 + .012 * breath, .69);
-  const rightRest = rightWrist.clone();
+  const rightRest = vector(.374, 1.378 + .012 * breath, .69);
+  const rightWrist = rightRest.clone();
   const shoulder = vector(.405, 1.89, -.04);
-  const leftElbow = vector(-.629, 1.49, .26);
-  const rightElbow = vector(.629, 1.48, .25);
-  const leftAngle = [-.05, .19, -.16];
+  const leftAngle = [-.05, -.48, -.12];
   const rightAngle = [.09, -.05, .22];
   let lean = 0, tilt = .02 * Math.sin(phase * 2), nod = .03 * Math.sin(phase), gaze = 0;
-  let leftGrip = .51, rightGrip = .19, fan = 0;
+  let rightGrip = .18, fan = 0;
+  let smile = .12 + .07 * breath, open = .045, browRaise = 0, focus = 0;
+  let shuffle = 0, split = 0, riffle = 0;
+  const dealing = motion === 'DEAL';
+  const drawing = motion === 'DRAW' || dealing;
+  const care = drawing ? beat(t, .03, .43, .99) : 0;
+  const reachOverTable = dealing ? at(t, .31, .54) * (1 - at(t, .73, .99)) : 0;
 
   packet.visible = false;
   drawn.visible = false;
@@ -93,100 +143,159 @@ export function poseReader(model, motion, seconds, index = 0, count = 3, idleSec
       rightAngle[0] -= lift * (1.12 + .16 * Math.sin(t * Math.PI * 6));
       rightAngle[2] += lift * .40;
       tilt -= lift * .105;
+      smile += .76 * lift;
+      browRaise += .028 * lift;
     } else if (motion === 'PRESENT') {
       rightWrist.lerp(vector(.57, 1.51, 1.03), lift);
       rightAngle[2] -= lift * 1.23;
       rightAngle[0] -= lift * .27;
       nod += lift * .11;
+      smile += .36 * lift;
+      open += .68 * lift;
+      browRaise += .023 * lift;
     } else {
       rightWrist.lerp(vector(.085, 1.74, .56), lift);
       rightAngle[0] -= lift * .48;
       rightAngle[1] -= lift * .64;
       nod += lift * .24;
       lean += lift * .06;
+      smile += .58 * lift;
     }
     fan = lift * .68;
     rightGrip -= .15 * lift;
   }
 
   if (motion === 'SHUFFLE') {
-    const gather = at(t, .01, .20) * (1 - at(t, .77, .98));
-    const split = beat(t, .18, .36, .53);
-    const riffle = Math.sin(SHUFFLE_CYCLES * Math.PI * 2 * at(t, .38, .75)) * gather;
-    leftWrist.lerp(vector(-.226 - .145 * split, 1.48 + .021 * riffle, .76), gather);
-    rightWrist.lerp(vector(-.008 + .40 * split, 1.565 - .021 * riffle, .75), gather);
-    rightWrist.lerp(leftWrist.clone().add(vector(.006, .079, .006)), beat(t, .12, .205, .29) + beat(t, .68, .77, .84));
+    shuffle = at(t, .01, .20) * (1 - at(t, .77, .98));
+    split = beat(t, .20, .38, .66);
+    riffle = Math.sin(SHUFFLE_CYCLES * Math.PI * 2 * at(t, .38, .75)) * shuffle;
+    leftWrist.lerp(vector(-.226 - .145 * split, 1.48 + .021 * riffle, .76), shuffle);
     leftAngle[2] -= .23 * split + .12 * riffle;
-    rightAngle[1] += gather * .25;
-    rightAngle[2] += .28 * split - .13 * riffle;
-    rightGrip += .48 * gather;
-    lean += .045 * gather;
-    nod += .22 * gather;
-    gaze = -.40 * gather;
-    packet.visible = t >= .19 && t < .79;
-    deck.scale.y -= .42 * (at(t, .18, .25) - at(t, .74, .81));
+    lean += .045 * shuffle;
+    nod += .22 * shuffle;
+    gaze = -.40 * shuffle;
+    focus = .78 * shuffle;
+    packet.visible = t >= .12 && t < .91;
+    deck.scale.y -= packet.visible ? CARD_SIZE.packet / CARD_SIZE.deck : 0;
   }
 
-  if (motion === 'DRAW' || motion === 'DEAL') {
+  if (drawing) {
     const target = tableTarget(index, count);
-    const reach = at(t, .02, .23);
-    const lift = at(t, .21, .365);
-    const travel = at(t, .32, .62);
-    const turn = at(t, DEAL_REVEAL_MS / DEAL_MS - .10, .76);
-    const release = at(t, .72, .98);
-    const look = beat(t, .03, .42, .99);
-    rightWrist.lerp(leftWrist.clone().add(vector(.02, .10, .0)), reach);
-    rightWrist.y += .16 * lift;
-    if (motion === 'DEAL') {
-      rightWrist.lerp(target.clone().add(vector(.045, .034, -.20)), travel);
-      rightWrist.y += .19 * Math.sin(Math.PI * travel);
-      rightWrist.lerp(rightRest, release);
-      rightAngle[1] += (.25 - target.x * .6) * travel * (1 - release);
-      rightAngle[2] += 1.16 * turn * (1 - release);
-      rightElbow.z += .22 * travel * (1 - release);
-      gaze = look * (target.x * 1.1 * travel - .4 * (1 - travel));
-    } else {
-      rightWrist.lerp(vector(.24, 1.75, .86), at(t, .31, .57));
-      rightWrist.lerp(leftWrist.clone().add(vector(.02, .10, 0)), at(t, .68, .86));
-      rightWrist.lerp(rightRest, at(t, .86, .99));
-      rightAngle[2] += .36 * look;
-      gaze = -.38 * look;
-    }
-    rightGrip += .55 * at(t, .15, .28) * (1 - at(t, .70, .84));
-    lean += .055 * look;
-    nod += .20 * look;
-    tilt -= gaze * .14;
-    drawn.visible = t >= .225 && t < (motion === 'DEAL' ? .965 : .86);
-  }
-
-  const leftRotation = rotation(...leftAngle);
-  const rightRotation = rotation(...rightAngle);
-  poseArm(left, vector(-shoulder.x, shoulder.y, shoulder.z), leftElbow, leftWrist, leftRotation, leftGrip, 0);
-  poseArm(right, shoulder, rightElbow, rightWrist, rightRotation, rightGrip, fan);
-  deck.position.copy(inHand(0, .030, .121, leftWrist, leftRotation));
-  deck.quaternion.copy(leftRotation);
-  packet.position.copy(inHand(0, -.009, .126, rightWrist, rightRotation));
-  packet.quaternion.copy(rightRotation);
-
-  if (drawn.visible) {
-    drawn.position.copy(inHand(0, -.013, .157, rightWrist, rightRotation));
-    drawn.quaternion.copy(rightRotation);
-    if (motion === 'DEAL') {
-      const target = tableTarget(index, count);
-      const turn = at(t, DEAL_REVEAL_MS / DEAL_MS - .10, .76);
-      drawn.position.lerp(target, at(t, .56, .76));
-      drawn.position.y += Math.sin(Math.PI * turn) * .075;
-      const faceUp = rotation(0, .045 * (1 - index), 0).multiply(TURN);
-      drawn.quaternion.slerp(faceUp, turn);
-    }
+    lean += .036 * care + .31 * reachOverTable;
+    nod += .18 * care - .12 * reachOverTable;
+    gaze = care * (target.x * reachOverTable - .40 * (1 - reachOverTable));
+    tilt -= gaze * .10;
+    focus = care;
+    leftWrist.lerp(vector(-.68, 1.78, .40), reachOverTable);
+    drawn.visible = t >= .12 && t < (dealing ? .965 : .94);
+    deck.scale.y -= t >= .12 && (dealing || drawn.visible) ? CARD_SIZE.drawn / CARD_SIZE.deck : 0;
   }
 
   body.rotation.set(lean - .022 + .010 * breath, gaze * .055, tilt * .24);
   body.position.y = 1.32 + .012 * breath;
+  const leftRotation = rotation(...leftAngle);
+  poseArm(left, -1, vector(-shoulder.x, shoulder.y, shoulder.z), leftWrist, leftRotation, .08, 0);
+  deck.position.copy(inHand(0, .041, .121, leftWrist, leftRotation));
+  deck.quaternion.copy(leftRotation);
+
+  let rightRotation = rotation(...rightAngle);
+  let pinch = 0, thickness = 0, carried = false, heldCard = null, propCenter = null, propRotation = null;
+  if (motion === 'SHUFFLE' || drawing) {
+    const shuffling = motion === 'SHUFFLE';
+    heldCard = shuffling ? packet : drawn;
+    thickness = shuffling ? CARD_SIZE.packet : CARD_SIZE.drawn;
+    const releaseAt = shuffling ? .80 : .84;
+    const slide = at(t, .12, .23) * (dealing ? 1 : 1 - at(t, releaseAt, releaseAt + .10));
+    const pickup = inHand(0, CARD_SIZE.deck - thickness, -PICKUP_OVERHANG, deck.position, leftRotation);
+    const restingCard = inHand(0, CARD_SIZE.deck - thickness, -PICKUP_OVERHANG * slide, deck.position, leftRotation);
+    const pickupWrist = wristForCard(pickup, leftRotation, thickness);
+    const drop = at(t, .115, .217);
+    const advance = at(t, .207, .26);
+    const approachWrist = pickupWrist.clone()
+      .addScaledVector(vector(0, 0, -.115).applyQuaternion(leftRotation), 1 - advance)
+      .addScaledVector(UP, .15 * (1 - drop));
+    pinch = at(t, .09, .20);
+    rightWrist.lerp(approachWrist, at(t, .025, .13));
+    rightRotation.slerp(leftRotation, at(t, .05, .24));
+    propCenter = restingCard;
+    propRotation = leftRotation;
+
+    if (shuffling) {
+      const apart = at(t, .26, .40) * (1 - at(t, .62, releaseAt));
+      const center = pickup.clone().lerp(vector(.22 + .12 * split, 1.57 + .022 * riffle, 1.01), apart);
+      const cardRotation = leftRotation.clone().slerp(rotation(.01, .19, .18 - .11 * riffle), apart);
+      if (t >= .26 && t < releaseAt) {
+        rightWrist.copy(wristForCard(center, cardRotation, thickness));
+        rightRotation.copy(cardRotation);
+        carried = true;
+      }
+    }
+
+    if (drawing) {
+      const lift = at(t, .26, .42);
+      const returnToDeck = dealing ? 0 : at(t, .63, releaseAt);
+      const center = pickup.clone().lerp(vector(.22, 1.79, .94), lift).lerp(pickup, returnToDeck);
+      let cardRotation = leftRotation.clone().slerp(rotation(.13, -.18, .30), lift * (1 - returnToDeck));
+      if (dealing) {
+        const travel = at(t, .37, .77);
+        const turn = at(t, DEAL_REVEAL_MS / DEAL_MS - .09, .78);
+        const target = tableTarget(index, count);
+        const faceUp = rotation(0, -.07 * (index - (count - 1) / 2), 0).multiply(TURN);
+        const cardWorldRotation = body.quaternion.clone().multiply(cardRotation).slerp(faceUp, turn);
+        const worldCenter = bust.localToWorld(center.clone()).lerp(target, travel);
+        worldCenter.y += .14 * Math.sin(Math.PI * travel);
+        aboveTable(worldCenter, cardWorldRotation);
+        center.copy(bust.worldToLocal(worldCenter));
+        cardRotation = body.quaternion.clone().invert().multiply(cardWorldRotation);
+        const pullAway = at(t, .701, .765);
+        const recover = at(t, .774, .99);
+        const retreat = vector(0, 0, -.17 * pullAway).applyQuaternion(cardRotation);
+        retreat.addScaledVector(vector(0, .15, 0).applyQuaternion(body.quaternion.clone().invert()), at(t, .738, .826));
+        if (t >= .26) {
+          rightWrist.copy(wristForCard(center, cardRotation, thickness)).add(retreat).lerp(rightRest, recover);
+          rightRotation.copy(cardRotation).slerp(rotation(...rightAngle), recover);
+          pinch *= 1 - at(t, .732, .805);
+          carried = t < .701;
+        }
+        propCenter = t >= .26 ? center : restingCard;
+        propRotation = t >= .26 ? cardRotation : leftRotation;
+      } else if (t >= .26 && t < releaseAt) {
+        rightWrist.copy(wristForCard(center, cardRotation, thickness));
+        rightRotation.copy(cardRotation);
+        carried = true;
+      }
+    }
+
+    if (!dealing && t >= releaseAt) {
+      const retreat = at(t, releaseAt, releaseAt + .055);
+      const lift = at(t, releaseAt + .040, releaseAt + .10);
+      const rest = at(t, releaseAt + .055, .995);
+      // Withdraw along the overhanging edge before relaxing the pinch.
+      rightWrist.copy(pickupWrist).addScaledVector(vector(0, 0, -.125).applyQuaternion(leftRotation), retreat)
+        .addScaledVector(vector(0, .09, 0), lift).lerp(rightRest, rest);
+      rightRotation.copy(leftRotation).slerp(rotation(...rightAngle), rest);
+      pinch *= 1 - at(t, releaseAt + .048, releaseAt + .10);
+    }
+  }
+
+  poseArm(right, 1, shoulder, rightWrist, rightRotation, rightGrip, fan, pinch, thickness);
+  if (heldCard?.visible) {
+    heldCard.position.copy(carried ? gripOffset(thickness).applyQuaternion(rightRotation).add(rightWrist) : propCenter);
+    heldCard.quaternion.copy(carried ? rightRotation : propRotation);
+  }
+
   head.rotation.set(nod, .11 * gaze + .052 * Math.sin(phase), tilt);
   const blink = beat((idleSeconds % 4.8) / 4.8, .829, .852, .882);
-  for (const { eye, gaze: pupil } of eyes) {
-    eye.scale.y = 1 - .94 * blink;
+  smile *= 1 - .80 * focus;
+  open *= 1 - .77 * focus;
+  for (const mesh of mouth) {
+    mesh.morphTargetInfluences[0] = smile;
+    mesh.morphTargetInfluences[1] = open;
+  }
+  for (const { eye, gaze: pupil, brow, side } of eyes) {
+    eye.scale.y = (1 - .94 * blink) * (1 - .23 * focus - .10 * smile);
+    brow.position.y = browRaise * (1 + side * .20) - focus * (.011 - side * .004);
+    brow.position.z = .003 * focus;
     pupil.position.x = gaze * .021 + .007 * Math.sin(phase);
     pupil.position.y = .010 - nod * .072;
     pupil.position.z = .038 - Math.abs(pupil.position.x) * .13;
