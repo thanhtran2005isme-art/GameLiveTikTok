@@ -53,3 +53,8 @@ Build the 3D host and synchronized dealing:
 ## Verification
 
 Run `npm test`, `npm run typecheck` and `npm run build`. Report CI results separately from manual browser/WebGL/TikTok LIVE Studio checks. Do not claim a 3D or LIVE Studio test passed unless actually performed.
+
+## P2 verification
+- Latest P2 implementation commit: `90d6852b608347de6bcfbcdfc45710994ed9be1c`.
+- CI [run 52700683366](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52700683366) passed 96/96 tests, typecheck, production build, startup smoke and Windows launcher smoke.
+- Manual browser, visual 9:16 composition and TikTok LIVE Studio capture are still to be checked by the project owner.

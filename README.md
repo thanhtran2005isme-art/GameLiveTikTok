@@ -77,3 +77,5 @@ npm run build
 ```
 
 Keep Tarot work on `tiktok-live-game-2`; keep `main` unchanged. Real TikTok LIVE integration is intentionally disabled.
+
+CI validation: [run 52700683366](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52700683366) passed **96/96 tests**, startup smoke, TypeScript typecheck, production build and Windows launcher smoke.

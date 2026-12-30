@@ -43,3 +43,4 @@
 - Added 9:16 live overlay at `/tarot-live` with progressive card reveals.
 - Preserved legacy Boss Battle dashboard at `/boss`.
 - Added session unit tests and Socket.IO dashboard-to-overlay integration coverage.
+- CI run [52700683366](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52700683366) passed 96/96 tests, typecheck, production build, startup smoke and Windows launcher smoke.

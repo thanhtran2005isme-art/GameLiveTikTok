@@ -74,6 +74,6 @@
 - Added `/tarot-live` 9:16 overlay that only renders cards revealed by the server.
 - Preserved the inherited Boss Battle dashboard at `/boss`; TikTok integration remains disabled.
 
-**Verification:** CI pending for this commit. Manual browser and TikTok LIVE Studio capture have not been performed.
+**Verification:** [CI run 52700683366](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52700683366) on commit `90d6852` passed 96/96 tests, startup smoke, typecheck, production build and Windows launcher smoke. Manual browser rendering and TikTok LIVE Studio capture have not been performed.
 
 **Next:** build the 3D host and synchronized card dealing using the existing session/reveal contract.

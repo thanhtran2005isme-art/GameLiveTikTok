@@ -41,7 +41,7 @@
 - [x] Next, Reveal Next and Finish controls.
 - [x] 9:16 overlay receives snapshots and reveals only the cards authorized by the server.
 - [x] Tests cover gift upgrades, pending credit, repeat gifts, active-reading immutability and reveal progression.
-- [ ] Full CI confirmation for this commit.
+- [x] Full CI: [run 52700683366](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52700683366), 96/96 tests, typecheck, production build, startup smoke and Windows launcher smoke passed.
 
 ## P3 — 3D host and synchronized dealing (next)
 

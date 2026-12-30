@@ -30,7 +30,7 @@
 | HTTP snapshot | Done | `GET /api/tarot/snapshot` |
 | Tarot Dashboard | Done | Comment form, gift simulator, two queues and admin controls |
 | 9:16 Live Overlay | Done | Receives snapshots and reveals cards one by one |
-| Tests | Added | Session and Socket.IO integration tests; CI pending |
+| Tests | Passed | 96/96 full suite; includes session and Socket.IO integration |
 
 ## P2 behavior
 
@@ -42,6 +42,15 @@
 - Reveal Next increments the revealed-card count by exactly one.
 - Finish completes the active ticket and preserves the last reading for the overlay.
 - Dashboard and overlay receive the same server snapshot.
+
+## CI evidence
+
+[Run 52700683366](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52700683366) on commit `90d6852` passed:
+- 96/96 unit and integration tests, 0 failures.
+- Development startup smoke.
+- TypeScript typecheck.
+- Vite production build.
+- Windows launcher smoke.
 
 ## Not implemented
 
