@@ -572,6 +572,7 @@ function makeArm(body, p, side) {
 export const CARD_SIZE = {
   halfWidth: .166, halfLength: .239, deck: .097, packet: .043, drawn: .007,
 };
+export const LUNA_CARD_SIZE = { ...CARD_SIZE, deck: .040, packet: .016, drawn: .0026 };
 
 function roundedCard() {
   const shape = new THREE.Shape();
@@ -589,42 +590,67 @@ function roundedCard() {
   return shape;
 }
 
-function makePacket(body, name, p, thickness) {
+function paperEdges(thickness) {
+  const layers = Math.round(thickness / .0015);
+  const data = new Uint8Array(layers * 4 * 4);
+  for (let i = 0; i < layers * 4; i++) {
+    const shade = [161, 193, 211, 203][i % 4] - (i % 7);
+    data.set([shade, shade - 12, shade - 26, 255], i * 4);
+  }
+  const map = new THREE.DataTexture(data, 1, layers * 4);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.magFilter = THREE.LinearFilter;
+  map.minFilter = THREE.LinearMipmapLinearFilter;
+  map.generateMipmaps = true;
+  map.needsUpdate = true;
+  return new THREE.MeshStandardMaterial({ map, roughness: .92 });
+}
+
+function makePacket(body, name, p, thickness, layered) {
   const packet = group(body, name);
   const shape = roundedCard();
   const core = new THREE.ExtrudeGeometry(shape, { depth: thickness, bevelEnabled: false, curveSegments: 5 });
+  const edge = layered && thickness >= .010 ? paperEdges(thickness) : p.paper;
+  if (edge !== p.paper) {
+    const positions = core.getAttribute('position');
+    const uv = core.getAttribute('uv');
+    for (let i = core.groups[1].start; i < positions.count; i++) uv.setXY(i, .5, positions.getZ(i) / thickness);
+  }
   core.rotateX(-Math.PI / 2);
-  mesh(packet, name + '_Paper', core, p.paper);
+  mesh(packet, name + '_Paper', core, [p.paper, edge]);
   const print = new THREE.ShapeGeometry(shape, 5);
   print.rotateX(-Math.PI / 2);
-  mesh(packet, name + '_Back', print, p.card, 0, thickness + .001, 0);
+  const printGap = layered ? .00025 : .001;
+  mesh(packet, name + '_Back', print, p.card, 0, thickness + printGap, 0);
   const face = new THREE.ShapeGeometry(shape, 5);
   face.rotateX(Math.PI / 2);
-  mesh(packet, name + '_Face', face, p.paper, 0, -.001, 0);
-  const border = shape.getPoints(5).slice(0, -1).map(point => [point.x * .86, thickness + .003, -point.y * .90]);
-  curve(packet, name + '_Gold_Border', p.gold, border, .0025, true);
-  const mark = crescent(packet, name + '_Moon', p.gold, 0, thickness + .003, 0, .063);
+  mesh(packet, name + '_Face', face, p.paper, 0, -printGap, 0);
+  const detailGap = layered ? .001 : .003;
+  const border = shape.getPoints(5).slice(0, -1).map(point => [point.x * .86, thickness + detailGap, -point.y * .90]);
+  curve(packet, name + '_Gold_Border', p.gold, border, layered ? .0009 : .0025, true);
+  const mark = crescent(packet, name + '_Moon', p.gold, 0, thickness + detailGap, 0, .063);
   mark.rotation.x = -Math.PI / 2;
-  const reverse = ring(packet, name + '_Face_Motif', p.card, .072, .005, 0, -.004, 0);
+  if (layered) mark.scale.z *= .20;
+  const reverse = ring(packet, name + '_Face_Motif', p.card, .072, layered ? .0012 : .005, 0, layered ? -.0008 : -.004, 0);
   reverse.rotation.x = Math.PI / 2;
   return packet;
 }
 
-function buildReaderRig(p) {
+function buildReaderRig(p, size = CARD_SIZE) {
   const root = new THREE.Group();
   root.name = 'Madame_Luna';
   const body = group(root, 'Breathing_Pivot', 0, 1.32, 0);
   const bust = group(body, 'Bust', 0, -1.32, 0);
   return {
     root, body, bust,
-    deck: makePacket(bust, 'Deck_Anchor', p, CARD_SIZE.deck),
-    packet: makePacket(bust, 'Shuffle_Packet', p, CARD_SIZE.packet),
-    drawn: makePacket(bust, 'Drawn_Card', p, CARD_SIZE.drawn),
+    deck: makePacket(bust, 'Deck_Anchor', p, size.deck, size === LUNA_CARD_SIZE),
+    packet: makePacket(bust, 'Shuffle_Packet', p, size.packet, size === LUNA_CARD_SIZE),
+    drawn: makePacket(bust, 'Drawn_Card', p, size.drawn, size === LUNA_CARD_SIZE),
   };
 }
 
 export function createReaderRig() {
-  return buildReaderRig(cardMaterials());
+  return buildReaderRig(cardMaterials(), LUNA_CARD_SIZE);
 }
 
 export function sculptReader(portrait) {

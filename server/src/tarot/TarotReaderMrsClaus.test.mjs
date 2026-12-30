@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { Texture, Vector3 } from 'three';
+import { Matrix4, Texture, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createMrsClausReader } from '../../../src/tarot/TarotReaderMrsClaus.js';
 import { poseReader, READER_MOTIONS } from '../../../src/tarot/TarotReaderMotion.js';
+import { LUNA_CARD_SIZE } from '../../../src/tarot/TarotReaderSculpt.js';
 
 async function loadRig() {
   const file = new URL('../../../public/assets/tarot/host/luna-mrs-claus.glb', import.meta.url);
@@ -17,16 +18,50 @@ async function loadRig() {
   return createMrsClausReader(scene);
 }
 
-test('Mrs. Claus retains her source skeleton and reacts with a softer smile while focusing', async () => {
+test('Mrs. Claus adds 30 weighted finger joints that deform the original mesh', async () => {
   const model = await loadRig();
-  assert.equal(model.skin.skeleton.bones.length, 24);
+  const { skeleton, geometry } = model.skin;
+  assert.equal(skeleton.bones.length, 54);
+  const indices = geometry.getAttribute('skinIndex'), weights = geometry.getAttribute('skinWeight');
+  const weighted = new Set();
+  let vertex = 0;
+  for (let i = 0; i < indices.count; i++) {
+    const target = indices.getX(i);
+    if (target < 24 || weights.getX(i) < .2) continue;
+    weighted.add(target);
+    if (skeleton.bones[target].name === 'LeftHand_Thumb_3') vertex = i;
+    assert.ok(Math.abs(weights.getX(i) + weights.getY(i) + weights.getZ(i) + weights.getW(i) - 1) < 1e-5);
+  }
+  assert.ok(weighted.size >= 28);
+  assert.ok(vertex);
+  poseReader(model, 'SHUFFLE', 1.1, 4, 5, 0);
+  model.root.updateMatrixWorld(true);
+  const before = model.skin.getVertexPosition(vertex, new Vector3());
+  skeleton.getBoneByName('LeftHand_Thumb_3').rotation.x += .30;
+  model.root.updateMatrixWorld(true);
+  assert.ok(before.distanceTo(model.skin.getVertexPosition(vertex, new Vector3())) > .01);
+});
+
+test('Mrs. Claus animates separate blinks and Vietnamese mouth shapes', async () => {
+  const model = await loadRig();
   assert.ok(model.skin.material.map);
-  assert.equal(model.skin.morphTargetDictionary.RelaxedSmile, 0);
-  poseReader(model, 'GREET', .65, 0, 3, 0);
+  assert.deepEqual(Object.keys(model.skin.morphTargetDictionary),
+    ['RelaxedSmile', 'JawOpen', 'LipRound', 'LipStretch', 'LipSeal', 'BlinkLeft', 'BlinkRight']);
+  poseReader(model, 'GREET', .84, 0, 3, 0);
   const greeting = model.skin.morphTargetInfluences[0];
+  assert.ok(model.skin.morphTargetInfluences[1] > .28);
+  assert.ok(model.skin.morphTargetInfluences[2] > .33);
   poseReader(model, 'SHUFFLE', .9, 0, 3, 0);
   assert.ok(model.skin.morphTargetInfluences[0] > greeting + .35);
+  assert.equal(model.skin.morphTargetInfluences[1], 0);
   assert.equal(model.packet.visible, true);
+  poseReader(model, 'IDLE', 0, 0, 3, 2.67);
+  const [left, right] = model.skin.morphTargetInfluences.slice(5);
+  assert.ok(left > 0 && right > 0 && left !== right);
+  poseReader(model, 'IDLE', 0, 0, 3, 2.71);
+  assert.deepEqual(model.skin.morphTargetInfluences.slice(5), [1, 1]);
+  poseReader(model, 'IDLE', 0, 0, 3, 2.85);
+  assert.deepEqual(model.skin.morphTargetInfluences.slice(5), [0, 0]);
 });
 
 test('Mrs. Claus deals to all slots without stretching a sleeve or jumping at release', async () => {
@@ -56,6 +91,63 @@ test('Mrs. Claus deals to all slots without stretching a sleeve or jumping at re
       assert.equal(model.drawn.visible, false);
     }
     assert.equal(new Set(slots.map(([x, , z]) => `${x.toFixed(2)}, ${z.toFixed(2)}`)).size, count);
-    assert.ok(slots.every(([, y]) => Math.abs(y - 1.152) < .008));
+    assert.ok(slots.every(([, y]) => Math.abs(y - 1.147) < .008));
+  }
+});
+
+test('the clothed torso, hands and thin card props clear each other at sampled frames', async () => {
+  const model = await loadRig();
+  const skin = model.skin;
+  const positions = skin.geometry.getAttribute('position');
+  const ids = skin.geometry.getAttribute('skinIndex');
+  const weights = skin.geometry.getAttribute('skinWeight');
+  const names = skin.skeleton.bones.map(bone => bone.name.split('_')[0]);
+  const torso = new Map();
+  const samples = [];
+  const cell = (x, y) => Math.round(x / .02) + ',' + Math.round(y / .02);
+  for (let i = 0; i < positions.count; i++) {
+    const joint = names[ids.getX(i)];
+    if (weights.getX(i) > .59 && ['Hips', 'Spine', 'Spine01', 'Spine02'].includes(joint)) {
+      const id = cell(positions.getX(i), positions.getY(i));
+      const range = torso.get(id) ?? [Infinity, -Infinity];
+      const z = positions.getZ(i);
+      range[0] = Math.min(range[0], z);
+      range[1] = Math.max(range[1], z);
+      torso.set(id, range);
+    }
+    if (i % 17 === 0 && /(?:Hand|ForeArm)$/.test(joint) && weights.getX(i) > .41) samples.push(i);
+  }
+  const avatar = model.bust.getObjectByName('Mrs_Claus_Costume');
+  const toTorso = new Matrix4();
+  const point = new Vector3();
+  const profile = new Vector3();
+  const props = [[model.deck, LUNA_CARD_SIZE.deck], [model.packet, LUNA_CARD_SIZE.packet], [model.drawn, LUNA_CARD_SIZE.drawn]];
+  assert.ok(LUNA_CARD_SIZE.deck < .048 && LUNA_CARD_SIZE.drawn < .004);
+  const motions = Object.keys(READER_MOTIONS).filter(name => name !== 'DEAL').map(name => [name, 0, 3]);
+  for (const count of [3, 5]) for (let index = 0; index < count; index++) motions.push(['DEAL', index, count]);
+
+  for (const [motion, index, count] of motions) {
+    for (let frame = 0; frame <= 36; frame++) {
+      const time = frame / 36 * READER_MOTIONS[motion].duration / 1000;
+      poseReader(model, motion, time, index, count, time);
+      model.root.updateMatrixWorld(true);
+      toTorso.copy(avatar.matrixWorld).invert().multiply(skin.matrixWorld);
+      const cardTransforms = props.filter(([card]) => card.visible).map(([card, thickness]) =>
+        [new Matrix4().copy(card.matrixWorld).invert().multiply(skin.matrixWorld), thickness, card.name]);
+      for (const vertex of samples) {
+        skin.getVertexPosition(vertex, point);
+        profile.copy(point).applyMatrix4(toTorso);
+        const chest = torso.get(cell(profile.x, profile.y));
+        assert.ok(!chest || profile.z < chest[0] + .016 || profile.z > chest[1] - .016,
+          `${motion} slot ${index + 1} frame ${frame} reaches inside the torso`);
+        for (const [transform, thickness, name] of cardTransforms) {
+          profile.copy(point).applyMatrix4(transform);
+          const depth = Math.min(profile.y, thickness - profile.y,
+            LUNA_CARD_SIZE.halfWidth - Math.abs(profile.x), LUNA_CARD_SIZE.halfLength - Math.abs(profile.z));
+          assert.ok(depth <= .004,
+            `${motion} slot ${index + 1} frame ${frame}: ${skin.skeleton.bones[ids.getX(vertex)].name} intersects ${name} by ${depth.toFixed(3)}`);
+        }
+      }
+    }
   }
 });

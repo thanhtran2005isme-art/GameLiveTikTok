@@ -2,15 +2,16 @@ export type ReaderMotion = 'IDLE' | 'GREET' | 'SHUFFLE' | 'DRAW' | 'DEAL' | 'PRE
 export const READER_MOTIONS: Readonly<Record<ReaderMotion, { label: string; clip: string; duration: number }>>;
 export const DEAL_REVEAL_MS: number;
 export const DEAL_MS: number;
+export const LUNA_GREETING: string;
 export const ARM_LENGTHS: Readonly<{ upper: number; lower: number }>;
 export const CARD_SIZE: Readonly<{ halfWidth: number; halfLength: number; deck: number; packet: number; drawn: number }>;
 export function mountTarotReader(canvas: HTMLCanvasElement, onError: (message: string) => void,
   onReady: (variant: 'mrs-claus' | 'fallback') => void): {
- setMotion(motion: ReaderMotion, index?: number, count?: number): void;
+ setMotion(motion: ReaderMotion, index?: number, count?: number, speechProgress?: ((now: number) => number) | null): void;
  setPortraitCamera(enabled: boolean): void;
  dispose(): void;
 };
-export function exportReaderGLB(): Promise<ArrayBuffer>;
+export function exportReaderGLB(cardIndex?: number, cardCount?: number): Promise<ArrayBuffer>;
 
 interface WorldMatrix {
   clone(): WorldMatrix;

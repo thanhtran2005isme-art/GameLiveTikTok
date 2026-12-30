@@ -5,8 +5,10 @@ import { loadReaderPortrait } from './TarotReaderPortrait.js';
 import { loadMrsClausReader } from './TarotReaderMrsClaus.js';
 import { addReaderRoom, animateFlames, castReaderShadows, lightReader } from './TarotReaderSet.js';
 import { poseReader, READER_MOTIONS } from './TarotReaderMotion.js';
+import { lunaMouth } from './TarotReaderFace.js';
 
 export { DEAL_MS, DEAL_REVEAL_MS, READER_MOTIONS, poseReader } from './TarotReaderMotion.js';
+export { LUNA_GREETING } from './TarotReaderFace.js';
 export { ARM_LENGTHS, CARD_SIZE } from './TarotReaderSculpt.js';
 export { makeReaderPortraitGeometry } from './TarotReaderPortrait.js';
 
@@ -64,6 +66,7 @@ export function mountTarotReader(canvas, onError, onReady) {
   const assetRequest = new AbortController();
   const mounted = performance.now();
   let motion = 'IDLE', started = mounted, index = 0, count = 3;
+  let speechProgress = null;
 
   const mountModel = (reader, variant) => {
     if (disposed) {
@@ -97,14 +100,16 @@ export function mountTarotReader(canvas, onError, onReady) {
     if (disposed) return;
     const duration = (now - started) / 1000;
     const elapsed = (now - mounted) / 1000;
-    if (model) poseReader(model, motion, duration, index, count, elapsed);
+    const speaking = speechProgress?.(now);
+    if (model) poseReader(model, motion, duration, index, count, elapsed,
+      speaking == null ? undefined : lunaMouth('GREET', speaking));
     const viewPosition = portraitCamera ? closeEye : wideEye;
     const viewTarget = portraitCamera ? closeTarget : wideTarget;
     camera.position.lerp(viewPosition, .13);
     target.lerp(viewTarget, .13);
     camera.lookAt(target);
     if (transition) {
-      const mix = THREE.MathUtils.smoothstep(duration, 0, .18);
+      const mix = THREE.MathUtils.smootherstep(duration, 0, .20);
       transition.forEach(({ node, position, quaternion, scale, weights }) => {
         node.position.lerp(position, 1 - mix);
         node.quaternion.slerp(quaternion, 1 - mix);
@@ -135,7 +140,7 @@ export function mountTarotReader(canvas, onError, onReady) {
     setPortraitCamera(enabled) {
       portraitCamera = enabled;
     },
-    setMotion(next, nextIndex = 0, nextCount = 3) {
+    setMotion(next, nextIndex = 0, nextCount = 3, readSpeechProgress = null) {
       transition = animatedNodes.map(node => ({
         node, position: node.position.clone(), quaternion: node.quaternion.clone(), scale: node.scale.clone(),
         weights: node.morphTargetInfluences?.slice(),
@@ -143,6 +148,7 @@ export function mountTarotReader(canvas, onError, onReady) {
       motion = next;
       index = nextIndex;
       count = nextCount;
+      speechProgress = readSpeechProgress;
       started = performance.now();
     },
     dispose() {
@@ -171,7 +177,7 @@ function getAnimatedNodes(model) {
   ];
 }
 
-export async function exportReaderGLB() {
+export async function exportReaderGLB(cardIndex = 1, cardCount = 3) {
   const model = await loadMrsClausReader();
   const nodes = getAnimatedNodes(model);
   const props = [
@@ -195,7 +201,7 @@ export async function exportReaderGLB() {
     const sampled = samples.map(({ motion, clip, seconds, times }) => {
       const values = channels.map(() => []);
       for (const second of times) {
-        poseReader(model, motion, second, 1, 3, motion === 'IDLE' ? second : 0);
+        poseReader(model, motion, second, cardIndex, cardCount, motion === 'IDLE' ? second : second + .9);
         // glTF has no visibility track. Scale the prop down during hidden frames.
         for (const prop of [model.packet, model.drawn]) prop.scale.setScalar(prop.visible ? 1 : .0001);
         channels.forEach(({ node, property }, i) => {
@@ -218,6 +224,7 @@ export async function exportReaderGLB() {
       prop.visible = true;
       prop.scale.setScalar(.0001);
     }
+    model.root.updateMatrixWorld(true);
     return await new GLTFExporter().parseAsync(model.root, { binary: true, trs: true, animations: clips, onlyVisible: false });
   } finally {
     disposeTree(model.root);

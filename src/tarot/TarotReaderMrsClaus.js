@@ -1,7 +1,9 @@
-import { Euler, Float32BufferAttribute, MathUtils, Matrix4, MeshStandardMaterial, Quaternion, Vector3 } from 'three';
+import { Euler, MathUtils, Matrix4, MeshStandardMaterial, Quaternion, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createReaderRig, crescent, ellipsoid, group } from './TarotReaderSculpt.js';
 import { solveElbow } from './TarotReaderMotion.js';
+import { rigReaderHands } from './TarotReaderHands.js';
+import { rigReaderFace } from './TarotReaderFace.js';
 
 const ASSET_URL = '/assets/tarot/host/luna-mrs-claus.glb';
 const MODEL_SCALE = 1.86;
@@ -41,53 +43,36 @@ export function createMrsClausReader(character) {
   skin.material.roughness = .92;
   skin.material.metalness = .12;
   skin.material.normalScale.setScalar(.68);
-  addSmileMorph(skin);
+  rigReaderFace(skin);
 
   const head = bone('Head');
   const headRest = head.quaternion.clone();
-  const left = makeArm(avatar, -1, bone('RightArm'), bone('RightForeArm'), bone('RightHand'));
-  const right = makeArm(avatar, 1, bone('LeftArm'), bone('LeftForeArm'), bone('LeftHand'));
+  const handBones = [bone('RightHand'), bone('LeftHand')];
+  const [leftHand, rightHand] = rigReaderHands(skin, handBones);
+  const left = makeArm(avatar, -1, bone('RightArm'), bone('RightForeArm'), handBones[0], leftHand);
+  const right = makeArm(avatar, 1, bone('LeftArm'), bone('LeftForeArm'), handBones[1], rightHand);
   const look = new Quaternion();
   const angles = new Euler();
   return {
-    ...rig, left, right, head, skin, eyes: [], expressions: [], locks: [],
-    grip: {
-      deckHeight: .108, deckForward: .309, edgeHeight: -.108, edgeForward: .32, pickupOverhang: .128,
-      liftStart: .701, liftEnd: .793, liftHeight: .18, releaseBeforeTurn: true,
-    },
-    animatedNodes: [head, skin, ...left.bones, ...right.bones],
+    ...rig, left, right, head, skin,
+    animatedNodes: [head, skin, ...left.bones, ...right.bones, ...leftHand.bones, ...rightHand.bones],
     poseHead(pitch, yaw, roll) {
       head.quaternion.copy(headRest).multiply(look.setFromEuler(angles.set(pitch, yaw, roll)));
     },
-    poseFace(smile, focus) {
-      skin.morphTargetInfluences[0] = MathUtils.clamp(.78 - .88 * smile + .18 * focus, 0, 1);
+    poseFace(smile, focus, { jaw, round, wide, seal }, [blinkLeft, blinkRight]) {
+      const targets = skin.morphTargetInfluences;
+      targets[0] = MathUtils.clamp(.78 - .88 * smile + .18 * focus, 0, 1);
+      targets[1] = jaw;
+      targets[2] = round;
+      targets[3] = wide;
+      targets[4] = seal;
+      targets[5] = blinkLeft;
+      targets[6] = blinkRight;
     },
   };
 }
 
-function addSmileMorph(skin) {
-  const positions = skin.geometry.getAttribute('position');
-  const values = new Float32Array(positions.count * 3);
-  for (let i = 0; i < positions.count; i++) {
-    const x = positions.getX(i), y = positions.getY(i), z = positions.getZ(i);
-    const side = Math.abs(x + .003);
-    // Deform the skin around the baked mouth corners. Glasses, hair and lips' center stay anchored.
-    const corner = 1 - MathUtils.smoothstep(Math.abs(side - .044), .003, .035);
-    const cheek = 1 - MathUtils.smoothstep(Math.abs(y - 1.353), .006, .045);
-    const front = MathUtils.smoothstep(z, .029, .061);
-    const weight = corner * cheek * front;
-    values[3 * i] = -Math.sign(x) * .0025 * weight;
-    values[3 * i + 1] = -.009 * weight;
-    values[3 * i + 2] = -.0025 * weight;
-  }
-  const relaxed = new Float32BufferAttribute(values, 3);
-  relaxed.name = 'RelaxedSmile';
-  skin.geometry.morphAttributes.position = [relaxed];
-  skin.geometry.morphTargetsRelative = true;
-  skin.updateMorphTargets();
-}
-
-function makeArm(avatar, side, upper, lower, hand) {
+function makeArm(avatar, side, upper, lower, hand, fingers) {
   const upperRest = upper.quaternion.clone();
   const lowerRest = lower.quaternion.clone();
   const upperAxis = lower.position.clone().normalize();
@@ -103,6 +88,11 @@ function makeArm(avatar, side, upper, lower, hand) {
   const axis = new Vector3();
   const direction = new Vector3();
   const shoulder = new Vector3();
+  const pole = new Vector3(side * .96, -.65, .43);
+  // The deck hand supports the cards palm up. The dealing hand approaches from above.
+  const basis = side < 0
+    ? HAND_BASIS.clone().multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.PI))
+    : HAND_BASIS;
 
   function poseSegment(bone, rest, localAxis, start, end) {
     bone.parent.getWorldQuaternion(parentOrientation).invert().multiply(avatarOrientation);
@@ -113,15 +103,16 @@ function makeArm(avatar, side, upper, lower, hand) {
 
   return {
     bones: [upper, lower, hand],
-    pose(wrist, gripOrientation, twist) {
+    pose(wrist, gripOrientation, twist, grip, fan, pinch) {
       avatar.getWorldQuaternion(avatarOrientation);
       avatar.worldToLocal(upper.getWorldPosition(shoulder)).multiplyScalar(MODEL_SCALE).add(avatar.position);
-      const elbow = solveElbow(shoulder, wrist, side, lengths);
+      const elbow = solveElbow(shoulder, wrist, side, lengths, pole);
       poseSegment(upper, upperRest, upperAxis, shoulder, elbow);
       poseSegment(lower, lowerRest, lowerAxis, elbow, wrist);
       lower.quaternion.multiply(roll.setFromAxisAngle(lowerAxis, twist * .42));
       hand.parent.getWorldQuaternion(parentOrientation).invert().multiply(avatarOrientation);
-      hand.quaternion.copy(parentOrientation).multiply(gripOrientation).multiply(HAND_BASIS);
+      hand.quaternion.copy(parentOrientation).multiply(gripOrientation).multiply(basis);
+      fingers.pose(grip, fan, pinch);
     },
   };
 }

@@ -1,8 +1,8 @@
 # Madame Luna
 
-`luna-mrs-claus.glb` is adapted from the [rigged Mrs. Claus by Grab3D](https://grab3d.com/models/characters/mrs-claus/). Grab3D generated the source mesh and textures with Meshy and refined them in Blender. The publisher released the model and textures under [CC0 1.0](https://grab3d.com/dl/mrs-claus/LICENSE.txt). Tarot LIVE recolors the atlas and adds a crescent brooch, a smile morph and seven custom clips.
+`luna-mrs-claus.glb` is adapted from the [rigged Mrs. Claus by Grab3D](https://grab3d.com/models/characters/mrs-claus/). Grab3D generated the source mesh and textures with Meshy and refined them in Blender. The publisher released the model and textures under [CC0 1.0](https://grab3d.com/dl/mrs-claus/LICENSE.txt). Tarot LIVE recolors the atlas and adds a crescent brooch, finger weights and facial shape tracks at load time.
 
-Open `/tarot-host-test` to preview the motions, inspect the face or export `madame-luna.glb`. The deal clip in the export uses the center position of a three-card spread. The web preview also plays the five individual deal positions.
+Open `/tarot-host-test` to preview the motions, inspect the face or export `madame-luna.glb`. Select a deal slot before exporting. The export contains 54 bones, seven facial shapes and seven motion clips. The greeting button uses the browser's Vietnamese voice when available.
 
 To rebuild the adapted GLB, download the publisher's [rigged GLB](https://grab3d.com/dl/mrs-claus-rigged/mrs-claus-rigged.glb) and run the asset script with Pillow installed.
 

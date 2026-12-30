@@ -84,8 +84,8 @@ CI validation: [run 52700683366](https://github.com/thanhtran2005isme-art/GameLi
 
 ## P3 host and dealing
 
-- Madame Luna uses the rigged [Mrs. Claus model by Grab3D](https://grab3d.com/models/characters/mrs-claus/) under CC0, with plum velvet, a crescent brooch and a subtle smile morph. The adapted GLB is served from the repository. [Asset credits and rebuild instructions](public/assets/tarot/host/README.md).
-- The wrist and forearm rig follows the deck and card props while keeping both arm segments at fixed lengths. The previous procedural character provides a local fallback if the GLB fails to load.
-- The preview plays and exports seven clips covering idle, greeting, shuffle, draw, deal and reveal, presentation and closing. The exported GLB embeds the textures, body skeleton and smile animation.
+- Madame Luna uses the rigged [Mrs. Claus model by Grab3D](https://grab3d.com/models/characters/mrs-claus/) under CC0, with 30 additional finger bones and seven facial shapes for speech, blinking and expression. [Asset credits and rebuild instructions](public/assets/tarot/host/README.md).
+- The host reaches around the costume with fixed-length arm segments. The slimmer deck has layered paper edges. The deal carries the card to the selected slot and eases from finger contact to the turn on the felt.
+- The preview plays and exports seven clips with the selected deal slot, including the finger animation and facial shape tracks. **Thử lời chào** uses the browser's Vietnamese voice when installed. The previous procedural host provides a local fallback if the GLB fails to load.
 - The overlay greets and shuffles at the start of a reading. It begins one deal for each server-authorized reveal and flips the HTML card during the prop turn. PREMIUM lays out five cards in one row for 9:16 capture.
-- TikTok LIVE Studio capture, individual finger articulation and lip sync remain open.
+- Lip motion in the overlay follows the scripted cues. TikTok LIVE Studio capture and audio-driven speech for live readings remain open.

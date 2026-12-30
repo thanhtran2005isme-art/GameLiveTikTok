@@ -80,4 +80,4 @@ The Tarot runtime is now wired for local Simulation Mode. It remains in-memory a
 
 - The overlay and `/tarot-host-test` load the locally adapted Grab3D Mrs. Claus GLB. The preview plays and exports seven Tarot clips retargeted to the body skeleton. The original procedural host is the model-loading fallback.
 - The active sequence greets, shuffles and deals each card authorized by the server. The HTML card flips during the prop turn and remains usable through the WebGL fallback.
-- TikTok LIVE Studio capture, lip sync and individual finger articulation remain open.
+- The adapted host has weighted finger joints, independent blinks and scripted mouth poses. Audio-driven speech for live readings and TikTok LIVE Studio capture remain open.

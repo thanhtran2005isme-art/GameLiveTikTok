@@ -130,3 +130,10 @@
 - Mapped the seven Tarot cues to the existing body skeleton. Calibrated props around the measured hand and sleeve geometry and eased the transition from the wrist to the table during the reveal.
 - Added bundled-rig tests for expression, fixed arm lengths and smooth release across the three- and five-card spreads. The previous model remains available as a local fallback.
 - Verified all 106 tests, typecheck and production build. Chrome WebGL played the seven cues and all five preview positions, exported a GLB with the body skin and smile track, and completed FREE and PREMIUM readings at 540 × 960. Blocking the GLB on the production preview confirmed the fallback. TikTok LIVE Studio capture remains pending.
+
+## P3 — Finger contact, facial rig and dealing review
+
+- Added 30 weighted finger bones to the existing Grab3D mesh, independent eyelid motion and four mouth shapes in addition to the relaxed smile. The preview offers a greeting with the browser's Vietnamese voice when available.
+- Revised the shoulder, wrist and card paths throughout the seven cues. The fifth card follows a continuous path from the hand to its place on the felt. The deck is about 60% thinner and has distinct paper edges.
+- Added pose sampling for hand, sleeve and card clearance across all cues and both valid spreads. The preview exports the chosen deal slot with the new finger and face tracks.
+- Passed 108 tests, TypeScript typecheck and production build. Chrome WebGL played all seven cues and five deal positions, checked the fifth deal and blink at fixed times, exported the 54-joint GLB, completed both 9:16 spreads, and loaded the fallback with the GLB blocked. The test browser had no Vietnamese voice installed, so the greeting was checked visually. LIVE Studio capture remains pending.
