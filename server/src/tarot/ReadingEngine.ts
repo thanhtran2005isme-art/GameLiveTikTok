@@ -36,7 +36,8 @@ export class ReadingEngine {
   if(ticket.cardCount!==cardCount||ticket.interpretationDepth!==expectedDepth)throw new Error('Queue ticket tier policy does not match its reading tier.');
   const spread=SPREADS[ticket.topic];
   const positions=cardCount===5?spread.five:spread.three;
-  const cards=this.deck.draw(cardCount).map((draw,index)=>this.toReadingCard(draw,index,positions[index]!,ticket.topic));
+  const detailed=ticket.interpretationDepth==='DETAILED';
+  const cards=this.deck.draw(cardCount).map((draw,index)=>this.toReadingCard(draw,index,positions[index]!,ticket.topic,detailed));
   const flow=cards.map(card=>card.positionLabel+': '+card.nameVi).join(' → ');
   const summary=cardCount===3
    ?'Bức tranh tổng quan của chủ đề '+spread.label.toLowerCase()+': '+flow+'. Các lá bài là gợi ý để bạn xem lại bối cảnh, ảnh hưởng và lựa chọn tiếp theo.'
@@ -44,21 +45,21 @@ export class ReadingEngine {
   const final=cards[cards.length-1]!;
   return {
    id:'reading:'+ticket.id,ticketId:ticket.id,userId:ticket.userId,displayName:ticket.displayName,
-   topic:ticket.topic,question:ticket.question,tier:ticket.tier,spreadName:'Trải bài '+cardCount+' lá — '+spread.label,
+   topic:ticket.topic,question:ticket.question,tier:ticket.tier,interpretationDepth:ticket.interpretationDepth,spreadName:'Trải bài '+cardCount+' lá — '+spread.label,
    cardCount,cards,summary,
-   advice:final.topicInterpretation+' Hãy chọn điều phù hợp với hoàn cảnh thực tế của bạn.',
+   advice:final.topicInterpretation+' Hãy chọn điều phù hợp với hoàn cảnh thực tế của bạn.'+(detailed?' Có thể ghi lại một việc bạn kiểm soát được, thông tin còn thiếu và một bước nhỏ có thể kiểm chứng.':''),
    disclaimer:'Tarot là công cụ giải trí và tự suy ngẫm; nội dung không phải dự đoán chắc chắn hay tư vấn chuyên môn.',
    createdAt:this.now(),
   };
  }
 
- private toReadingCard(draw:TarotDraw,index:number,positionLabel:string,topic:TarotTopic):TarotReadingCard {
+ private toReadingCard(draw:TarotDraw,index:number,positionLabel:string,topic:TarotTopic,detailed:boolean):TarotReadingCard {
   const {card,orientation}=draw,meaning=card.meanings[orientation];
   return {
    position:index+1,positionLabel,cardId:card.id,nameEn:card.nameEn,nameVi:card.nameVi,imagePath:card.imagePath,
    orientation,orientationLabel:orientation==='UPRIGHT'?'Xuôi':'Ngược',
    keywords:card.keywords[orientation],generalMeaning:meaning,
-   topicInterpretation:meaning+' '+TOPIC_GUIDANCE[topic][orientation],
+   topicInterpretation:meaning+' '+TOPIC_GUIDANCE[topic][orientation]+(detailed?' Ở vị trí “'+positionLabel.toLowerCase()+'”, hãy đối chiếu lá này với các lá trước và sau để nhận ra điểm nhất quán, khác biệt và điều cần tìm hiểu thêm.':''),
   };
  }
 }

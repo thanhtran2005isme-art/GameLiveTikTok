@@ -72,3 +72,13 @@ test('invalid reading tickets are rejected',()=>{
  const invalid={...ticket('FREE'),question:'  '};
  assert.throws(()=>engine().createReading(invalid),/invalid queue ticket/);
 });
+
+
+test('PREMIUM adds a detailed interpretation layer beyond standard readings',()=>{
+ const standard=engine().createReading(ticket('PRIORITY','LOVE'));
+ const premium=engine().createReading(ticket('PREMIUM','LOVE'));
+ assert.equal(standard.interpretationDepth,'STANDARD');
+ assert.equal(premium.interpretationDepth,'DETAILED');
+ assert.ok(premium.cards[0]!.topicInterpretation.length>standard.cards[0]!.topicInterpretation.length);
+ assert.ok(premium.advice.length>standard.advice.length);
+});

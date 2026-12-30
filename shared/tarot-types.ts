@@ -94,6 +94,6 @@ export interface TarotReadingCard{
  orientation:TarotCardOrientation;orientationLabel:string;keywords:readonly string[];generalMeaning:string;topicInterpretation:string;
 }
 export interface TarotReadingResult{
- id:string;ticketId:string;userId:string;displayName:string;topic:TarotTopic;question:string;tier:TarotTier;spreadName:string;
+ id:string;ticketId:string;userId:string;displayName:string;topic:TarotTopic;question:string;tier:TarotTier;interpretationDepth:TarotInterpretationDepth;spreadName:string;
  cardCount:TarotCardCount;cards:TarotReadingCard[];summary:string;advice:string;disclaimer:string;createdAt:number;
 }
