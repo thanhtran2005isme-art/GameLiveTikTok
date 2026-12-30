@@ -1,7 +1,6 @@
 import {
   TAROT_TOPICS,
   type TarotGiftInput,
-  type TarotInterpretationDepth,
   type TarotQueueOperationResult,
   type TarotQueueSnapshot,
   type TarotQueueTicket,
@@ -69,6 +68,7 @@ export class QueueManager {
   private activeTicket: TarotQueueTicket | null = null;
   private consecutivePaidReadings = 0;
   private nextSequence = 1;
+  private nextQueueSequence = 1;
   private nextTicketNumber = 1;
 
   constructor(options: QueueManagerOptions = {}) {
@@ -184,6 +184,7 @@ export class QueueManager {
         this.removeFromQueues(waitingTicket.id);
         this.applyTierPolicy(waitingTicket, nextTier);
         waitingTicket.queueEnteredAt = now;
+        waitingTicket.queueSequence = this.nextQueueSequence++;
         this.enqueue(waitingTicket);
       }
 
@@ -298,10 +299,12 @@ export class QueueManager {
     this.nextSequence += 1;
     const tier = this.classifyTier(input.giftCoins);
     const policy = TIER_POLICY[tier];
+    const queueSequence = tier === 'FREE' ? sequence : this.nextQueueSequence++;
     const ticket: TarotQueueTicket = {
       id: 'tarot-' + String(this.nextTicketNumber).padStart(6, '0'),
       eventId: input.eventId,
       sequence,
+      queueSequence,
       userId: input.userId,
       displayName: input.displayName,
       topic: input.topic,
@@ -346,7 +349,7 @@ export class QueueManager {
     this.paidQueue.sort((a, b) => {
       const tierOrder = PAID_TIER_RANK[a.tier as 'PRIORITY' | 'PREMIUM']
         - PAID_TIER_RANK[b.tier as 'PRIORITY' | 'PREMIUM'];
-      return tierOrder || a.queueEnteredAt - b.queueEnteredAt || a.sequence - b.sequence;
+      return tierOrder || a.queueSequence - b.queueSequence;
     });
   }
 

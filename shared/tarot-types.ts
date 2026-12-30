@@ -22,6 +22,7 @@ export interface TarotQueueTicket {
   id: string;
   eventId: string;
   sequence: number;
+  queueSequence: number;
   userId: string;
   displayName: string;
   topic: TarotTopic;

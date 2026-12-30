@@ -293,3 +293,46 @@ test('queue snapshots are defensive copies and cannot mutate internal ordering',
   snapshot.freeQueue[0]!.question = 'tampered';
   assert.equal(manager.getSnapshot().freeQueue[0]?.question, 'Tình cảm của tôi thời gian tới thế nào?');
 });
+
+
+test('paid FIFO uses the time a ticket enters its paid tier, not its original FREE registration time', () => {
+  const { manager } = createHarness();
+  manager.addRequest(request('free-registered-first', 'viewer-a'));
+  manager.addRequest(request('free-registered-second', 'viewer-b'));
+
+  manager.applyGift(gift('gift-viewer-b-first', 'viewer-b', 1));
+  manager.applyGift(gift('gift-viewer-a-second', 'viewer-a', 1));
+
+  assert.deepEqual(manager.getSnapshot().paidQueue.map((ticket) => ticket.eventId), [
+    'free-registered-second',
+    'free-registered-first',
+  ]);
+});
+
+test('gift thresholds are inclusive at 1, 9 and 10 coins', () => {
+  const { manager } = createHarness();
+  const one = manager.applyGift(gift('threshold-one', 'viewer-one', 1, { topic: 'LOVE', question: 'Q1' }));
+  const nine = manager.applyGift(gift('threshold-nine', 'viewer-nine', 9, { topic: 'CAREER', question: 'Q2' }));
+  const ten = manager.applyGift(gift('threshold-ten', 'viewer-ten', 10, { topic: 'MONEY', question: 'Q3' }));
+
+  assert.equal(one.ticket?.tier, 'PRIORITY');
+  assert.equal(one.ticket?.cardCount, 3);
+  assert.equal(nine.ticket?.tier, 'PRIORITY');
+  assert.equal(nine.ticket?.cardCount, 3);
+  assert.equal(ten.ticket?.tier, 'PREMIUM');
+  assert.equal(ten.ticket?.cardCount, 5);
+  assert.equal(ten.ticket?.interpretationDepth, 'DETAILED');
+});
+
+test('gift repeat count is multiplied by coin value before tier classification', () => {
+  const { manager } = createHarness();
+  const result = manager.applyGift(gift('repeat-gift', 'viewer-repeat', 1, {
+    repeatCount: 10,
+    topic: 'CAREER',
+    question: 'Có nên nhận lời mời công việc mới?',
+  }));
+
+  assert.equal(result.ticket?.giftCoins, 10);
+  assert.equal(result.ticket?.tier, 'PREMIUM');
+  assert.equal(result.ticket?.cardCount, 5);
+});
