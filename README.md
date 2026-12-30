@@ -84,8 +84,8 @@ CI validation: [run 52700683366](https://github.com/thanhtran2005isme-art/GameLi
 
 ## P3 host and dealing
 
-- Madame Luna has an original photographic portrait projected onto deformable 3D facial geometry, a textured brocade coat, articulated fingers and deforming skinned sleeves. The portrait is designed for the front-facing LIVE stage. The room plate, portrait and brocade are local assets.
-- The host pinches cards at the edge and keeps both arm segments at fixed lengths. Gaze leads the hand during pickup, the sleeve follows forearm rotation, and the cheeks, jaw and lips share expression cues. The overlay retains one WebGL canvas when a new reading starts.
-- The preview offers seven clips: Idle, Greeting, Shuffle, Draw, Deal and Reveal, Present and Close. GLB export embeds the portrait and fabric textures, both sleeve skins and facial animation in all seven clips.
+- Madame Luna uses the rigged [Mrs. Claus model by Grab3D](https://grab3d.com/models/characters/mrs-claus/) under CC0, with plum velvet, a crescent brooch and a subtle smile morph. The adapted GLB is served from the repository. [Asset credits and rebuild instructions](public/assets/tarot/host/README.md).
+- The wrist and forearm rig follows the deck and card props while keeping both arm segments at fixed lengths. The previous procedural character provides a local fallback if the GLB fails to load.
+- The preview plays and exports seven clips covering idle, greeting, shuffle, draw, deal and reveal, presentation and closing. The exported GLB embeds the textures, body skeleton and smile animation.
 - The overlay greets and shuffles at the start of a reading. It begins one deal for each server-authorized reveal and flips the HTML card during the prop turn. PREMIUM lays out five cards in one row for 9:16 capture.
-- Chrome WebGL and the portrait overlay have been checked locally. TikTok LIVE Studio capture and lip sync remain open.
+- TikTok LIVE Studio capture, individual finger articulation and lip sync remain open.

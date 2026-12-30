@@ -30,10 +30,10 @@
 | HTTP snapshot | Done | `GET /api/tarot/snapshot` |
 | Tarot Dashboard | Done | Comment form, gift simulator, two queues and admin controls |
 | 9:16 Live Overlay | Done | Receives snapshots and reveals cards one by one |
-| Host stage | P3 | Original photographic head texture, 3D facial mesh, brocade costume and seven clips |
+| Host stage | P3 | Grab3D Mrs. Claus adapted as Luna with plum velvet, crescent brooch and seven clips |
 | 3D card presentation | P3 | Card prop draws, travels and turns in WebGL; HTML card flips on the timed reveal cue |
-| Articulated 3D host | P3 | Fixed-length arm IK, edge pinch, skinned sleeves and animated mouth shapes in GLB |
-| Tests | Passed locally | 104/104 including mesh clearance, fixed-length reach, portrait UVs and morphs, and Socket.IO integration |
+| Articulated 3D host | P3 | Fixed-length arm IK, wrist-aligned cards and an animated smile morph in the GLB export |
+| Tests | Passed locally | Queue and Socket.IO integration, local GLB retargeting, motion cues and fallback portrait |
 
 ## P2 behavior
 
@@ -66,7 +66,7 @@
 
 ## Not implemented
 
-- Lip sync and a full facial rig. The textured face has five morph targets for expression and blinking. Its photographic detail is optimized for a front-facing performance.
+- Lip sync and individual finger articulation. The primary model has wrist control and a smile morph.
 - Real TikTok LIVE event integration.
 - Persistent database storage; queue state is in memory and resets when the server restarts.
 - Authentication for remote administration; keep the backend bound to localhost during simulation.

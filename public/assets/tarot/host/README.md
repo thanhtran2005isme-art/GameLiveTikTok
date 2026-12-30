@@ -1,6 +1,14 @@
-# Madame Luna — original host
+# Madame Luna
 
-The runtime builds the character in `src/tarot/TarotReaderSculpt.js` and poses it in `src/tarot/TarotReaderMotion.js`. Open `/tarot-host-test` to preview the motions, inspect her face up close or download `madame-luna.glb`. The export includes articulated fingers, two skinned sleeves, five face morphs and seven baked motion clips. The deal clip uses the center position of a three-card spread.
+`luna-mrs-claus.glb` is adapted from the [rigged Mrs. Claus by Grab3D](https://grab3d.com/models/characters/mrs-claus/). Grab3D generated the source mesh and textures with Meshy and refined them in Blender. The publisher released the model and textures under [CC0 1.0](https://grab3d.com/dl/mrs-claus/LICENSE.txt). Tarot LIVE recolors the atlas and adds a crescent brooch, a smile morph and seven custom clips.
+
+Open `/tarot-host-test` to preview the motions, inspect the face or export `madame-luna.glb`. The deal clip in the export uses the center position of a three-card spread. The web preview also plays the five individual deal positions.
+
+To rebuild the adapted GLB, download the publisher's [rigged GLB](https://grab3d.com/dl/mrs-claus-rigged/mrs-claus-rigged.glb) and run the asset script with Pillow installed.
+
+```bash
+python3 scripts/build-tarot-mrs-claus.py mrs-claus-rigged.glb public/assets/tarot/host/luna-mrs-claus.glb
+```
 
 ## Reading room
 
@@ -10,7 +18,7 @@ The runtime builds the character in `src/tarot/TarotReaderSculpt.js` and poses i
 
 > Use case: photorealistic-natural. Asset type: background plate behind a real-time 3D tarot host. Create a wide cinematic photographic interior plate for a small old reading room after dark, shot from a fixed eye-level camera directly facing the back wall. Moody but readable tungsten practical light from left and cool late evening window light from right. Dark teal aged limewashed wall and dark walnut, an old out-of-focus bookshelf with a few indistinct volumes at far left, muted sheer curtain and faded cool window light at far right, subtle irregular organic patina, lifted yet deep shadows. Center 55% is an uncluttered softly falling off wall, mid-dark and neutral, for the real-time character. The bottom is low-contrast wall and open space for a rendered desk to cover. Real physical surfaces, subdued deep green, umber, amber, photographic depth of field and gentle lens grain. Background only, no humans, no silhouettes, no hands, no foreground table, no cards, no overlay, no readable text, no logos, no witchcraft graphics, no obvious symmetry. Landscape approximately 3:2, composition also works with a centered square crop.
 
-## Portrait and costume
+## Fallback portrait and costume
 
 The built-in ImageGen tool generated two original source images for the character. The runtime reads `luna-portrait.webp`, `luna-portrait-mesh.json`, and `luna-brocade.webp` locally. The 3D portrait is intended for the front-facing virtual camera, including the preview close-up and limited head turns. It was generated from a fictional subject.
 

@@ -95,3 +95,9 @@
 - Supersedes the temporary Spine host decision. User rejected generic free models and requested original art.
 - Use pinned Three.js and articulated original meshes; export GLB from preview. No external model or art license dependency.
 - Keep reading selection server-authoritative; browser visual verification remains required.
+
+## ADR-TAROT-016 — Adapt the selected Grab3D model for Madame Luna
+
+- The user selected Grab3D Mrs. Claus. Serve the adapted CC0 GLB from the repository on both Tarot routes and keep the procedural model as the asset-load fallback.
+- Retarget the Tarot cue motion to the skeleton, preserve fixed arm lengths, and export the active character with the same seven clips.
+- The live card reveal still follows the server snapshot.

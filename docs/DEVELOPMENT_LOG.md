@@ -123,3 +123,10 @@
 - Generated the original mature portrait and botanical brocade. Built a curved, textured 3D face and hair projection from offline facial landmarks, with mouth, eye and gaze morphs. The full body still uses the existing live hand and card rig.
 - Added a close-up camera in the preview. The web player loads local assets, and the GLB embeds both textures and five facial morphs.
 - Verified 104 tests, typecheck and build, close-up playback, all five deal slots, GLB export, and 9:16 FREE/PREMIUM playback in Chrome WebGL. Profile realism is outside the portrait's intended camera range. LIVE Studio capture remains pending.
+
+## P3 — Grab3D Madame Luna
+
+- Integrated the selected CC0 Mrs. Claus model locally on the LIVE and preview routes. Adapted the velvet to plum, added a crescent brooch, and animated a relaxed smile and head movement.
+- Mapped the seven Tarot cues to the existing body skeleton. Calibrated props around the measured hand and sleeve geometry and eased the transition from the wrist to the table during the reveal.
+- Added bundled-rig tests for expression, fixed arm lengths and smooth release across the three- and five-card spreads. The previous model remains available as a local fallback.
+- Verified all 106 tests, typecheck and production build. Chrome WebGL played the seven cues and all five preview positions, exported a GLB with the body skin and smile track, and completed FREE and PREMIUM readings at 540 × 960. Blocking the GLB on the production preview confirmed the fallback. TikTok LIVE Studio capture remains pending.

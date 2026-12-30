@@ -156,7 +156,7 @@ export function castReaderShadows(model) {
       || node.name.endsWith('_Palm') || node.name.endsWith('_Paper')) {
       node.castShadow = true;
     }
-    if (node.isSkinnedMesh || node.name === 'Woven_Tailored_Coat') node.receiveShadow = true;
+    if (node !== model.skin && (node.isSkinnedMesh || node.name === 'Woven_Tailored_Coat')) node.receiveShadow = true;
   });
 }
 

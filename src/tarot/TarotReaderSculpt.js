@@ -51,6 +51,13 @@ const fabric = (color, sheenColor, normalMap) => new THREE.MeshPhysicalMaterial(
   normalMap, normalScale: new THREE.Vector2(.40, .40),
 });
 
+function cardMaterials() {
+  return {
+    gold: new THREE.MeshStandardMaterial({ color: 0xb89960, roughness: .53, metalness: .52 }),
+    paper: standard(0xbba881), card: standard(0x192c27),
+  };
+}
+
 function palette() {
   const weave = weaveTexture();
   return {
@@ -67,10 +74,9 @@ function palette() {
     robe: fabric(0x263a33, 0x556a5a, weave), lining: fabric(0x432e28, 0x775041, weave),
     collar: fabric(0x3e584c, 0x779181, weave),
     thread: standard(0x817250),
-    gold: new THREE.MeshStandardMaterial({ color: 0xb89960, roughness: .53, metalness: .52 }),
+    ...cardMaterials(),
     stone: standard(0x426c61, .48),
     nail: standard(0xbd9584, .73),
-    paper: standard(0xbba881), card: standard(0x192c27),
   };
 }
 
@@ -604,6 +610,23 @@ function makePacket(body, name, p, thickness) {
   return packet;
 }
 
+function buildReaderRig(p) {
+  const root = new THREE.Group();
+  root.name = 'Madame_Luna';
+  const body = group(root, 'Breathing_Pivot', 0, 1.32, 0);
+  const bust = group(body, 'Bust', 0, -1.32, 0);
+  return {
+    root, body, bust,
+    deck: makePacket(bust, 'Deck_Anchor', p, CARD_SIZE.deck),
+    packet: makePacket(bust, 'Shuffle_Packet', p, CARD_SIZE.packet),
+    drawn: makePacket(bust, 'Drawn_Card', p, CARD_SIZE.drawn),
+  };
+}
+
+export function createReaderRig() {
+  return buildReaderRig(cardMaterials());
+}
+
 export function sculptReader(portrait) {
   const p = palette();
   if (portrait?.brocade) {
@@ -615,10 +638,8 @@ export function sculptReader(portrait) {
     p.robe.emissiveIntensity = 1.15;
     p.robe.sheenColor.set(0x586454);
   }
-  const root = new THREE.Group();
-  root.name = 'Madame_Luna';
-  const body = group(root, 'Breathing_Pivot', 0, 1.32, 0);
-  const bust = group(body, 'Bust', 0, -1.32, 0);
+  const rig = buildReaderRig(p);
+  const { bust } = rig;
   makeRobe(bust, p);
   const head = group(bust, 'Head', 0, 2.465, .047);
   let photoFace = null;
@@ -639,9 +660,6 @@ export function sculptReader(portrait) {
   const right = makeArm(bust, p, 1);
 
   return {
-    root, body, bust, head, photoFace, eyes, mouth, expressions, locks, left, right,
-    deck: makePacket(bust, 'Deck_Anchor', p, CARD_SIZE.deck),
-    packet: makePacket(bust, 'Shuffle_Packet', p, CARD_SIZE.packet),
-    drawn: makePacket(bust, 'Drawn_Card', p, CARD_SIZE.drawn),
+    ...rig, head, photoFace, eyes, mouth, expressions, locks, left, right,
   };
 }

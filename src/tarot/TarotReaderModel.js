@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { sculptReader } from './TarotReaderSculpt.js';
 import { loadReaderPortrait } from './TarotReaderPortrait.js';
+import { loadMrsClausReader } from './TarotReaderMrsClaus.js';
 import { addReaderRoom, animateFlames, castReaderShadows, lightReader } from './TarotReaderSet.js';
 import { poseReader, READER_MOTIONS } from './TarotReaderMotion.js';
 
@@ -33,7 +34,7 @@ function disposeTree(root) {
   for (const skeleton of skeletons) skeleton.dispose();
 }
 
-export function mountTarotReader(canvas, onError) {
+export function mountTarotReader(canvas, onError, onReady) {
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
@@ -60,24 +61,26 @@ export function mountTarotReader(canvas, onError) {
   const flames = addReaderRoom(scene);
   let transition = null, frame = 0, disposed = false, portraitCamera = false;
   let model = null, animatedNodes = [];
+  const assetRequest = new AbortController();
   const mounted = performance.now();
   let motion = 'IDLE', started = mounted, index = 0, count = 3;
 
-  const mountModel = portrait => {
+  const mountModel = (reader, variant) => {
     if (disposed) {
-      portrait?.texture.dispose();
-      portrait?.brocade?.dispose();
+      disposeTree(reader.root);
       return;
     }
-    model = createReaderModel(portrait);
+    model = reader;
     castReaderShadows(model);
     animatedNodes = getAnimatedNodes(model);
     scene.add(model.root);
+    onReady(variant);
   };
-  loadReaderPortrait().then(mountModel).catch(error => {
+  loadMrsClausReader(assetRequest.signal).then(reader => mountModel(reader, 'mrs-claus')).catch(async error => {
     if (disposed) return;
-    console.warn('Madame Luna portrait could not load; using the local fallback.', error);
-    mountModel();
+    console.warn('Madame Luna GLB could not load; using the local fallback.', error);
+    const portrait = await loadReaderPortrait().catch(() => null);
+    mountModel(createReaderModel(portrait), 'fallback');
   });
 
   function resize() {
@@ -144,6 +147,7 @@ export function mountTarotReader(canvas, onError) {
     },
     dispose() {
       disposed = true;
+      assetRequest.abort();
       cancelAnimationFrame(frame);
       observer.disconnect();
       canvas.removeEventListener('webglcontextlost', contextLost);
@@ -155,9 +159,11 @@ export function mountTarotReader(canvas, onError) {
 }
 
 function getAnimatedNodes(model) {
+  const props = [model.body, model.deck, model.packet, model.drawn];
+  if (model.animatedNodes) return [...props, ...model.animatedNodes];
   const arms = [model.left, model.right];
   return [
-    model.body, model.head, model.deck, model.packet, model.drawn,
+    ...props, model.head,
     ...model.expressions,
     ...model.eyes.flatMap(({ eye, gaze, brow }) => [eye, gaze, brow]),
     ...model.locks.flatMap(({ earring, lock }) => [earring, lock]),
@@ -166,7 +172,7 @@ function getAnimatedNodes(model) {
 }
 
 export async function exportReaderGLB() {
-  const model = createReaderModel(await loadReaderPortrait());
+  const model = await loadMrsClausReader();
   const nodes = getAnimatedNodes(model);
   const props = [
     ['position', THREE.VectorKeyframeTrack, 3],

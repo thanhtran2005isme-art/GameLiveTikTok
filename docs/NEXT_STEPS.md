@@ -43,7 +43,7 @@
 - [x] Tests cover gift upgrades, pending credit, repeat gifts, active-reading immutability and reveal progression.
 - [x] Full CI: [run 52700683366](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52700683366), 96/96 tests, typecheck, production build, startup smoke and Windows launcher smoke passed.
 
-## P3 — Original 3D host
+## P3 — 3D host
 
 1. [x] Add a host stage to `/tarot-live` without changing the server session contract.
 2. [x] Reuse the existing Hero_69 Spine 2D model as a temporary character fallback; map idle/start/deal to existing clips.
@@ -55,6 +55,7 @@
 8. [x] Build Madame Luna with sculpted features, skinned sleeves, articulated fingers and seven motion clips.
 9. [x] Check the preview and 9:16 overlay in Chrome/WebGL.
 10. [ ] Verify capture and runtime performance in TikTok LIVE Studio.
+11. [x] Integrate the selected Grab3D Mrs. Claus rig on both Tarot routes and adapt the existing deal cues to its wrists.
 
 ## P4 — Production readiness
 

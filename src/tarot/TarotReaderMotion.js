@@ -2,7 +2,7 @@ import { Euler, Quaternion } from 'three';
 import { ARM_LENGTHS, CARD_SIZE, vector } from './TarotReaderSculpt.js';
 
 export const READER_MOTIONS = {
-  IDLE: { label: 'Thở và chớp mắt', clip: 'Idle', duration: 4800 },
+  IDLE: { label: 'Chờ lượt', clip: 'Idle', duration: 4800 },
   GREET: { label: 'Chào người xem', clip: 'Greeting', duration: 1440 },
   SHUFFLE: { label: 'Xáo bài', clip: 'Shuffle', duration: 2340 },
   DRAW: { label: 'Rút bài', clip: 'Draw', duration: 1100 },
@@ -20,7 +20,10 @@ const TURN = new Quaternion().setFromAxisAngle(vector(0, 0, 1), Math.PI);
 const TABLE_SURFACE = 1.142;
 const PINCH_TOP = -.038;
 const PINCH_EDGE = .155;
-const PICKUP_OVERHANG = .145;
+const SCULPTED_GRIP = {
+  deckHeight: .041, deckForward: .121, edgeHeight: PINCH_TOP, edgeForward: PINCH_EDGE, pickupOverhang: .145,
+  liftStart: .738, liftEnd: .826, liftHeight: .15,
+};
 const clamp = value => Math.min(1, Math.max(0, value));
 const ease = value => {
   const t = clamp(value);
@@ -42,8 +45,7 @@ function sleevePoint(shoulder, elbow, wrist, t) {
   return before.lerp(elbow, mix).lerp(elbow.clone().lerp(after, mix), mix);
 }
 
-function solveElbow(shoulder, wrist, side) {
-  const { upper, lower } = ARM_LENGTHS;
+export function solveElbow(shoulder, wrist, side, { upper, lower } = ARM_LENGTHS) {
   const direction = wrist.clone().sub(shoulder);
   const reach = direction.length();
   direction.multiplyScalar(1 / Math.max(reach, .001));
@@ -58,6 +60,10 @@ function solveElbow(shoulder, wrist, side) {
 }
 
 function poseArm(arm, side, shoulder, wrist, wristRotation, grip, fan, pinch = 0, thickness = 0, twist = 0) {
+  if (arm.pose) {
+    arm.pose(wrist, wristRotation, twist);
+    return;
+  }
   const elbow = solveElbow(shoulder, wrist, side);
   arm.joints.forEach((joint, i) => {
     const t = i / (arm.joints.length - 1);
@@ -88,12 +94,12 @@ function inHand(x, y, z, wrist, orientation) {
   return vector(x, y, z).applyQuaternion(orientation).add(wrist);
 }
 
-function gripOffset(thickness) {
-  return vector(0, PINCH_TOP - thickness, CARD_SIZE.halfLength + PINCH_EDGE);
+function gripOffset(thickness, grip) {
+  return vector(0, grip.edgeHeight - thickness, CARD_SIZE.halfLength + grip.edgeForward);
 }
 
-function wristForCard(center, orientation, thickness) {
-  return center.clone().sub(gripOffset(thickness).applyQuaternion(orientation));
+function wristForCard(center, orientation, thickness, grip) {
+  return center.clone().sub(gripOffset(thickness, grip).applyQuaternion(orientation));
 }
 
 function tableTarget(index, count) {
@@ -115,6 +121,7 @@ function aboveTable(center, orientation) {
 
 export function poseReader(model, motion, seconds, index = 0, count = 3, idleSeconds = seconds) {
   const { body, bust, head, photoFace, eyes, expressions, locks, left, right, deck, packet, drawn } = model;
+  const grip = model.grip ?? SCULPTED_GRIP;
   const phase = idleSeconds * (Math.PI * 2 / 4.8);
   const t = clamp(seconds * 1000 / READER_MOTIONS[motion].duration);
   const breath = Math.sin(phase) + .16 * Math.sin(2 * phase + .4);
@@ -202,20 +209,20 @@ export function poseReader(model, motion, seconds, index = 0, count = 3, idleSec
   body.position.y = 1.32 + .012 * breath;
   const leftRotation = rotation(...leftAngle);
   poseArm(left, -1, vector(-shoulder.x, shoulder.y, shoulder.z), leftWrist, leftRotation, .08, 0);
-  deck.position.copy(inHand(0, .041, .121, leftWrist, leftRotation));
+  deck.position.copy(inHand(0, grip.deckHeight, grip.deckForward, leftWrist, leftRotation));
   deck.quaternion.copy(leftRotation);
 
   let rightRotation = rotation(...rightAngle);
-  let pinch = 0, thickness = 0, carried = false, heldCard = null, propCenter = null, propRotation = null;
+  let pinch = 0, thickness = 0, carried = false, handoff = 0, heldCard = null, propCenter = null, propRotation = null;
   if (motion === 'SHUFFLE' || drawing) {
     const shuffling = motion === 'SHUFFLE';
     heldCard = shuffling ? packet : drawn;
     thickness = shuffling ? CARD_SIZE.packet : CARD_SIZE.drawn;
     const releaseAt = shuffling ? .80 : .84;
     const slide = at(t, .12, .23) * (dealing ? 1 : 1 - at(t, releaseAt, releaseAt + .10));
-    const pickup = inHand(0, CARD_SIZE.deck - thickness, -PICKUP_OVERHANG, deck.position, leftRotation);
-    const restingCard = inHand(0, CARD_SIZE.deck - thickness, -PICKUP_OVERHANG * slide, deck.position, leftRotation);
-    const pickupWrist = wristForCard(pickup, leftRotation, thickness);
+    const pickup = inHand(0, CARD_SIZE.deck - thickness, -grip.pickupOverhang, deck.position, leftRotation);
+    const restingCard = inHand(0, CARD_SIZE.deck - thickness, -grip.pickupOverhang * slide, deck.position, leftRotation);
+    const pickupWrist = wristForCard(pickup, leftRotation, thickness, grip);
     const drop = at(t, .115, .217);
     const advance = at(t, .207, .26);
     const approachWrist = pickupWrist.clone()
@@ -232,7 +239,7 @@ export function poseReader(model, motion, seconds, index = 0, count = 3, idleSec
       const center = pickup.clone().lerp(vector(.22 + .12 * split, 1.57 + .022 * riffle, 1.01), apart);
       const cardRotation = leftRotation.clone().slerp(rotation(.01, .19, .18 - .11 * riffle), apart);
       if (t >= .26 && t < releaseAt) {
-        rightWrist.copy(wristForCard(center, cardRotation, thickness));
+        rightWrist.copy(wristForCard(center, cardRotation, thickness, grip));
         rightRotation.copy(cardRotation);
         carried = true;
       }
@@ -256,11 +263,20 @@ export function poseReader(model, motion, seconds, index = 0, count = 3, idleSec
         cardRotation = body.quaternion.clone().invert().multiply(cardWorldRotation);
         const pullAway = at(t, .701, .765);
         const recover = at(t, .774, .99);
+        const handRotation = cardRotation.clone();
         const retreat = vector(0, 0, -.17 * pullAway).applyQuaternion(cardRotation);
-        retreat.addScaledVector(vector(0, .15, 0).applyQuaternion(body.quaternion.clone().invert()), at(t, .738, .826));
+        if (grip.releaseBeforeTurn) {
+          // Guide the outer edge into the turn, then lift clear while the card settles.
+          // Following the entire turn would drive the imported wrist below the tabletop.
+          handoff = at(t, .51, .70);
+          handRotation.slerp(rotation(...rightAngle), handoff);
+          retreat.addScaledVector(vector(0, .18, 0).applyQuaternion(body.quaternion.clone().invert()), handoff * (1 - recover));
+        }
+        retreat.addScaledVector(vector(0, grip.liftHeight, 0).applyQuaternion(body.quaternion.clone().invert()),
+          at(t, grip.liftStart, grip.liftEnd));
         if (t >= .26) {
-          rightWrist.copy(wristForCard(center, cardRotation, thickness)).add(retreat).lerp(rightRest, recover);
-          rightRotation.copy(cardRotation).slerp(rotation(...rightAngle), recover);
+          rightWrist.copy(wristForCard(center, handRotation, thickness, grip)).add(retreat).lerp(rightRest, recover);
+          rightRotation.copy(handRotation).slerp(rotation(...rightAngle), recover);
           forearmTwist = 1.32 * turn * (1 - recover);
           pinch *= 1 - at(t, .732, .805);
           carried = t < .701;
@@ -268,7 +284,7 @@ export function poseReader(model, motion, seconds, index = 0, count = 3, idleSec
         propCenter = t >= .26 ? center : restingCard;
         propRotation = t >= .26 ? cardRotation : leftRotation;
       } else if (t >= .26 && t < releaseAt) {
-        rightWrist.copy(wristForCard(center, cardRotation, thickness));
+        rightWrist.copy(wristForCard(center, cardRotation, thickness, grip));
         rightRotation.copy(cardRotation);
         carried = true;
       }
@@ -288,14 +304,23 @@ export function poseReader(model, motion, seconds, index = 0, count = 3, idleSec
 
   poseArm(right, 1, shoulder, rightWrist, rightRotation, rightGrip, fan, pinch, thickness, forearmTwist);
   if (heldCard?.visible) {
-    heldCard.position.copy(carried ? gripOffset(thickness).applyQuaternion(rightRotation).add(rightWrist) : propCenter);
-    heldCard.quaternion.copy(carried ? rightRotation : propRotation);
+    heldCard.position.copy(propCenter);
+    heldCard.quaternion.copy(propRotation);
+    if (carried) {
+      const contact = gripOffset(thickness, grip).applyQuaternion(rightRotation).add(rightWrist);
+      heldCard.position.lerp(contact, 1 - handoff);
+      heldCard.quaternion.slerp(rightRotation, 1 - handoff);
+    }
   }
 
-  head.rotation.set(nod - (photoFace ? .44 * lean : 0), .105 * gaze + .032 * Math.sin(phase - .3), tilt);
+  const pitch = nod - (photoFace || model.poseHead ? .44 * lean : 0);
+  const yaw = .105 * gaze + .032 * Math.sin(phase - .3);
+  if (model.poseHead) model.poseHead(pitch, yaw, tilt);
+  else head.rotation.set(pitch, yaw, tilt);
   const blinkTime = (idleSeconds % 4.8) / 4.8;
   smile *= 1 - .80 * focus;
   open *= 1 - .77 * focus;
+  model.poseFace?.(smile, focus);
   for (const mesh of expressions) {
     mesh.morphTargetInfluences[0] = smile;
     mesh.morphTargetInfluences[1] = open;

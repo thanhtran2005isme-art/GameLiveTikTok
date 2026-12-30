@@ -234,6 +234,6 @@ A future TikTok adapter should normalize real comments and gift events into the 
 
 ## Current P3 host — Madame Luna
 
-- The overlay loads an original procedural Three.js character with sculpted geometry, skinned sleeves and articulated fingers. The host preview at `/tarot-host-test` plays and exports seven clips.
+- The overlay and `/tarot-host-test` load the locally adapted Grab3D Mrs. Claus GLB. The preview plays and exports seven Tarot clips retargeted to the body skeleton. The original procedural host is the model-loading fallback.
 - The active sequence greets, shuffles and deals each card authorized by the server. The HTML card flips during the prop turn and remains usable through the WebGL fallback.
-- Chrome WebGL has been checked locally. TikTok LIVE Studio capture and lip sync remain open.
+- TikTok LIVE Studio capture, lip sync and individual finger articulation remain open.

@@ -4,7 +4,8 @@ export const DEAL_REVEAL_MS: number;
 export const DEAL_MS: number;
 export const ARM_LENGTHS: Readonly<{ upper: number; lower: number }>;
 export const CARD_SIZE: Readonly<{ halfWidth: number; halfLength: number; deck: number; packet: number; drawn: number }>;
-export function mountTarotReader(canvas: HTMLCanvasElement, onError: (message: string) => void): {
+export function mountTarotReader(canvas: HTMLCanvasElement, onError: (message: string) => void,
+  onReady: (variant: 'mrs-claus' | 'fallback') => void): {
  setMotion(motion: ReaderMotion, index?: number, count?: number): void;
  setPortraitCamera(enabled: boolean): void;
  dispose(): void;

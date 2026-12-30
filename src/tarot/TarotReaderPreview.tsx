@@ -35,7 +35,7 @@ export default function TarotReaderPreview() {
       link.href = url;
       link.download = 'madame-luna.glb';
       link.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
       setMessage('Đã xuất Madame Luna cùng 7 clip chuyển động.');
     } catch (error) {
       setMessage('Xuất GLB thất bại: ' + String(error));
