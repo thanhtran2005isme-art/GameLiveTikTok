@@ -60,7 +60,7 @@ Run `npm test`, `npm run typecheck` and `npm run build`. Report CI results separ
 - Manual browser, visual 9:16 composition and TikTok LIVE Studio capture are still to be checked by the project owner.
 
 
-## P3 current state
+## Historical P3 prototype
 - `src/tarot/TarotHostStage.tsx` adds the overlay host stage and card dealing.
 - Available `69/Hero_69.json` is Spine 3.8.75 2D, 35 bones, 33 slots, 14 animations; it is not a 3D model.
 - Temporary mapping: idle=`idling`, shuffle/start=`standby`, deal=`swipe`. These are placeholders, not dedicated Tarot clips.
@@ -71,8 +71,8 @@ Run `npm test`, `npm run typecheck` and `npm run build`. Report CI results separ
 
 P3 prototype CI: [run 52713823473](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52713823473) passed 96/96 tests, typecheck, production build, startup smoke and Windows launcher smoke. This does not validate browser visuals or actual 3D model rendering.
 
-## Original 3D host V1 — Madame Luna
-- Replaces the Zoro placeholder with original procedural Three.js meshes, materials, articulated hands, a held deck and animated draw/deal/turn sequence. No external character assets.
-- Preview: `/tarot-host-test` (Idle, Shuffle, five target positions, Draw/Deal/Reveal, export GLB). Export uses sampled transform animation clips, not a skinned armature; the exported file can be edited in Blender.
-- The live overlay keeps server-authoritative reveal counts and CSS card faces; the 3D hand/card prop is visual only. WebGL failures retain the HTML card display.
-- This is a stylized V1; browser visual approval, finger articulation, lip sync and production-grade sculpting are not complete. CI and visual verification must be reported separately.
+## Current P3 host — Madame Luna
+
+- The overlay loads an original procedural Three.js character with sculpted geometry, skinned sleeves and articulated fingers. The host preview at `/tarot-host-test` plays and exports seven clips.
+- The active sequence greets, shuffles and deals each card authorized by the server. The HTML card flips during the prop turn and remains usable through the WebGL fallback.
+- Chrome WebGL has been checked locally. TikTok LIVE Studio capture and lip sync remain open.

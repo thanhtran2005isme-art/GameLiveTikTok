@@ -1,45 +1,71 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import type { TarotReadingResult } from '../../shared/tarot-types';
 import TarotReaderCanvas from './TarotReaderCanvas';
-import { DEAL_MS, SHUFFLE_MS, type ReaderMotion } from './TarotReaderModel.js';
+import { DEAL_REVEAL_MS, READER_MOTIONS, type ReaderMotion } from './TarotReaderModel.js';
 
 interface TarotHostStageProps {
- reading: TarotReadingResult | null;
- active: boolean;
- revealedCardCount: number;
+  reading: TarotReadingResult | null;
+  active: boolean;
+  revealedCardCount: number;
 }
 
-export default function TarotHostStage(props:TarotHostStageProps){
- // Reset animation timers and local presentation state on every reading boundary.
- return <HostReading key={(props.reading?.id??'waiting')+':'+props.active} {...props}/>;
+interface StageCue {
+  motion: ReaderMotion;
+  cardIndex: number;
 }
 
-function HostReading({reading,active,revealedCardCount}:TarotHostStageProps){
- const [motion,setMotion]=useState<ReaderMotion>(active&&reading?'SHUFFLE':'IDLE');
- const [visibleCardCount,setVisibleCardCount]=useState(active?0:reading?.cardCount??0);
- const target=Math.min(reading?.cardCount??0,Math.max(0,revealedCardCount));
- useEffect(()=>{
-   if(motion==='SHUFFLE'){
-     const timer=window.setTimeout(()=>setMotion('IDLE'),SHUFFLE_MS);
-     return ()=>window.clearTimeout(timer);
-   }
-   if(motion==='DEAL'){
-     const timer=window.setTimeout(()=>{setVisibleCardCount(n=>n+1);setMotion('IDLE');},DEAL_MS);
-     return ()=>window.clearTimeout(timer);
-   }
- },[motion]);
- useEffect(()=>{
-   if(active&&reading&&motion==='IDLE'&&visibleCardCount<target)setMotion('DEAL');
- },[active,reading,motion,visibleCardCount,target]);
+export default function TarotHostStage(props: TarotHostStageProps) {
+  return <HostReading key={props.reading?.id ?? 'waiting'} {...props} />;
+}
 
- const dealingCardIndex=motion==='DEAL'?visibleCardCount:null;
- const cards=reading?.cards??[];
- const progress=reading?Math.min(visibleCardCount,reading.cardCount):0;
+function HostReading({ reading, active, revealedCardCount }: TarotHostStageProps) {
+ const cardCount = reading?.cardCount ?? 0;
+ const [cue, setCue] = useState<StageCue>({ motion: active ? 'GREET' : 'IDLE', cardIndex: 0 });
+ const [flipped, setFlipped] = useState(active ? 0 : cardCount);
+ const [presented, setPresented] = useState(false);
+ const [wasActive, setWasActive] = useState(active);
+ const target = Math.min(cardCount, Math.max(0, revealedCardCount));
+ const visibleCardCount = active ? Math.min(flipped, target) : cardCount;
+ const { motion, cardIndex } = cue;
+
+ useEffect(() => {
+   if (wasActive && !active) {
+     setWasActive(false);
+     setCue({ motion: 'CLOSE', cardIndex: 0 });
+   }
+ }, [active, wasActive]);
+
+ useEffect(() => {
+   if (motion === 'IDLE' || (!active && motion !== 'CLOSE')) return;
+   const reveal = motion === 'DEAL'
+     ? window.setTimeout(() => setFlipped(cardIndex + 1), DEAL_REVEAL_MS)
+     : undefined;
+   const end = window.setTimeout(() => {
+     setCue({ motion: motion === 'GREET' ? 'SHUFFLE' : 'IDLE', cardIndex: 0 });
+   }, READER_MOTIONS[motion].duration);
+   return () => {
+     window.clearTimeout(reveal);
+     window.clearTimeout(end);
+   };
+ }, [active, cardIndex, motion]);
+
+ useEffect(() => {
+   if (!active || motion !== 'IDLE') return;
+   if (visibleCardCount < target) {
+     setCue({ motion: 'DEAL', cardIndex: visibleCardCount });
+   } else if (visibleCardCount === cardCount && !presented) {
+     setPresented(true);
+     setCue({ motion: 'PRESENT', cardIndex: 0 });
+   }
+ }, [active, cardCount, motion, presented, target, visibleCardCount]);
+
+ const cards = reading?.cards ?? [];
+ const progress = visibleCardCount;
  return (
    <div className="tarot-host-stage">
      <div className="luna-scene">
-       <TarotReaderCanvas motion={motion} index={motion==='DEAL'?visibleCardCount:0} count={reading?.cardCount??3}/>
-       <div className="luna-scene-label"><strong>Madame Luna</strong><small>{motion==='SHUFFLE'?'Đang xáo bài':motion==='DEAL'?'Đang chia và lật bài':'Đang chờ'}</small></div>
+       <TarotReaderCanvas motion={motion} index={cardIndex} count={reading?.cardCount ?? 3} />
+       <div className="luna-scene-label"><strong>Madame Luna</strong><small>{motion === 'IDLE' ? 'Đang chờ' : READER_MOTIONS[motion].label}</small></div>
      </div>
       {reading ? (
         <div className="tarot-host-table">
@@ -50,10 +76,9 @@ function HostReading({reading,active,revealedCardCount}:TarotHostStageProps){
           <div className={'tarot-host-card-grid tarot-host-card-count-' + reading.cardCount}>
             {cards.map((card, index) => {
               const revealed = index < visibleCardCount;
-              const dealing = index === dealingCardIndex;
               return (
                 <article
-                  className={'tarot-host-card' + (revealed ? ' is-face-up' : '') + (dealing ? ' is-dealing' : '')}
+                  className={'tarot-host-card' + (revealed ? ' is-face-up' : '')}
                   key={index}
                   style={{ '--card-order': index } as CSSProperties}
                 >

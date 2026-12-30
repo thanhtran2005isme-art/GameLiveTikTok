@@ -257,7 +257,7 @@ export default function TarotDashboard() {
           )}
         </aside>
       </section>
-      <footer className="tarot-footer"><span>TAROT LIVE · P2 SIMULATION</span><span>NO TIKTOK API · NO 3D HOST YET</span></footer>
+      <footer className="tarot-footer"><span>TAROT LIVE · P2 SIMULATION</span><span>TIKTOK LIVE CHƯA KẾT NỐI</span></footer>
     </main>
   );
 }

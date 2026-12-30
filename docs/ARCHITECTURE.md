@@ -68,7 +68,7 @@ The Tarot runtime is now wired for local Simulation Mode. It remains in-memory a
 - PREMIUM card interpretations include extra per-position context and a more detailed reflective next-step prompt; FREE/PRIORITY use concise standard interpretations.
 
 
-## P3 host/dealing prototype
+## Historical P3 host/dealing prototype
 
 - `src/tarot/TarotHostStage.tsx` loads the available Hero_69 Spine 2D skeleton as a temporary character fallback.
 - Current animation mapping is `idling` (idle), `standby` (start/shuffle placeholder) and `swipe` (deal placeholder). The source model has no purpose-built Tarot shuffle or card-deal clips.
@@ -76,8 +76,8 @@ The Tarot runtime is now wired for local Simulation Mode. It remains in-memory a
 - The server remains authoritative. `TarotSession.revealNextCard()` controls which card may be revealed; the client only animates that state.
 - **Actual 3D host is not included yet.** No GLB/GLTF/FBX/VRM model exists in the current repository. See `public/assets/tarot/host/README.md` for the required asset contract.
 
-## Original 3D host V1 — Madame Luna
-- Replaces the Zoro placeholder with original procedural Three.js meshes, materials, articulated hands, a held deck and animated draw/deal/turn sequence. No external character assets.
-- Preview: `/tarot-host-test` (Idle, Shuffle, five target positions, Draw/Deal/Reveal, export GLB). Export uses sampled transform animation clips, not a skinned armature; the exported file can be edited in Blender.
-- The live overlay keeps server-authoritative reveal counts and CSS card faces; the 3D hand/card prop is visual only. WebGL failures retain the HTML card display.
-- This is a stylized V1; browser visual approval, finger articulation, lip sync and production-grade sculpting are not complete. CI and visual verification must be reported separately.
+## Current P3 host — Madame Luna
+
+- The overlay loads an original procedural Three.js character with sculpted geometry, skinned sleeves and articulated fingers. The host preview at `/tarot-host-test` plays and exports seven clips.
+- The active sequence greets, shuffles and deals each card authorized by the server. The HTML card flips during the prop turn and remains usable through the WebGL fallback.
+- Chrome WebGL has been checked locally. TikTok LIVE Studio capture and lip sync remain open.

@@ -43,7 +43,7 @@
 - [x] Tests cover gift upgrades, pending credit, repeat gifts, active-reading immutability and reveal progression.
 - [x] Full CI: [run 52700683366](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52700683366), 96/96 tests, typecheck, production build, startup smoke and Windows launcher smoke passed.
 
-## P3 — Original 3D host V1 (visual verification pending)
+## P3 — Original 3D host
 
 1. [x] Add a host stage to `/tarot-live` without changing the server session contract.
 2. [x] Reuse the existing Hero_69 Spine 2D model as a temporary character fallback; map idle/start/deal to existing clips.
@@ -52,8 +52,9 @@
 5. [x] FREE/PRIORITY render three cards; PREMIUM renders five.
 6. [x] Preserve an illustrated fallback if the Spine assets fail to load.
 7. [x] Create original Three.js character with articulated mesh joints and GLB export.
-8. [x] Replace the Spine placeholder with Madame Luna; [ ] validate model scale, lighting, camera and animation timing.
-9. [ ] Browser/WebGL visual check at 9:16 and TikTok LIVE Studio capture check.
+8. [x] Build Madame Luna with sculpted features, skinned sleeves, articulated fingers and seven motion clips.
+9. [x] Check the preview and 9:16 overlay in Chrome/WebGL.
+10. [ ] Verify capture and runtime performance in TikTok LIVE Studio.
 
 ## P4 — Production readiness
 
@@ -72,10 +73,3 @@ npm test
 npm run typecheck
 npm run build
 ```
-
-
-## Original 3D host V1 — Madame Luna
-- Replaces the Zoro placeholder with original procedural Three.js meshes, materials, articulated hands, a held deck and animated draw/deal/turn sequence. No external character assets.
-- Preview: `/tarot-host-test` (Idle, Shuffle, five target positions, Draw/Deal/Reveal, export GLB). Export uses sampled transform animation clips, not a skinned armature; the exported file can be edited in Blender.
-- The live overlay keeps server-authoritative reveal counts and CSS card faces; the 3D hand/card prop is visual only. WebGL failures retain the HTML card display.
-- This is a stylized V1; browser visual approval, finger articulation, lip sync and production-grade sculpting are not complete. CI and visual verification must be reported separately.

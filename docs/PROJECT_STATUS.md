@@ -3,7 +3,7 @@
 **Date:** 2026-12-30  
 **Branch:** `tiktok-live-game-2`  
 **Environment:** Zorin OS / Linux, Node.js 22  
-**Phase:** P2 complete; original procedural 3D host V1 implemented; visual verification pending.
+**Phase:** P2 complete; revised P3 host checked in Chrome WebGL. LIVE Studio capture remains pending.
 
 ## Accepted rules
 
@@ -30,10 +30,10 @@
 | HTTP snapshot | Done | `GET /api/tarot/snapshot` |
 | Tarot Dashboard | Done | Comment form, gift simulator, two queues and admin controls |
 | 9:16 Live Overlay | Done | Receives snapshots and reveals cards one by one |
-| Host stage | V1 | Original Madame Luna procedural 3D host |
-| 3D card presentation | Prototype | CSS perspective deck, table, card travel and flip |
-| Articulated 3D host | V1 | Mesh joints and GLB export; no skin weights |
-| Tests | Passed | 96/96 full suite; includes session and Socket.IO integration |
+| Host stage | P3 | Madame Luna with sculpted features, matte materials and seven clips |
+| 3D card presentation | P3 | Card prop draws, travels and turns in WebGL; HTML card flips on the timed reveal cue |
+| Articulated 3D host | P3 | Deforming sleeve skins, articulated fingers and GLB export |
+| Tests | Passed locally | 99/99 including motion poses, session and Socket.IO integration |
 
 ## P2 behavior
 
@@ -66,18 +66,11 @@
 
 ## Not implemented
 
-- Production-quality skinned rig, finger articulation and lip sync; original mesh-joint host V1 is implemented.
+- Lip sync and a full facial rig. The face uses procedural geometry and animated eyelids and gaze.
 - Real TikTok LIVE event integration.
 - Persistent database storage; queue state is in memory and resets when the server restarts.
 - Authentication for remote administration; keep the backend bound to localhost during simulation.
 
 ## Next
 
-Verify Madame Luna in the browser, refine art and movement, and test 9:16 capture.
-
-
-## Original 3D host V1 — Madame Luna
-- Replaces the Zoro placeholder with original procedural Three.js meshes, materials, articulated hands, a held deck and animated draw/deal/turn sequence. No external character assets.
-- Preview: `/tarot-host-test` (Idle, Shuffle, five target positions, Draw/Deal/Reveal, export GLB). Export uses sampled transform animation clips, not a skinned armature; the exported file can be edited in Blender.
-- The live overlay keeps server-authoritative reveal counts and CSS card faces; the 3D hand/card prop is visual only. WebGL failures retain the HTML card display.
-- This is a stylized V1; browser visual approval, finger articulation, lip sync and production-grade sculpting are not complete. CI and visual verification must be reported separately.
+Check performance and 9:16 capture on the TikTok LIVE Studio machine. Local Chrome verification covered the preview, GLB skin and clip metadata, and simulated portrait dealing.

@@ -223,7 +223,7 @@ A future TikTok adapter should normalize real comments and gift events into the 
 - No TikTok API or account credentials are used. Gift coin values are test inputs, not a live gift catalog mapping.
 
 
-## 15. P3 host and dealing prototype
+## 15. Historical P3 host and dealing prototype
 
 - The overlay host stage loads the existing Hero_69 Spine skeleton as a temporary 2D character fallback.
 - Hero_69 is a Spine 3.8.75 2D skeleton (35 bones, 33 slots, 14 animations), not a 3D mesh.
@@ -232,8 +232,8 @@ A future TikTok adapter should normalize real comments and gift events into the 
 - FREE/PRIORITY display three card positions; PREMIUM displays five.
 - A true 3D host requires an owned/licensed rigged GLB/GLTF model with hand/table anchors and Idle, Shuffle, Draw/Deal and Reveal clips. The required asset contract is in `public/assets/tarot/host/README.md`.
 
-## Original 3D host V1 — Madame Luna
-- Replaces the Zoro placeholder with original procedural Three.js meshes, materials, articulated hands, a held deck and animated draw/deal/turn sequence. No external character assets.
-- Preview: `/tarot-host-test` (Idle, Shuffle, five target positions, Draw/Deal/Reveal, export GLB). Export uses sampled transform animation clips, not a skinned armature; the exported file can be edited in Blender.
-- The live overlay keeps server-authoritative reveal counts and CSS card faces; the 3D hand/card prop is visual only. WebGL failures retain the HTML card display.
-- This is a stylized V1; browser visual approval, finger articulation, lip sync and production-grade sculpting are not complete. CI and visual verification must be reported separately.
+## Current P3 host — Madame Luna
+
+- The overlay loads an original procedural Three.js character with sculpted geometry, skinned sleeves and articulated fingers. The host preview at `/tarot-host-test` plays and exports seven clips.
+- The active sequence greets, shuffles and deals each card authorized by the server. The HTML card flips during the prop turn and remains usable through the WebGL fallback.
+- Chrome WebGL has been checked locally. TikTok LIVE Studio capture and lip sync remain open.

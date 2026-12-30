@@ -5,7 +5,7 @@ TikTok LIVE Tarot experience. Viewers register through simulated comments, gifts
 **Repository:** https://github.com/thanhtran2005isme-art/GameLiveTikTok  
 **Active branch:** `tiktok-live-game-2`  
 **Development:** Zorin OS / Linux · Node.js 22  
-**Current phase:** P3 original 3D host V1 implemented; visual verification pending. Real TikTok events remain disabled.
+**Current phase:** P3 Madame Luna 3D and synchronized dealing in local Simulation Mode.
 
 ## Run
 
@@ -17,6 +17,7 @@ npm run dev
 
 - Tarot Dashboard: http://127.0.0.1:5173/
 - 9:16 live overlay: http://127.0.0.1:5173/tarot-live
+- Madame Luna preview and GLB export: http://127.0.0.1:5173/tarot-host-test
 - Legacy Boss Battle dashboard: http://127.0.0.1:5173/boss
 - Legacy game display: http://127.0.0.1:5173/game
 
@@ -81,19 +82,9 @@ Keep Tarot work on `tiktok-live-game-2`; keep `main` unchanged. Real TikTok LIVE
 CI validation: [run 52700683366](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52700683366) passed **96/96 tests**, startup smoke, TypeScript typecheck, production build and Windows launcher smoke.
 
 
-## P3 host and dealing prototype
+## P3 host and dealing
 
-- The overlay now includes an animated host stage and a perspective card table.
-- The repository's `69/Hero_69.json` asset is a **2D Spine 3.8.75 skeleton** (35 bones, 33 slots, 14 animations), not a 3D model.
-- Temporary host animation mapping: `idling` for idle, `standby` while starting/shuffling, and `swipe` for each deal. These are reused 2D clips, not purpose-built Tarot motions.
-- Deck prop, card travel and card flips use CSS 3D transforms. FREE/PRIORITY show 3 positions; PREMIUM shows 5.
-- A real 3D character is still pending. Add a licensed/owned rigged model at `public/assets/tarot/host/tarot-reader.glb` with animation clips for Idle, Shuffle, Draw/Deal and Reveal. See `public/assets/tarot/host/README.md`.
-- The host stage remains a fallback presentation until that GLB asset is supplied; do not describe the current Spine character as 3D.
-
-CI validation: [run 52713823473](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52713823473) passed **96/96 tests**, startup smoke, TypeScript typecheck, production build and Windows launcher smoke. The host remains a 2D Spine fallback until a real GLB model is supplied.
-
-## Original 3D host V1 — Madame Luna
-- Replaces the Zoro placeholder with original procedural Three.js meshes, materials, articulated hands, a held deck and animated draw/deal/turn sequence. No external character assets.
-- Preview: `/tarot-host-test` (Idle, Shuffle, five target positions, Draw/Deal/Reveal, export GLB). Export uses sampled transform animation clips, not a skinned armature; the exported file can be edited in Blender.
-- The live overlay keeps server-authoritative reveal counts and CSS card faces; the 3D hand/card prop is visual only. WebGL failures retain the HTML card display.
-- This is a stylized V1; browser visual approval, finger articulation, lip sync and production-grade sculpting are not complete. CI and visual verification must be reported separately.
+- Madame Luna has original procedural geometry, a sculpted face, matte velvet, articulated fingers and deforming skinned sleeves.
+- The preview offers seven clips: Idle, Greeting, Shuffle, Draw, Deal and Reveal, Present and Close. GLB export includes both sleeve skins and all seven clips.
+- The overlay greets and shuffles at the start of a reading. It begins one deal for each server-authorized reveal and flips the HTML card during the prop turn. PREMIUM lays out five cards in one row for 9:16 capture.
+- Chrome WebGL and the portrait overlay have been checked locally. TikTok LIVE Studio capture and lip sync remain open.
