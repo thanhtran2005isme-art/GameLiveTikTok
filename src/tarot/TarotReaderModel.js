@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { crescent, curve, ellipsoid, group, mesh, ring, sculptReader } from './TarotReaderSculpt.js';
+import { sculptReader } from './TarotReaderSculpt.js';
+import { addReaderRoom, animateFlames, lightReader } from './TarotReaderSet.js';
 import { poseReader, READER_MOTIONS } from './TarotReaderMotion.js';
 
 export { DEAL_MS, DEAL_REVEAL_MS, READER_MOTIONS, poseReader } from './TarotReaderMotion.js';
@@ -12,66 +13,6 @@ export function createReaderModel() {
   return model;
 }
 
-function addSet(scene) {
-  const matte = color => new THREE.MeshStandardMaterial({ color, roughness: .93 });
-  const brass = matte(0xa47a4e);
-  const fabric = new THREE.MeshPhysicalMaterial({
-    color: 0x293038, roughness: .98, sheen: .65, sheenColor: 0x56636c, sheenRoughness: .86,
-  });
-  const table = mesh(scene, 'Velvet_Table', new THREE.CylinderGeometry(1.56, 1.57, .10, 80), fabric, 0, 1.092, 1.05);
-  table.scale.z = .59;
-  const rim = ring(scene, 'Table_Binding', brass, 1.556, .015, 0, 1.124, 1.05);
-  rim.rotation.x = Math.PI / 2;
-  rim.scale.y = .59;
-  const apron = mesh(scene, 'Table_Apron', new THREE.CylinderGeometry(1.54, 1.49, .15, 80), matte(0x30212c), 0, .994, 1.05);
-  apron.scale.z = .59;
-  const stitch = ring(scene, 'Table_Stitching', matte(0x6d6157), 1.456, .006, 0, 1.143, 1.05);
-  stitch.rotation.x = Math.PI / 2;
-  stitch.scale.y = .59;
-
-  const occult = matte(0x585753);
-  for (const radius of [.26, .32]) {
-    const motif = ring(scene, 'Cloth_Embroidery_' + radius, occult, radius, .004, 0, 1.144, 1.39);
-    motif.rotation.x = Math.PI / 2;
-  }
-  const moon = crescent(scene, 'Cloth_Moon', occult, 0, 1.145, 1.39, .151);
-  moon.rotation.x = -Math.PI / 2;
-
-  const flames = [];
-  const wax = matte(0xa9957c);
-  const fire = new THREE.MeshBasicMaterial({ color: 0xffdaa0 });
-  const ember = new THREE.MeshBasicMaterial({ color: 0xfab15b });
-  for (const [i, x, y, z] of [[0, -1.17, .27, 1.20], [1, -1.02, .17, 1.48], [2, 1.19, .22, 1.17]]) {
-    mesh(scene, 'Candlestick_' + i, new THREE.CylinderGeometry(.097, .116, .055, 30), brass, x, 1.166, z);
-    const taper = [[0, 0], [.041, 0], [.040, y * .42], [.037, y * .95], [.031, y], [0, y]];
-    mesh(scene, 'Candle_' + i, new THREE.LatheGeometry(taper.map(point => new THREE.Vector2(...point)), 24),
-      wax, x, 1.19, z);
-    const flame = group(scene, 'Flame_' + i, x, 1.21 + y, z);
-    ellipsoid(flame, 'Flame_Outer_' + i, ember, 0, 0, 0, .024, .053, .023);
-    ellipsoid(flame, 'Flame_Core_' + i, fire, 0, -.006, .011, .013, .032, .015);
-    const light = new THREE.PointLight(0xffa95b, .53, 2.1);
-    light.position.set(x, 1.26 + y, z + .12);
-    scene.add(light);
-    flames.push({ flame, light });
-  }
-
-  const backdrop = new THREE.MeshBasicMaterial({ color: 0xa28570, transparent: true, opacity: .31, depthWrite: false });
-  for (const radius of [1.12, 1.21]) {
-    ring(scene, 'Astral_Inlay_' + radius, backdrop, radius, radius === 1.12 ? .005 : .011, 0, 2.38, -.76);
-  }
-  for (let i = 0; i < 18; i++) {
-    const angle = Math.PI * 2 * i / 18;
-    const x = Math.cos(angle), y = Math.sin(angle);
-    curve(scene, 'Astral_Tick_' + i, backdrop,
-      [[x * 1.145, 2.38 + y * 1.145, -.75], [x * 1.185, 2.38 + y * 1.185, -.75]], .004);
-  }
-  for (const [x, y, scale] of [[-.91, 2.98, .060], [.93, 2.93, .047], [1.25, 2.40, .032], [-1.32, 2.26, .034], [.68, 3.24, .025]]) {
-    curve(scene, 'Astral_Star_V_' + x, backdrop, [[x, y - scale, -.73], [x, y + scale, -.73]], .005);
-    curve(scene, 'Astral_Star_H_' + x, backdrop, [[x - scale * .58, y, -.73], [x + scale * .58, y, -.73]], .004);
-  }
-  return flames;
-}
-
 function disposeTree(root) {
   const geometries = new Set(), materials = new Set(), skeletons = new Set();
   root.traverse(node => {
@@ -81,30 +22,13 @@ function disposeTree(root) {
     if (node.isSkinnedMesh) skeletons.add(node.skeleton);
   });
   for (const geometry of geometries) geometry.dispose();
-  for (const material of materials) material.dispose();
-  for (const skeleton of skeletons) skeleton.dispose();
-}
-
-function lightScene(scene) {
-  scene.add(new THREE.HemisphereLight(0xdfd5e9, 0x725363, 1.35));
-  for (const [color, intensity, x, y, z] of [
-    [0xffe0bc, 2.43, -3, 4.3, 5],
-    [0xb7bef5, 1.27, 3, 2.6, 4],
-    [0xe3a7c1, 2.60, 2.3, 4.2, -3],
-  ]) {
-    const light = new THREE.DirectionalLight(color, intensity);
-    light.position.set(x, y, z);
-    scene.add(light);
+  const textures = new Set();
+  for (const material of materials) {
+    for (const value of Object.values(material)) if (value?.isTexture) textures.add(value);
+    material.dispose();
   }
-}
-
-function animateFlames(flames, elapsed) {
-  flames.forEach(({ flame, light }, i) => {
-    const flicker = Math.sin(elapsed * 8.7 + i * 1.3) + .43 * Math.sin(elapsed * 17 + i * .9);
-    flame.scale.y = 1 + .10 * flicker;
-    flame.rotation.z = .08 * flicker;
-    light.intensity = .53 + .06 * flicker;
-  });
+  for (const texture of textures) texture.dispose();
+  for (const skeleton of skeletons) skeleton.dispose();
 }
 
 export function mountTarotReader(canvas, onError) {
@@ -117,16 +41,18 @@ export function mountTarotReader(canvas, onError) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = 1.04;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(30, 1, .1, 30);
-  camera.position.set(.02, 3.09, 6.05);
-  camera.lookAt(0, 1.975, .48);
-  lightScene(scene);
+  camera.position.set(.52, 2.96, 6.08);
+  camera.lookAt(.045, 1.96, .54);
   const model = createReaderModel();
   scene.add(model.root);
-  const flames = addSet(scene);
+  lightReader(scene, model);
+  const flames = addReaderRoom(scene);
   const animatedNodes = getAnimatedNodes(model);
   let transition = null, frame = 0, disposed = false;
   const mounted = performance.now();
@@ -192,7 +118,8 @@ export function mountTarotReader(canvas, onError) {
       observer.disconnect();
       canvas.removeEventListener('webglcontextlost', contextLost);
       disposeTree(scene);
-      renderer.dispose();
+      scene.traverse(node => { if (node.shadow) node.shadow.dispose(); });
+    renderer.dispose();
     },
   };
 }
@@ -201,7 +128,7 @@ function getAnimatedNodes(model) {
   const arms = [model.left, model.right];
   return [
     model.body, model.head, model.deck, model.packet, model.drawn,
-    ...model.mouth,
+    ...model.expressions,
     ...model.eyes.flatMap(({ eye, gaze, brow }) => [eye, gaze, brow]),
     ...model.locks.flatMap(({ earring, lock }) => [earring, lock]),
     ...arms.flatMap(arm => [arm.wrist, ...arm.joints, ...[...arm.fingers, arm.thumb].flatMap(({ base, tip }) => [base, tip])]),

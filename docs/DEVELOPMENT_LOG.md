@@ -110,3 +110,10 @@
 - Added fixed-length two-bone arm IK, with a torso lean and reachable spread positions for the far row.
 - Animated mouth shapes, brow and eyelids for concentration, greeting and presentation. GLB includes the mouth morph tracks.
 - Added regressions for sampled hand/card mesh clearance, fixed-length reach and facial poses. Rechecked the preview, five deal positions, GLB export and portrait overlay in Chrome WebGL.
+
+## P3 — Reading room and host redesign
+
+- Rebuilt the preview and portrait overlay around an original candlelit room plate and a lit Three.js desk. The live canvas stays mounted across waiting, reading and completion.
+- Resculpted the face at smaller proportions with layered silver hair, subtler eyes and a woven green coat. Synchronized cheek and jaw morphs with the lips and revised gaze, greeting timing and sleeve rotation.
+- The GLB preserves the character, skins, materials and seven animation clips. The backdrop and desk belong to the web stage.
+- Verified 103 tests, typecheck, build, five preview deal slots, GLB download, and FREE/PREMIUM reading transitions in a 9:16 Chrome WebGL viewport. LIVE Studio capture remains pending.

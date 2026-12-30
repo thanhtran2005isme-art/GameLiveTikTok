@@ -43,7 +43,11 @@ interface ReaderNode {
   name: string;
   isMesh?: boolean;
   isSkinnedMesh?: boolean;
-  geometry?: { attributes: { position: VertexPositions; skinWeight?: { count: number } } };
+  material?: { vertexColors?: boolean };
+  geometry?: {
+    attributes: { position: VertexPositions; skinWeight?: { count: number }; color?: { count: number } };
+    morphAttributes?: { position?: { count: number }[] };
+  };
   matrixWorld: WorldMatrix;
   position: Position;
   traverse(visitor: (node: ReaderNode) => void): void;

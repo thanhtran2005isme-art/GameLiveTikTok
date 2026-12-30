@@ -17,7 +17,6 @@ export const DEAL_MS = READER_MOTIONS.DEAL.duration;
 
 const UP = vector(0, 1, 0);
 const TURN = new Quaternion().setFromAxisAngle(vector(0, 0, 1), Math.PI);
-const SHUFFLE_CYCLES = 2;
 const TABLE_SURFACE = 1.142;
 const PINCH_TOP = -.038;
 const PINCH_EDGE = .155;
@@ -58,7 +57,7 @@ function solveElbow(shoulder, wrist, side) {
     .addScaledVector(pole, Math.sqrt(upper ** 2 - along ** 2));
 }
 
-function poseArm(arm, side, shoulder, wrist, wristRotation, grip, fan, pinch = 0, thickness = 0) {
+function poseArm(arm, side, shoulder, wrist, wristRotation, grip, fan, pinch = 0, thickness = 0, twist = 0) {
   const elbow = solveElbow(shoulder, wrist, side);
   arm.joints.forEach((joint, i) => {
     const t = i / (arm.joints.length - 1);
@@ -66,6 +65,7 @@ function poseArm(arm, side, shoulder, wrist, wristRotation, grip, fan, pinch = 0
     const tangent = sleevePoint(shoulder, elbow, wrist, Math.min(1, t + .025))
       .sub(sleevePoint(shoulder, elbow, wrist, Math.max(0, t - .025))).normalize();
     joint.quaternion.setFromUnitVectors(UP, tangent);
+    joint.quaternion.multiply(new Quaternion().setFromAxisAngle(UP, twist * at(t, .46, 1)));
   });
   arm.wrist.position.copy(wrist);
   arm.wrist.quaternion.copy(wristRotation);
@@ -114,18 +114,19 @@ function aboveTable(center, orientation) {
 }
 
 export function poseReader(model, motion, seconds, index = 0, count = 3, idleSeconds = seconds) {
-  const { body, bust, head, eyes, mouth, locks, left, right, deck, packet, drawn } = model;
+  const { body, bust, head, eyes, expressions, locks, left, right, deck, packet, drawn } = model;
   const phase = idleSeconds * (Math.PI * 2 / 4.8);
   const t = clamp(seconds * 1000 / READER_MOTIONS[motion].duration);
-  const breath = Math.sin(phase);
+  const breath = Math.sin(phase) + .16 * Math.sin(2 * phase + .4);
+  const settle = Math.sin(phase * 2 - .46);
   const leftWrist = vector(-.368, 1.41 + .015 * breath, .68);
   const rightRest = vector(.374, 1.378 + .012 * breath, .69);
   const rightWrist = rightRest.clone();
   const shoulder = vector(.405, 1.89, -.04);
   const leftAngle = [-.05, -.48, -.12];
   const rightAngle = [.09, -.05, .22];
-  let lean = 0, tilt = .02 * Math.sin(phase * 2), nod = .03 * Math.sin(phase), gaze = 0;
-  let rightGrip = .18, fan = 0;
+  let lean = 0, tilt = .012 * settle, nod = .016 * Math.sin(phase - .39), gaze = 0;
+  let rightGrip = .18, fan = 0, forearmTwist = 0;
   let smile = .12 + .07 * breath, open = .045, browRaise = 0, focus = 0;
   let shuffle = 0, split = 0, riffle = 0;
   const dealing = motion === 'DEAL';
@@ -139,15 +140,21 @@ export function poseReader(model, motion, seconds, index = 0, count = 3, idleSec
   if (motion === 'GREET' || motion === 'PRESENT' || motion === 'CLOSE') {
     const lift = beat(t, .03, .47, .98);
     if (motion === 'GREET') {
-      rightWrist.lerp(vector(.62, 1.84, .51), lift);
-      rightAngle[0] -= lift * (1.12 + .16 * Math.sin(t * Math.PI * 6));
-      rightAngle[2] += lift * .40;
-      tilt -= lift * .105;
-      smile += .76 * lift;
-      browRaise += .028 * lift;
+      const acknowledge = beat(t, .015, .24, .74);
+      const wave = beat(t, .27, .48, .77) * Math.sin((t - .27) * 14);
+      const arm = at(t, .085, .40) * (1 - at(t, .57, .98));
+      rightWrist.lerp(vector(.585, 1.765, .56), arm);
+      rightAngle[0] -= arm * 1.05 + wave * .09;
+      rightAngle[2] += .33 * arm + .16 * wave;
+      forearmTwist = .31 * arm;
+      nod += .046 * acknowledge;
+      tilt -= .059 * acknowledge;
+      smile += .74 * beat(t, .04, .43, .97);
+      browRaise += .020 * acknowledge;
     } else if (motion === 'PRESENT') {
       rightWrist.lerp(vector(.57, 1.51, 1.03), lift);
       rightAngle[2] -= lift * 1.23;
+      forearmTwist = -.67 * lift;
       rightAngle[0] -= lift * .27;
       nod += lift * .11;
       smile += .36 * lift;
@@ -168,12 +175,12 @@ export function poseReader(model, motion, seconds, index = 0, count = 3, idleSec
   if (motion === 'SHUFFLE') {
     shuffle = at(t, .01, .20) * (1 - at(t, .77, .98));
     split = beat(t, .20, .38, .66);
-    riffle = Math.sin(SHUFFLE_CYCLES * Math.PI * 2 * at(t, .38, .75)) * shuffle;
+    riffle = beat(t, .34, .45, .54) - .62 * beat(t, .52, .60, .73);
     leftWrist.lerp(vector(-.226 - .145 * split, 1.48 + .021 * riffle, .76), shuffle);
-    leftAngle[2] -= .23 * split + .12 * riffle;
+    leftAngle[2] -= .17 * split + .09 * riffle;
     lean += .045 * shuffle;
-    nod += .22 * shuffle;
-    gaze = -.40 * shuffle;
+    nod += .155 * beat(t, .005, .30, .95);
+    gaze = -.68 * beat(t, .005, .22, .62) + .29 * beat(t, .35, .59, .93);
     focus = .78 * shuffle;
     packet.visible = t >= .12 && t < .91;
     deck.scale.y -= packet.visible ? CARD_SIZE.packet / CARD_SIZE.deck : 0;
@@ -181,9 +188,9 @@ export function poseReader(model, motion, seconds, index = 0, count = 3, idleSec
 
   if (drawing) {
     const target = tableTarget(index, count);
-    lean += .036 * care + .31 * reachOverTable;
-    nod += .18 * care - .12 * reachOverTable;
-    gaze = care * (target.x * reachOverTable - .40 * (1 - reachOverTable));
+    lean += .045 * care + .29 * reachOverTable;
+    nod += .131 * beat(t, .005, .26, .89) + .063 * beat(t, .43, .65, .94);
+    gaze = -.70 * beat(t, .01, .25, .51) + target.x * 1.9 * beat(t, .32, .63, .96);
     tilt -= gaze * .10;
     focus = care;
     leftWrist.lerp(vector(-.68, 1.78, .40), reachOverTable);
@@ -254,6 +261,7 @@ export function poseReader(model, motion, seconds, index = 0, count = 3, idleSec
         if (t >= .26) {
           rightWrist.copy(wristForCard(center, cardRotation, thickness)).add(retreat).lerp(rightRest, recover);
           rightRotation.copy(cardRotation).slerp(rotation(...rightAngle), recover);
+          forearmTwist = 1.32 * turn * (1 - recover);
           pinch *= 1 - at(t, .732, .805);
           carried = t < .701;
         }
@@ -278,27 +286,30 @@ export function poseReader(model, motion, seconds, index = 0, count = 3, idleSec
     }
   }
 
-  poseArm(right, 1, shoulder, rightWrist, rightRotation, rightGrip, fan, pinch, thickness);
+  poseArm(right, 1, shoulder, rightWrist, rightRotation, rightGrip, fan, pinch, thickness, forearmTwist);
   if (heldCard?.visible) {
     heldCard.position.copy(carried ? gripOffset(thickness).applyQuaternion(rightRotation).add(rightWrist) : propCenter);
     heldCard.quaternion.copy(carried ? rightRotation : propRotation);
   }
 
-  head.rotation.set(nod, .11 * gaze + .052 * Math.sin(phase), tilt);
-  const blink = beat((idleSeconds % 4.8) / 4.8, .829, .852, .882);
+  head.rotation.set(nod, .105 * gaze + .032 * Math.sin(phase - .3), tilt);
+  const blinkTime = (idleSeconds % 4.8) / 4.8;
   smile *= 1 - .80 * focus;
   open *= 1 - .77 * focus;
-  for (const mesh of mouth) {
+  for (const mesh of expressions) {
     mesh.morphTargetInfluences[0] = smile;
     mesh.morphTargetInfluences[1] = open;
   }
   for (const { eye, gaze: pupil, brow, side } of eyes) {
-    eye.scale.y = (1 - .94 * blink) * (1 - .23 * focus - .10 * smile);
-    brow.position.y = browRaise * (1 + side * .20) - focus * (.011 - side * .004);
+    const lag = side * .0017;
+    const blink = beat(blinkTime + lag, .797, .814, .847)
+      + .63 * beat(blinkTime + lag, .871, .887, .916);
+    eye.scale.y = (1 - .94 * blink) * (1 - .16 * focus - .10 * smile);
+    brow.position.y = browRaise * (1 + side * .20) - focus * (.008 - side * .004);
     brow.position.z = .003 * focus;
-    pupil.position.x = gaze * .021 + .007 * Math.sin(phase);
-    pupil.position.y = .010 - nod * .072;
-    pupil.position.z = .038 - Math.abs(pupil.position.x) * .13;
+    pupil.position.x = gaze * .014 + .004 * Math.sin(phase + .15 * settle);
+    pupil.position.y = .004 - nod * .048 - .004 * focus;
+    pupil.position.z = .022 - Math.abs(pupil.position.x) * .13;
   }
   for (const { lock, earring, side } of locks) {
     lock.rotation.z = -.32 * tilt + side * .016 * Math.sin(phase - .5);

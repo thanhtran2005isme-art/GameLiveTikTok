@@ -19,6 +19,19 @@ test('Luna has weighted sleeves, finger joints and separate shuffle packets', ()
   assert.ok(model.deck.position.distanceTo(model.left.wrist.position) < .17);
 });
 
+test('the scalp and loose locks use their authored hair colors, and the face deforms with the lips', () => {
+  const model = createReaderModel();
+  for (const name of ['Scalp_Salt_and_Pepper', 'Left_Fine_Lock_0', 'Swept_Right_0']) {
+    const hair = model.root.getObjectByName(name);
+    assert.ok(hair?.geometry && hair.material?.vertexColors);
+    assert.equal(hair.geometry.attributes.color?.count, hair.geometry.attributes.position.count);
+  }
+  const face = model.root.getObjectByName('Face');
+  const targets = face?.geometry?.morphAttributes?.position;
+  assert.equal(targets?.length, 2);
+  assert.ok(targets?.every(target => target.count === face?.geometry?.attributes.position.count));
+});
+
 test('every gesture returns to its resting pose and puts the props away', () => {
   const model = createReaderModel();
   const idle = model.right.wrist.position.clone();

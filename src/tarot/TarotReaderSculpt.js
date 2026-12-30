@@ -1,25 +1,75 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const vector = (x, y, z) => new THREE.Vector3(x, y, z);
 const standard = (color, roughness = .88) => new THREE.MeshStandardMaterial({ color, roughness });
-const fabric = (color, sheenColor) => new THREE.MeshPhysicalMaterial({
-  color, roughness: .93, sheen: .8, sheenColor, sheenRoughness: .8,
+export function weaveTexture() {
+  const size = 64;
+  const pixels = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const weave = Math.sin((x + y * .5) * Math.PI / 2);
+      const cross = Math.cos((y - x * .5) * Math.PI / 2);
+      const index = 4 * (y * size + x);
+      pixels.set([128 + 15 * weave, 128 + 13 * cross, 252, 255], index);
+    }
+  }
+  const texture = new THREE.DataTexture(pixels, size, size);
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(5, 4);
+  texture.magFilter = THREE.LinearFilter;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.generateMipmaps = true;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+function skinTexture() {
+  const size = 96;
+  const pixels = new Uint8Array(size * size * 4);
+  let state = 1571;
+  function grain() {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return (state >>> 16) & 255;
+  }
+  for (let i = 0; i < pixels.length; i += 4) {
+    pixels.set([115 + (grain() % 26), 115 + (grain() % 26), 254, 255], i);
+  }
+  const map = new THREE.DataTexture(pixels, size, size);
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.repeat.set(5, 4);
+  map.magFilter = THREE.LinearFilter;
+  map.minFilter = THREE.LinearMipmapLinearFilter;
+  map.generateMipmaps = true;
+  map.needsUpdate = true;
+  return map;
+}
+
+const fabric = (color, sheenColor, normalMap) => new THREE.MeshPhysicalMaterial({
+  color, roughness: .91, sheen: .42, sheenColor, sheenRoughness: .84,
+  normalMap, normalScale: new THREE.Vector2(.40, .40),
 });
 
 function palette() {
+  const weave = weaveTexture();
   return {
-    skin: standard(0xb77d69, .9),
-    face: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .94 }),
-    lip: standard(0x985258), crease: standard(0x54303a), lid: standard(0x68444b),
-    hair: standard(0xb1a5b1), silver: standard(0xd6c9c5), shadowHair: standard(0x706777),
-    eye: standard(0xd9c8bc), iris: standard(0x62766b), pupil: standard(0x27242b),
-    glint: new THREE.MeshBasicMaterial({ color: 0xffe8c9 }),
-    robe: fabric(0x39213e, 0x9a627e), lining: fabric(0x673c57, 0xb17c91),
-    collar: fabric(0x231a34, 0x65577b),
-    gold: new THREE.MeshStandardMaterial({ color: 0xd4aa69, roughness: .49, metalness: .55 }),
-    stone: standard(0x8c6e95, .39),
-    nail: standard(0x946262, .78),
-    paper: standard(0xbca47f), card: standard(0x281f38),
+    skin: standard(0xaf7f63, .79),
+    face: new THREE.MeshPhysicalMaterial({
+      vertexColors: true, roughness: .76, specularIntensity: .25,
+      normalMap: skinTexture(), normalScale: new THREE.Vector2(.19, .19),
+    }),
+    lip: standard(0x965d53, .81), crease: standard(0x472823, .94), lid: standard(0xab7b64),
+    hair: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .78 }),
+    brow: standard(0x443b34, .88),
+    eye: standard(0xbeb4a4, .45), iris: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55 }),
+    pupil: standard(0x1c1511, .58), glint: new THREE.MeshBasicMaterial({ color: 0xe1c6a0 }),
+    robe: fabric(0x263a33, 0x556a5a, weave), lining: fabric(0x432e28, 0x775041, weave),
+    collar: fabric(0x3e584c, 0x779181, weave),
+    thread: standard(0x817250),
+    gold: new THREE.MeshStandardMaterial({ color: 0xb89960, roughness: .53, metalness: .52 }),
+    stone: standard(0x426c61, .48),
+    nail: standard(0xb28a75, .73),
+    paper: standard(0xbba881), card: standard(0x192c27),
   };
 }
 
@@ -55,11 +105,12 @@ export function ring(parent, name, material, radius, thickness, x, y, z) {
 }
 
 export function surface(columns, rows, point, closed = false) {
-  const positions = [], indices = [];
+  const positions = [], indices = [], uvs = [];
   const stride = columns + (closed ? 0 : 1);
   for (let row = 0; row <= rows; row++) {
     for (let column = 0; column < stride; column++) {
       positions.push(...point(column / columns, row / rows));
+      uvs.push(column / columns, row / rows);
     }
   }
   for (let row = 0; row < rows; row++) {
@@ -71,6 +122,7 @@ export function surface(columns, rows, point, closed = false) {
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
   return geometry;
@@ -80,101 +132,175 @@ const TAU = Math.PI * 2;
 const gaussian = (x, y, sx, sy) => Math.exp(-((x / sx) ** 2 + (y / sy) ** 2));
 
 function faceWidth(y) {
-  return .418 * (1 + .075 * gaussian(0, y - .08, 1, .19) - .19 * Math.max(0, -y / .54));
+  return .401 + .030 * gaussian(0, y + .07, 1, .17) - .047 * gaussian(0, y + .34, 1, .135);
 }
 
 function faceDepth(x, y) {
+  const side = Math.abs(x);
   const shape = Math.sqrt(Math.max(0, 1 - (y / .55) ** 2 - (x / faceWidth(y)) ** 2));
-  return .336 * shape
-    + .058 * gaussian(x, y - .01, .072, .185)
-    + .088 * gaussian(x, y + .085, .082, .052)
-    + .024 * gaussian(Math.abs(x) - .075, y + .102, .042, .036)
-    + .043 * gaussian(Math.abs(x) - .248, y + .108, .125, .13)
-    + .025 * gaussian(x, y + .369, .16, .10)
-    - .030 * gaussian(Math.abs(x) - .17, y - .082, .108, .068);
+  const bridge = .071 * gaussian(x + .006, y + .027, .053, .162);
+  const tip = .063 * gaussian(x + .004, y + .106, .062, .048);
+  const alae = .037 * gaussian(side - .064, y + .122, .031, .029);
+  const nostrils = .018 * gaussian(side - .048, y + .150, .021, .010);
+  const cheeks = .034 * gaussian(side - .235, y + .074, .129, .118);
+  const sockets = .043 * gaussian(side - .159, y - .067, .108, .059);
+  const brow = .023 * gaussian(side - .147, y - .155, .132, .047);
+  const philtrum = .008 * gaussian(x, y + .196, .017, .034);
+  const muzzle = .032 * gaussian(x, y + .252, .165, .085);
+  const chin = .045 * gaussian(x + .005, y + .389, .153, .092);
+  const fold = .005 * gaussian(side - .114 + (y + .21) * .43, y + .201, .017, .058);
+  return .335 * shape + bridge + tip + alae - nostrils + cheeks - sockets + brow - philtrum + muzzle + chin - fold;
+}
+
+const FACE_SHAPES = ['WarmSmile', 'SoftOpen'];
+
+function expressionPoint([x, y, z], shape) {
+  if (z < 0) return [x, y, z];
+  if (shape === 'WarmSmile') {
+    const cheek = gaussian(Math.abs(x) - .194, y + .142, .097, .106);
+    const corner = gaussian(Math.abs(x) - .120, y + .251, .061, .069);
+    return [x * (1 + .018 * corner), y + .023 * cheek + .006 * corner, z + .015 * cheek];
+  }
+  if (shape === 'SoftOpen') {
+    const jaw = gaussian(x, y + .393, .229, .137);
+    return [x * (1 - .032 * jaw), y - .036 * jaw, z - .016 * jaw];
+  }
+  return [x, y, z];
 }
 
 function makeFace(head, p) {
-  const skin = new THREE.Color(0xc39179);
-  const blush = new THREE.Color(0xaf6e68);
-  const shade = new THREE.Color(0x987077);
+  const skin = new THREE.Color(0xba8c78);
+  const blush = new THREE.Color(0xa36456);
+  const shade = new THREE.Color(0x8c6b60);
+  const jaw = new THREE.Color(0xaa7c62);
   const colors = [];
-  const geometry = surface(100, 88, (u, v) => {
-    const t = u * TAU;
+  const geometry = surface(122, 100, (u, v) => {
+    const angle = u * TAU;
     const y = -.549 * Math.cos(v * Math.PI);
     const breadth = Math.sin(v * Math.PI);
-    const x = Math.sin(t) * breadth * faceWidth(y);
-    const front = Math.cos(t) >= 0;
-    const z = front ? faceDepth(x, y) : Math.cos(t) * breadth * .30;
+    const x = Math.sin(angle) * breadth * faceWidth(y);
+    const front = Math.cos(angle) >= 0;
+    const grain = Math.sin(x * 139 + y * 97) * Math.sin(y * 117 - x * 103);
+    const z = front ? faceDepth(x, y) : Math.cos(angle) * breadth * .31;
     const color = skin.clone();
     if (front) {
-      color.lerp(blush, .53 * gaussian(Math.abs(x) - .246, y + .119, .12, .09));
-      color.lerp(shade, .57 * gaussian(Math.abs(x) - .176, y - .113, .099, .073));
+      color.lerp(blush, .35 * gaussian(Math.abs(x) - .229, y + .095, .12, .091));
+      color.lerp(blush, .17 * gaussian(x, y + .107, .112, .050));
+      color.lerp(shade, .40 * gaussian(Math.abs(x) - .16, y - .037, .104, .041));
+      color.lerp(jaw, .37 * gaussian(Math.abs(x) - .16, y + .365, .21, .114));
+      color.multiplyScalar(.985 + grain * .037 + Math.sin(x * 34 + y * 17) * .018);
     }
     colors.push(color.r, color.g, color.b);
-    return [x, y, z];
+    return [x, y, z + (front ? grain * .00065 : 0)];
   }, true);
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  mesh(head, 'Face', geometry, p.face);
+  const base = geometry.getAttribute('position');
+  const targets = FACE_SHAPES.map(name => {
+    const target = new THREE.BufferGeometry();
+    target.setIndex(geometry.index);
+    const position = base.clone();
+    position.name = name;
+    for (let i = 0; i < position.count; i++) {
+      position.setXYZ(i, ...expressionPoint([base.getX(i), base.getY(i), base.getZ(i)], name));
+    }
+    target.setAttribute('position', position);
+    target.computeVertexNormals();
+    return target;
+  });
+  geometry.morphAttributes.position = targets.map(target => target.getAttribute('position'));
+  geometry.morphAttributes.normal = targets.map(target => target.getAttribute('normal'));
+  targets.forEach(target => target.dispose());
+  return mesh(head, 'Face', geometry, p.face);
 }
 
 function onFace(x, y, offset = .006) {
   return [x, y, faceDepth(x, y) + offset];
 }
 
+function makeIris(gaze, p) {
+  const colors = [];
+  const amber = new THREE.Color(0x97714c);
+  const umber = new THREE.Color(0x382b21);
+  const iris = surface(48, 8, (u, v) => {
+    const theta = u * TAU;
+    const detail = .5 + .23 * Math.sin(theta * 19 + v * 5) + .17 * Math.sin(theta * 37 - v * 9);
+    const color = umber.clone().lerp(amber, detail * Math.sin(Math.PI * v) ** .56);
+    colors.push(color.r, color.g, color.b);
+    const radius = .030 * (1 - v);
+    return [radius * Math.cos(theta), radius * Math.sin(theta), .007 * v];
+  }, true);
+  iris.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  mesh(gaze, gaze.name + '_Iris', iris, p.iris);
+  ellipsoid(gaze, gaze.name + '_Pupil', p.pupil, 0, 0, .007, .013, .013, .0035);
+  ellipsoid(gaze, gaze.name + '_Catchlight', p.glint, -.010, .009, .008, .0045, .0032, .001);
+}
+
 function makeEye(head, p, side) {
-  const x = side * .169, y = .084;
-  const width = .111;
-  const eye = group(head, side < 0 ? 'Left_Eye' : 'Right_Eye', x, y, faceDepth(x, y) + .008);
-  const outline = (t, top) => {
-    const arch = Math.sin(Math.PI * t) ** .82;
-    return [(t * 2 - 1) * width, (t - .5) * .026 * side + arch * (top ? .053 : -.035)];
+  const x = side * .151, y = .071 + side * .003, z = faceDepth(x, y);
+  const name = side < 0 ? 'Left_Eye' : 'Right_Eye';
+  const eye = group(head, name, x, y, z);
+  const opening = (u, top) => {
+    const arch = Math.sin(Math.PI * u) ** .82;
+    return [(u * 2 - 1) * .090, (u - .5) * .013 * side + arch * (top ? .034 : -.022)];
   };
-  const point = (t, v) => {
-    const [dx, low] = outline(t, false);
-    const [, high] = outline(t, true);
-    return [dx, THREE.MathUtils.lerp(low, high, v), .040 * Math.sin(Math.PI * t) * (.78 + .22 * Math.sin(Math.PI * v)) - side * .23 * dx];
+  const point = (u, v) => {
+    const [dx, low] = opening(u, false);
+    const [, high] = opening(u, true);
+    const dy = THREE.MathUtils.lerp(low, high, v);
+    const dome = .019 * Math.sin(Math.PI * u) * (.55 + .45 * Math.sin(Math.PI * v));
+    return [dx, dy, faceDepth(x + dx, y + dy) - z + .003 + dome];
   };
-  mesh(eye, eye.name + '_Sclera', surface(24, 10, point), p.eye);
-  for (const top of [true, false]) {
-    const path = Array.from({ length: 11 }, (_, i) => point(i / 10, top ? 1 : 0));
-    curve(eye, eye.name + (top ? '_Upper_Lash' : '_Lower_Lid'), top ? p.crease : p.lid, path, top ? .009 : .005);
+  mesh(eye, name + '_Sclera', surface(30, 12, point), p.eye);
+  for (const upper of [true, false]) {
+    const path = Array.from({ length: 13 }, (_, i) => point(i / 12, upper ? 1 : 0));
+    const lid = curve(eye, name + (upper ? '_Lash_Line' : '_Lower_Lid'), upper ? p.brow : p.lid, path, upper ? .0055 : .0048);
+    lid.scale.z = 1.02;
   }
-  const gaze = group(eye, eye.name + '_Gaze', 0, .010, .038);
-  ellipsoid(gaze, gaze.name + '_Iris', p.iris, 0, 0, 0, .039, .040, .009);
-  ellipsoid(gaze, gaze.name + '_Pupil', p.pupil, 0, 0, .007, .017, .024, .005);
-  ellipsoid(gaze, gaze.name + '_Light', p.glint, -.013, .015, .014, .008, .007, .002);
-  const brow = curve(head, eye.name + '_Brow', p.shadowHair,
-    [[.069, .17], [.128, .204], [.192, .217], [.250, .207], [.276, .188]]
-      .map(([bx, by]) => onFace(side * bx, by, .014)), .013);
-  const rim = ring(head, eye.name + '_Spectacles', p.gold, .142, .009, side * .177, .078, .391);
-  rim.scale.y = .74;
-  rim.rotation.y = side * .18;
-  curve(head, eye.name + '_Temple', p.gold,
-    [[side * .311, .097, .359], [side * .377, .12, .26], [side * .417, .10, .09]], .008);
+  const gaze = group(eye, name + '_Gaze', 0, .004, .021);
+  makeIris(gaze, p);
+  const browPath = new THREE.SplineCurve(
+    [[.075, .133], [.130, .159], [.193, .173], [.249, .152]]
+      .map(([bx, by]) => new THREE.Vector2(side * bx, by)),
+  );
+  const brow = group(head, name + '_Brow');
+  const fibers = [];
+  for (let i = 0; i < 30; i++) {
+    const t = .035 + i / 32;
+    const point = browPath.getPoint(t);
+    const end = browPath.getPoint(Math.min(1, t + .055));
+    const tip = .019 * Math.sin(Math.PI * t) + .007;
+    const hair = new THREE.QuadraticBezierCurve3(
+      vector(...onFace(point.x, point.y - tip * .4, .005)),
+      vector(...onFace(point.x + side * .007, point.y + tip * .78, .007)),
+      vector(...onFace(end.x + side * .009, end.y + tip * .49, .005)),
+    );
+    fibers.push(new THREE.TubeGeometry(hair, 4, .0025 - t * .001, 4, false));
+  }
+  mesh(brow, name + '_Brow_Fibers', mergeGeometries(fibers), p.brow);
+  fibers.forEach(geometry => geometry.dispose());
   return { eye, gaze, brow, side };
 }
 
 function makeMouth(head, p) {
   const expressions = [
     { name: 'Rest', width: .114, corners: .003, opening: .003 },
-    { name: 'WarmSmile', width: .140, corners: .034, opening: .009 },
+    { name: 'WarmSmile', width: .135, corners: .031, opening: .010 },
     { name: 'SoftOpen', width: .121, corners: .012, opening: .037 },
   ];
-  const build = ({ width, corners, opening }, surfacePart) => surface(32, 8, (u, v) => {
+  const build = ({ name, width, corners, opening }, surfacePart) => surface(32, 8, (u, v) => {
     const across = 2 * u - 1;
     const arch = Math.sin(Math.PI * u);
     const x = width * across;
-    const center = -.237 + corners * across ** 2 + corners * .13 * across;
+    const center = -.247 + corners * across ** 2 + corners * .13 * across;
     const top = center + opening * arch * .22;
     const bottom = center - opening * arch * .78;
     const cupid = 1 - .32 * gaussian(0, u - .5, 1, .11);
-    if (surfacePart === 'Recess') return onFace(x, THREE.MathUtils.lerp(bottom, top, v), .007);
+    if (surfacePart === 'Recess') return expressionPoint(onFace(x, THREE.MathUtils.lerp(bottom, top, v), .007), name);
     const y = surfacePart === 'Upper'
       ? top + v * arch * .021 * cupid
       : bottom - (1 - v) * arch * .021;
     const innerEdge = surfacePart === 'Upper' ? 1 - v : v;
-    return onFace(x, y, .008 + arch * (.010 * innerEdge + .008 * Math.sin(Math.PI * v)));
+    return expressionPoint(onFace(x, y, .008 + arch * (.010 * innerEdge + .008 * Math.sin(Math.PI * v))), name);
   });
   return ['Recess', 'Upper', 'Lower'].map(part => {
     const [base, ...targets] = expressions.map(expression => build(expression, part));
@@ -189,49 +315,97 @@ function makeMouth(head, p) {
   });
 }
 
-function makeLock(parent, name, material, points, width, depth) {
+const HAIR_ROOT = new THREE.Color(0x443e37);
+const HAIR_SILVER = new THREE.Color(0xb8b5ab);
+const HAIR_ASH = new THREE.Color(0x716b5e);
+
+function hairColor(stripe, along, light = 1) {
+  const silver = .41 + .23 * Math.sin(stripe * 83) + .17 * Math.sin(stripe * 239);
+  const color = HAIR_ROOT.clone().lerp(HAIR_SILVER, silver * (.57 + .43 * along));
+  return color.lerp(HAIR_ASH, .20).multiplyScalar(light);
+}
+
+function hairSurface(columns, rows, point) {
+  const colors = [];
+  const geometry = surface(columns, rows, (u, v) => {
+    const { position, color } = point(u, v);
+    colors.push(color.r, color.g, color.b);
+    return position.toArray();
+  }, true);
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  return geometry;
+}
+
+function makeLock(parent, name, material, points, width, depth, tint) {
   const path = new THREE.CatmullRomCurve3(points.map(point => vector(...point)));
-  const geometry = surface(18, 27, (u, v) => {
+  const geometry = hairSurface(36, 34, (u, v) => {
     const center = path.getPoint(v);
     const tangent = path.getTangent(v);
     const side = vector(-tangent.y, tangent.x, 0).normalize();
-    const fullness = Math.max(.006, Math.sin(Math.PI * v ** .85) ** .66);
-    center.addScaledVector(side, -Math.sin(u * TAU) * width * fullness);
-    const grooves = 1 + .055 * Math.cos(u * TAU * 5 + v * 2);
-    center.z += Math.cos(u * TAU) * depth * fullness * grooves;
-    return center.toArray();
-  }, true);
+    const taper = Math.max(.008, (Math.sin(Math.PI * v ** .74) ** .70));
+    const stripes = Math.sin(u * TAU * 11 + v * 3.1) + .35 * Math.cos(u * TAU * 17 - v * 2.9);
+    center.addScaledVector(side, -Math.sin(u * TAU) * width * taper);
+    center.z += Math.cos(u * TAU) * (depth + .0026 * stripes) * taper;
+    return { position: center, color: hairColor(u + tint + .012 * v, v, .92 + .11 * stripes) };
+  });
   mesh(parent, name, geometry, material);
 }
 
 function makeHair(head, p) {
-  ellipsoid(head, 'Hair_Cap', p.shadowHair, 0, .09, -.105, .475, .534, .347);
-  ellipsoid(head, 'Twisted_Bun', p.hair, -.04, .318, -.328, .278, .257, .217);
+  const cap = hairSurface(108, 38, (u, v) => {
+    const theta = u * TAU;
+    const front = Math.max(0, Math.cos(theta)) ** .68;
+    const edge = 2.37 - 1.40 * front + .022 * Math.sin(theta * 4);
+    const phi = edge * (1 - v);
+    const spread = Math.sin(phi);
+    const wave = .0035 * Math.sin(theta * 23 + phi * 8);
+    const position = vector((.423 + wave) * Math.sin(theta) * spread,
+      (.584 + wave) * Math.cos(phi) + .027, (.352 + wave) * Math.cos(theta) * spread - .023);
+    return { position, color: hairColor(u + .06 * Math.sin(phi), 1 - v) };
+  });
+  mesh(head, 'Scalp_Salt_and_Pepper', cap, p.hair);
+  const bun = hairSurface(64, 28, (u, v) => {
+    const a = u * TAU;
+    const y = -.21 * Math.cos(v * Math.PI);
+    const width = Math.sin(Math.PI * v);
+    const curl = Math.sin(a * 7 + v * 7);
+    return {
+      position: vector(.276 * width * Math.sin(a) - .025 + .006 * curl, y + .194, -.342 + .222 * width * Math.cos(a)),
+      color: hairColor(u + .04 * v, v, .98 + .10 * curl),
+    };
+  });
+  mesh(head, 'Gathered_Low_Bun', bun, p.hair);
+
   const locks = [];
   for (const side of [-1, 1]) {
     const name = side < 0 ? 'Left' : 'Right';
-    const ear = ellipsoid(head, name + '_Ear', p.skin, side * .401, -.046, .008, .064, .11, .058);
-    ear.rotation.z = -side * .19;
-    const earring = group(head, name + '_Earring', side * .412, -.164, .213);
-    ring(earring, name + '_Gold_Drop', p.gold, .049, .008, 0, -.038, 0).scale.y = 1.35;
-    ellipsoid(earring, name + '_Pendant', p.stone, 0, -.102, 0, .026, .041, .022);
-    const lock = group(head, name + '_Side_Locks', side * .372, .30, .08);
+    const ear = ellipsoid(head, name + '_Ear', p.skin, side * .393, -.051, -.019, .059, .100, .053);
+    ear.rotation.z = -side * .22;
+    ellipsoid(head, name + '_Concha', p.lid, side * .419, -.056, .020, .018, .055, .010);
+    const earring = group(head, name + '_Earring', side * .411, -.135, .040);
+    ring(earring, name + '_Ear_Hoop', p.gold, .032, .005, 0, -.024, 0).scale.y = 1.25;
+    ellipsoid(earring, name + '_Stone_Drop', p.stone, 0, -.065, .008, .014, .025, .012);
+    const lock = group(head, name + '_Loose_Temple', side * .361, .314, .084);
     locks.push({ lock, earring, side });
-    makeLock(lock, name + '_Wave', p.hair,
-      [[side * -.12, .16, -.034], [side * .063, -.02, -.01], [side * .091, -.29, .013], [side * .019, -.52, .07], [side * .081, -.69, .102]],
-      .103, .072);
-    makeLock(lock, name + '_Temple_Curl', p.silver,
-      [[side * -.08, .108, .062], [side * .023, -.071, .114], [side * .049, -.255, .132], [side * .012, -.39, .102]],
-      .055, .039);
+    const endY = side < 0 ? -.69 : -.52;
+    for (let i = 0; i < 3; i++) {
+      makeLock(lock, name + '_Fine_Lock_' + i, p.hair,
+        [[side * (-.045 + i * .023), .12, -.055], [side * (.034 + i * .015), -.115, .091],
+          [side * (.058 + i * .016), -.272, .087], [side * (.018 + i * .025), -.44, .078],
+          [side * (.047 + i * .030), endY + i * .055, .044]], .028, .021, i / 4 + side * .14);
+    }
   }
-  for (const [i, offset] of [0, .051, .092].entries()) {
-    makeLock(head, 'Swept_Fringe_' + i, i === 1 ? p.silver : p.hair,
-      [[.15 + offset, .54 + offset * .23, -.042], [.02 + offset, .486 + offset, .249],
-        [-.178 + offset, .387 + offset, .313], [-.342, .284 + offset, .220], [-.41, .17 + offset, .099]],
-      .067, .065);
+  // Low-profile sections sweep away from the part and blend into the scalp.
+  for (let i = 0; i < 5; i++) {
+    const lift = i * .024;
+    makeLock(head, 'Swept_Left_' + i, p.hair,
+      [[.122 + lift, .537 + lift * .20, -.031 - lift], [.035 + lift * .7, .468 + lift, .212 - lift * .56],
+        [-.176 + lift * .4, .381 + lift, .289 - lift * .62], [-.348 + lift * .13, .292 + lift, .194 - lift * .56],
+        [-.403 + lift * .13, .108 + lift * .40, .038 - lift]], .052, .029, .2 + lift);
+    makeLock(head, 'Swept_Right_' + i, p.hair,
+      [[.106 + lift, .526 + lift * .23, -.008 - lift], [.245 + lift * .4, .417 + lift, .205 - lift * .53],
+        [.367 + lift * .23, .264 + lift, .153 - lift * .80], [.403 + lift * .11, .086 + lift, -.032 - lift]], .048, .027, .4 + lift);
   }
-  makeLock(head, 'Parted_Fringe', p.hair,
-    [[.14, .55, -.056], [.278, .471, .216], [.363, .338, .233], [.412, .219, .108]], .086, .067);
   return locks;
 }
 
@@ -250,35 +424,62 @@ export function crescent(parent, name, material, x, y, z, radius) {
 
 function makeRobe(body, p) {
   const profile = new THREE.SplineCurve([
-    [.02, .69], [.57, .73], [.53, 1.22], [.46, 1.48], [.54, 1.76], [.48, 1.91], [.23, 2.01], [.16, 2.08],
+    [.06, .70], [.56, .74], [.50, 1.25], [.439, 1.48], [.534, 1.72],
+    [.516, 1.88], [.38, 1.99], [.139, 2.105],
   ].map(pair => new THREE.Vector2(...pair)));
-  mesh(body, 'Pleated_Velvet_Robe', surface(72, 40, (u, v) => {
+  mesh(body, 'Woven_Tailored_Coat', surface(80, 48, (u, v) => {
     const { x: radius, y } = profile.getPoint(v);
-    const t = TAU * u;
-    const folds = Math.sin(8 * t + v * 2.9) * (.028 - .013 * v) + .012 * Math.cos(t * 13 - v * 3);
+    const t = TAU * (u + .5);
+    const folds = (.020 - .011 * v) * Math.sin(t * 6 + v * 3.1) + .010 * Math.cos(t * 12 - v * 5);
     return [Math.sin(t) * (radius + folds), y, Math.cos(t) * (radius + folds) * .65 - .035];
   }, true), p.robe);
-  ellipsoid(body, 'Neck', p.skin, 0, 2.112, -.013, .141, .235, .139);
+  ellipsoid(body, 'Neck', p.skin, 0, 2.106, .012, .116, .214, .127);
+  const scarf = new THREE.CatmullRomCurve3([
+    vector(-.13, 2.105, .080), vector(-.092, 2.077, .183),
+    vector(.018, 2.051, .197), vector(.134, 2.099, .089),
+  ]);
+  const scarfPanel = surface(26, 16, (u, v) => {
+    const point = scarf.getPoint(u);
+    point.y -= (1 - v) * (.061 + .040 * Math.sin(Math.PI * u));
+    point.z += .013 * Math.sin(v * Math.PI * 3 + u) - (1 - v) * .005;
+    return point.toArray();
+  });
+  p.lining.side = THREE.DoubleSide;
+  p.collar.side = THREE.DoubleSide;
+  mesh(body, 'Folded_Scarf', scarfPanel, p.lining);
   for (const side of [-1, 1]) {
     const name = side < 0 ? 'Left' : 'Right';
-    const edge = [[.14, 2.15, .109], [.27, 2.078, .208], [.30, 1.932, .262], [.223, 1.761, .324], [.102, 1.624, .323]];
-    const lapel = new THREE.CatmullRomCurve3(edge.map(([x, y, z]) => vector(side * x, y, z)));
-    const panel = surface(16, 24, (u, v) => {
-      const center = lapel.getPoint(v);
-      const width = Math.sin(v ** .65 * Math.PI) * .171;
-      center.x += side * (u - .5) * width;
-      center.z += Math.sin(u * Math.PI) * .041 * (width / .171);
-      return center.toArray();
-    });
-    // The lapels are open panels and curl away from the shoulder on either side.
-    mesh(body, name + '_Silk_Lapel', panel, p.lining).material.side = THREE.DoubleSide;
-    curve(body, name + '_Lapel_Piping', p.gold, edge.map(([x, y, z]) => [side * x, y, z + .03]), .009);
-    curve(body, name + '_Shoulder_Seam', p.collar,
-      [[side * .163, 2.062, -.067], [side * .368, 1.999, .082], [side * .471, 1.91, .145]], .015);
+    const inner = new THREE.CatmullRomCurve3([
+      [.112, 2.117, .089], [.200, 2.024, .172], [.204, 1.925, .269],
+      [.139, 1.778, .322], [.041, 1.602, .308],
+    ].map(([x, y, z]) => vector(side * x, y + side * .012, z)));
+    const outer = new THREE.CatmullRomCurve3([
+      [.150, 2.12, .038], [.302, 2.031, .141], [.373, 1.917, .227],
+      [.242, 1.768, .326], [.103, 1.577, .324],
+    ].map(([x, y, z]) => vector(side * x, y, z)));
+    mesh(body, name + '_Tailored_Lapel', surface(18, 32, (u, v) => {
+      const row = 1 - v;
+      const p = inner.getPoint(row).lerp(outer.getPoint(row), u);
+      p.z += Math.sin(Math.PI * u) * (.031 - .012 * row);
+      return p.toArray();
+    }), p.collar);
+    curve(body, name + '_Lapel_Edge', p.robe,
+      outer.getPoints(9).map(point => point.add(vector(0, 0, .005)).toArray()), .0045);
+    const stitching = [];
+    for (let i = 0; i < 19; i++) {
+      const start = .10 + i * .043;
+      const stitch = new THREE.LineCurve3(inner.getPoint(start).add(vector(0, 0, .004)),
+        inner.getPoint(start + .018).add(vector(0, 0, .004)));
+      stitching.push(new THREE.TubeGeometry(stitch, 1, .0019, 4, false));
+    }
+    mesh(body, name + '_Lapel_Stitches', mergeGeometries(stitching), p.thread);
+    stitching.forEach(geometry => geometry.dispose());
   }
-  const brooch = crescent(body, 'Crescent_Brooch', p.gold, -.018, 1.654, .361, .071);
-  brooch.rotation.z = -.34;
-  ellipsoid(body, 'Brooch_Amethyst', p.stone, .027, 1.654, .382, .041, .049, .028);
+  for (const [i, y, z] of [[0, 1.60, .337], [1, 1.429, .281], [2, 1.266, .286]]) {
+    ellipsoid(body, 'Aged_Brass_Button_' + i, p.gold, .035, y, z, .026, .026, .011);
+  }
+  const brooch = crescent(body, 'Scarf_Crescent', p.gold, .022, 2.009, .211, .034);
+  brooch.rotation.z = -.36;
 }
 
 const SLEEVE_JOINTS = 6;
@@ -311,8 +512,8 @@ function makeArm(body, p, side) {
   }
   const geometry = surface(SLEEVE_SIDES, SLEEVE_ROWS, (u, t) => {
     const a = u * TAU;
-    const radius = .175 - .082 * t + .023 * gaussian(0, t - .88, 1, .16)
-      + (.010 + .009 * t) * Math.sin(a * 6 + t * 6) + .004 * Math.sin(a * 11 - t * 8);
+    const radius = .154 - .079 * t + .014 * gaussian(0, t - .83, 1, .13)
+      + (.007 + .012 * t) * Math.sin(a * 5 + t * 4.4) + .004 * Math.sin(a * 13 - t * 9);
     const shoulderCap = .05 + .95 * Math.sin(Math.min(1, t * 8) * Math.PI / 2);
     return [Math.sin(a) * radius * shoulderCap, SLEEVE_LENGTH * t, Math.cos(a) * radius * .94 * shoulderCap];
   }, true);
@@ -332,7 +533,7 @@ function makeArm(body, p, side) {
   geometry.addGroup(0, 27 * rowIndices, 0);
   geometry.addGroup(27 * rowIndices, 2 * rowIndices, 1);
   geometry.addGroup(29 * rowIndices, rowIndices, 2);
-  const sleeve = new THREE.SkinnedMesh(geometry, [p.robe, p.lining, p.gold]);
+  const sleeve = new THREE.SkinnedMesh(geometry, [p.robe, p.collar, p.thread]);
   sleeve.name = name + '_Skinned_Sleeve';
   sleeve.frustumCulled = false;
   sleeve.add(rig);
@@ -395,19 +596,18 @@ export function sculptReader() {
   const body = group(root, 'Breathing_Pivot', 0, 1.32, 0);
   const bust = group(body, 'Bust', 0, -1.32, 0);
   makeRobe(bust, p);
-  const head = group(bust, 'Head', 0, 2.48, .033);
-  makeFace(head, p);
+  const head = group(bust, 'Head', 0, 2.465, .047);
+  head.scale.set(.79, .87, .85);
+  const face = makeFace(head, p);
   const eyes = [-1, 1].map(side => makeEye(head, p, side));
-  curve(head, 'Spectacles_Bridge', p.gold, [[-.038, .099, .397], [0, .123, .429], [.038, .099, .397]], .008);
   const mouth = makeMouth(head, p);
+  const expressions = [face, ...mouth];
   const locks = makeHair(head, p);
-  const diadem = crescent(head, 'Crescent_Hairpin', p.gold, -.302, .391, .307, .092);
-  diadem.rotation.z = -.63;
   const left = makeArm(bust, p, -1);
   const right = makeArm(bust, p, 1);
 
   return {
-    root, body, bust, head, eyes, mouth, locks, left, right,
+    root, body, bust, head, eyes, mouth, expressions, locks, left, right,
     deck: makePacket(bust, 'Deck_Anchor', p, CARD_SIZE.deck),
     packet: makePacket(bust, 'Shuffle_Packet', p, CARD_SIZE.packet),
     drawn: makePacket(bust, 'Drawn_Card', p, CARD_SIZE.drawn),

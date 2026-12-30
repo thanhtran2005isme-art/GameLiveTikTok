@@ -84,8 +84,8 @@ CI validation: [run 52700683366](https://github.com/thanhtran2005isme-art/GameLi
 
 ## P3 host and dealing
 
-- Madame Luna has original procedural geometry, a sculpted face, matte velvet, articulated fingers and deforming skinned sleeves.
-- The host pinches cards at the edge, keeps both arm segments at fixed lengths, and changes expression between greeting, concentrating and presenting.
+- Madame Luna has original procedural geometry, a proportioned sculpted face, layered silver hair, a woven coat, articulated fingers and deforming skinned sleeves. The photographic room plate is a local asset and the walnut desk, candles and lighting are rendered in Three.js.
+- The host pinches cards at the edge and keeps both arm segments at fixed lengths. Gaze leads the hand during pickup, the sleeve follows forearm rotation, and the cheeks, jaw and lips share expression cues. The overlay retains one WebGL canvas when a new reading starts.
 - The preview offers seven clips: Idle, Greeting, Shuffle, Draw, Deal and Reveal, Present and Close. GLB export includes both sleeve skins and facial animation in all seven clips.
 - The overlay greets and shuffles at the start of a reading. It begins one deal for each server-authorized reveal and flips the HTML card during the prop turn. PREMIUM lays out five cards in one row for 9:16 capture.
 - Chrome WebGL and the portrait overlay have been checked locally. TikTok LIVE Studio capture and lip sync remain open.

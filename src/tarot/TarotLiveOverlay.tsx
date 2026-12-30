@@ -33,27 +33,28 @@ export default function TarotLiveOverlay() {
         <header className="tarot-overlay-header">
           <span className="tarot-overlay-symbol">✦</span>
           <div><strong>TAROT LIVE</strong><small>{connected ? 'LIVE SIMULATION' : 'RECONNECTING...'}</small></div>
-          <span className="tarot-overlay-live-dot" />
+          <span className={connected ? "tarot-overlay-live-dot online" : "tarot-overlay-live-dot"} />
         </header>
 
-        {reading ? (
-          <section className="tarot-overlay-reading" aria-live="polite">
-            <div className="tarot-overlay-viewer"><small>{active ? 'ĐANG TRẢI BÀI CHO' : 'LƯỢT VỪA HOÀN TẤT'}</small><h1>{reading.displayName}</h1><span>{reading.spreadName} · {reading.topic}</span></div>
-            <p className="tarot-overlay-question">{reading.question}</p>
-            <div className="tarot-overlay-progress"><i style={{ width: (revealedCount / reading.cardCount * 100) + '%' }} /></div>
-            <div className="tarot-overlay-progress-label">{revealedCount}/{reading.cardCount} LÁ ĐÃ LẬT</div>
-            <TarotHostStage reading={reading} active={Boolean(active)} revealedCardCount={revealedCount} />
+        <section className={reading ? 'tarot-overlay-reading' : 'tarot-overlay-waiting'}>
+          {reading && (
+            <div className="tarot-overlay-viewer" aria-live="polite">
+              <small>{active ? 'Đang trải bài cho' : 'Lượt vừa hoàn tất'}</small>
+              <h1>{reading.displayName}</h1>
+              <p className="tarot-overlay-question">{reading.question}</p>
+            </div>
+          )}
+          <TarotHostStage reading={reading} active={Boolean(active)} revealedCardCount={revealedCount} />
+          {reading ? (
             <p className="tarot-overlay-disclaimer">{reading.disclaimer}</p>
-          </section>
-        ) : (
-          <section className="tarot-overlay-waiting">
-            <TarotHostStage reading={null} active={false} revealedCardCount={0} />
-            <span>CHỜ LƯỢT TRẢI BÀI TIẾP THEO</span>
-            <h1>Thông điệp dành cho bạn</h1>
-            <p>Comment chủ đề và câu hỏi để tham gia hàng chờ Tarot LIVE.</p>
-            <div className="tarot-overlay-queue-count"><strong>{snapshot.queue.waitingCount}</strong><span>NGƯỜI ĐANG CHỜ</span></div>
-          </section>
-        )}
+          ) : (
+            <div className="tarot-overlay-join">
+              <h1>Chờ lượt trải bài</h1>
+              <p>Gửi chủ đề và câu hỏi để tham gia hàng chờ.</p>
+              <span><strong>{snapshot.queue.waitingCount}</strong> lượt đang chờ</span>
+            </div>
+          )}
+        </section>
         <footer className="tarot-overlay-footer"><span>FREE 3 LÁ · PRIORITY 3 LÁ · PREMIUM 5 LÁ</span><span>GIẢI TRÍ & TỰ SUY NGẪM</span></footer>
       </div>
     </main>

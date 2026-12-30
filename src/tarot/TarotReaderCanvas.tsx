@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { mountTarotReader, type ReaderMotion } from './TarotReaderModel.js';
 
 export default function TarotReaderCanvas({motion, index=0, count=3, replay=0}: {
- motion: ReaderMotion; index?: number; count?: number; replay?: number;
+ motion: ReaderMotion; index?: number; count?: number; replay?: number | string;
 }) {
  const canvasRef=useRef<HTMLCanvasElement>(null);
  const controller=useRef<ReturnType<typeof mountTarotReader>|null>(null);

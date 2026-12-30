@@ -45,30 +45,37 @@ export default function TarotReaderPreview() {
 
   return (
     <main className="luna-preview">
-      <header>
-        <h1>Madame Luna</h1>
-        <a className="tarot-button tarot-button-secondary" href="/tarot-live">Về live overlay</a>
+      <header className="luna-preview-header">
+        <div>
+          <h1>Madame Luna</h1>
+          <p>Thử chuyển động và xem cách nhân vật cầm, chia từng lá bài.</p>
+        </div>
+        <a className="tarot-button luna-light-button" href="/tarot-live">Mở khung LIVE ↗</a>
       </header>
       <TarotReaderCanvas {...playback} count={5} />
       <section className="luna-preview-controls" aria-label="Thử hoạt ảnh">
-        <label>Vị trí lá
-          <select value={index} onChange={event => setIndex(Number(event.target.value))}>
-            {[0, 1, 2, 3, 4].map(value => <option key={value} value={value}>{value + 1}</option>)}
-          </select>
-        </label>
-        {motions.map(value => (
-          <button
-            key={value}
-            className={'tarot-button ' + (motion === value ? 'tarot-button-primary' : 'tarot-button-secondary')}
-            aria-pressed={motion === value}
-            onClick={() => play(value)}
-          >
-            {READER_MOTIONS[value].label}
+        <div className="luna-preview-actions">
+          <label>Vị trí lá
+            <select value={index} onChange={event => setIndex(Number(event.target.value))}>
+              {[0, 1, 2, 3, 4].map(value => <option key={value} value={value}>{value + 1}</option>)}
+            </select>
+          </label>
+          <button onClick={download} disabled={exporting} className="tarot-button luna-light-button">
+            {exporting ? 'Đang xuất…' : 'Xuất GLB'}
           </button>
-        ))}
-        <button onClick={download} disabled={exporting} className="tarot-button tarot-button-secondary">
-          {exporting ? 'Đang xuất…' : 'Xuất GLB'}
-        </button>
+        </div>
+        <div className="luna-preview-motions">
+          {motions.map(value => (
+            <button
+              key={value}
+              className="tarot-button luna-motion-button"
+              aria-pressed={motion === value}
+              onClick={() => play(value)}
+            >
+              {READER_MOTIONS[value].label}
+            </button>
+          ))}
+        </div>
       </section>
       {message && <p role="status">{message}</p>}
     </main>

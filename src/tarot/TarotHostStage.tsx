@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useState } from 'react';
 import type { TarotReadingResult } from '../../shared/tarot-types';
 import TarotReaderCanvas from './TarotReaderCanvas';
 import { DEAL_REVEAL_MS, READER_MOTIONS, type ReaderMotion } from './TarotReaderModel.js';
@@ -14,16 +14,20 @@ interface StageCue {
   cardIndex: number;
 }
 
-export default function TarotHostStage(props: TarotHostStageProps) {
-  return <HostReading key={props.reading?.id ?? 'waiting'} {...props} />;
-}
-
-function HostReading({ reading, active, revealedCardCount }: TarotHostStageProps) {
+export default function TarotHostStage({ reading, active, revealedCardCount }: TarotHostStageProps) {
  const cardCount = reading?.cardCount ?? 0;
  const [cue, setCue] = useState<StageCue>({ motion: active ? 'GREET' : 'IDLE', cardIndex: 0 });
  const [flipped, setFlipped] = useState(active ? 0 : cardCount);
  const [presented, setPresented] = useState(false);
  const [wasActive, setWasActive] = useState(active);
+ const [readingId, setReadingId] = useState(reading?.id);
+ if (reading?.id !== readingId) {
+   setReadingId(reading?.id);
+   setCue({ motion: active ? 'GREET' : 'IDLE', cardIndex: 0 });
+   setFlipped(active ? 0 : cardCount);
+   setPresented(false);
+   setWasActive(active);
+ }
  const target = Math.min(cardCount, Math.max(0, revealedCardCount));
  const visibleCardCount = active ? Math.min(flipped, target) : cardCount;
  const { motion, cardIndex } = cue;
@@ -47,7 +51,7 @@ function HostReading({ reading, active, revealedCardCount }: TarotHostStageProps
      window.clearTimeout(reveal);
      window.clearTimeout(end);
    };
- }, [active, cardIndex, motion]);
+ }, [active, cardIndex, motion, readingId]);
 
  useEffect(() => {
    if (!active || motion !== 'IDLE') return;
@@ -64,14 +68,14 @@ function HostReading({ reading, active, revealedCardCount }: TarotHostStageProps
  return (
    <div className="tarot-host-stage">
      <div className="luna-scene">
-       <TarotReaderCanvas motion={motion} index={cardIndex} count={reading?.cardCount ?? 3} />
-       <div className="luna-scene-label"><strong>Madame Luna</strong><small>{motion === 'IDLE' ? 'Đang chờ' : READER_MOTIONS[motion].label}</small></div>
+       <TarotReaderCanvas motion={motion} index={cardIndex} count={reading?.cardCount ?? 3} replay={reading?.id} />
+       <div className="luna-scene-label"><strong>Madame Luna</strong>{motion !== 'IDLE' && <small>{READER_MOTIONS[motion].label}</small>}</div>
      </div>
       {reading ? (
         <div className="tarot-host-table">
           <div className="tarot-host-table-header">
-            <span>{reading.spreadName}</span>
-            <strong>{progress}/{reading.cardCount} LÁ ĐÃ CHIA</strong>
+            <span>Trải bài</span>
+            <strong aria-live="polite">{progress}/{reading.cardCount} lá đã lật</strong>
           </div>
           <div className={'tarot-host-card-grid tarot-host-card-count-' + reading.cardCount}>
             {cards.map((card, index) => {
@@ -79,8 +83,7 @@ function HostReading({ reading, active, revealedCardCount }: TarotHostStageProps
               return (
                 <article
                   className={'tarot-host-card' + (revealed ? ' is-face-up' : '')}
-                  key={index}
-                  style={{ '--card-order': index } as CSSProperties}
+                  key={card.position}
                 >
                   <div className="tarot-host-card-inner">
                     <div className="tarot-host-card-back"><span>✦</span><small>{index + 1}</small></div>
@@ -106,12 +109,7 @@ function HostReading({ reading, active, revealedCardCount }: TarotHostStageProps
             </div>
           )}
         </div>
-      ) : (
-        <div className="tarot-host-table tarot-host-table-empty">
-          <div className="tarot-host-table-header"><span>MẶT BÀN TRẢI BÀI</span><strong>78 TAROT CARDS</strong></div>
-          <div className="tarot-host-empty-deck"><span>✦</span><strong>Thông điệp đang chờ được chia</strong><small>Nhấn NEXT trong Dashboard để bắt đầu một lượt.</small></div>
-        </div>
-      )}
+      ) : null}
     </div>
   );
 }
