@@ -9,9 +9,9 @@ Simulation Mode (current)     TikTok LIVE (future, disabled)
                          |
                    Queue Manager
                          |
-                Tarot Reading Engine
+                TarotDeck + ReadingEngine
                          |
-              Authoritative Session
+              Authoritative Tarot Session
                          |
                      Socket.IO
                    /           \
@@ -25,42 +25,24 @@ Simulation Mode (current)     TikTok LIVE (future, disabled)
 
 ## Implemented domain modules
 
-- `shared/tarot-types.ts`: topics, tiers, request/gift inputs, queue ticket, tier policy and snapshot.
-- `server/src/tarot/QueueManager.ts`: FREE FIFO, paid tier ordering, 2:1 fairness, gift upgrades/accumulation, pending credits, unlimited requests and active ticket lifecycle.
-- `server/src/tarot/QueueManager.test.ts`: 23 targeted acceptance/boundary tests.
+- `shared/tarot-types.ts`: topics, tiers, request/gift inputs, card definitions and reading output.
+- `server/src/tarot/QueueManager.ts`: FREE FIFO, paid ordering, 2:1 fairness, gift upgrades, pending credits and unlimited requests.
+- `server/src/tarot/TarotDeck.ts`: 78-card catalogue, local image paths, secure no-repeat draw and orientation.
+- `server/src/tarot/ReadingEngine.ts`: tier validation, topic-specific 3/5-card spreads, per-card interpretation and synthesis.
+- `public/assets/tarot/cards/`: 78 original symbolic SVG card fronts.
 
-## Planned modules
+## Deck and reading rules
 
-- `server/src/tarot/TarotDeck.ts`: unbiased draw and upright/reversed orientation.
-- `server/src/tarot/ReadingEngine.ts`: 3-card and 5-card spreads with structured interpretations.
-- Simulation adapter for local comments and coin-valued gifts.
-- `src/tarot-admin/`: queue/session dashboard.
-- `src/tarot-live/`: portrait live overlay and 3D host.
-
-## Queue contract
-
-QueueManager is a pure domain module, not yet wired into server or UI.
-
-- FREE requests enter FIFO.
-- PRIORITY (1–9 coins) and PREMIUM (10+ coins) enter the paid queue.
-- PREMIUM is selected before PRIORITY; FIFO within each tier.
-- Paid FIFO uses a dedicated queue sequence assigned when a ticket enters its current paid tier. Upgrading FREE → PRIORITY or PRIORITY → PREMIUM joins the tail of that tier.
-- If FREE waits and two paid readings have been selected consecutively, FREE is selected next.
-- If one lane is empty, continue the other.
-- No per-user quota; every valid request is a separate ticket.
-- Gift applies to the oldest waiting ticket. If none waits, hold credit for next request unless explicit topic/question create a ticket.
-- Gift never mutates active ticket.
-
-## Tier policy
-
-| Tier | Gift coins | Cards | Interpretation |
-|---|---:|---:|---|
-| FREE | 0 | 3 | STANDARD |
-| PRIORITY | 1–9 | 3 | STANDARD |
-| PREMIUM | 10+ | 5 | DETAILED |
-
-Defaults: priority threshold 1, premium threshold 10, max paid streak 2. Constructor options can override them.
+- 22 Major Arcana + 56 Minor Arcana, 14 cards per suit.
+- Each card has stable ID, VI/EN names, suit, upright/reversed keywords and meanings, and local SVG artwork.
+- SVGs are original symbolic art, not copied commercial deck scans.
+- Node.js `crypto.randomInt` + partial Fisher–Yates prevents repeats in a spread.
+- Orientation is independent of card selection and gift tier.
+- FREE/PRIORITY: 3 cards; PREMIUM: 5 cards.
+- Topic positions and interpretation lenses: LOVE, CAREER, MONEY, FAMILY, SELF, FUTURE.
+- Reading output contains image path, name, orientation, keywords, general meaning, topic interpretation, summary, advice and disclaimer.
+- ReadingEngine validates tier, card count and interpretation depth.
 
 ## Runtime status
 
-Queue domain and tests are implemented. TarotDeck, ReadingEngine, server wiring, Socket.IO, admin UI, live overlay and 3D host remain unimplemented.
+QueueManager, TarotDeck and ReadingEngine are domain modules. They are not yet wired into server runtime, Socket.IO or UI.

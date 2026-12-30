@@ -195,3 +195,15 @@ A future TikTok adapter should normalize real comments and gift events into the 
 6. Add 3D character, deck prop and synchronized one-by-one card dealing.
 7. Only after Simulation Mode acceptance, evaluate a real TikTok LIVE adapter.
 
+
+
+## 13. Tarot deck and ReadingEngine
+
+- Canonical deck: 78 cards, 22 Major Arcana and 56 Minor Arcana (14 per suit).
+- Every card has a stable ID/slug, Vietnamese and English name, suit/arcana, upright/reversed keywords and meanings, and a local original SVG at `/assets/tarot/cards/<slug>.svg`.
+- SVGs are original symbolic illustrations, not scans or copies of a proprietary deck.
+- Draw uses Node.js cryptographic `randomInt` and partial Fisher–Yates selection; no duplicate cards occur within a spread. Orientation is selected independently.
+- FREE and PRIORITY use three cards; PREMIUM uses five. The engine validates tier/card-count/interpretation-depth consistency.
+- Topic-specific spread positions and interpretation lenses support LOVE, CAREER, MONEY, FAMILY, SELF and FUTURE.
+- Results include image paths, names, orientation, keywords, general meaning, topic interpretation, synthesis, advice and a reflective-use disclaimer.
+- Interpretation templates are deterministic and do not require an external AI/API.

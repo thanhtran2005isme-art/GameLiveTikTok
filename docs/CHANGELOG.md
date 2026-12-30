@@ -18,3 +18,13 @@
 - Added duplicate event-ID protection and 23 targeted tests.
 - Added dedicated paid-tier sequence so upgraded requests join the tail of their new tier.
 - Added CI trigger for the Tarot branch.
+
+
+## 2026-12-30 — TarotDeck and ReadingEngine
+- Added the complete 78-card catalogue and original local SVG card faces.
+- Added upright/reversed keywords and meanings.
+- Added cryptographically secure no-repeat draw.
+- Added 3-card FREE/PRIORITY and 5-card PREMIUM reading generation.
+- Added topic-specific spreads for six topics and reading synthesis.
+- Added deck asset and reading-engine tests.
+- Domain modules are not yet connected to runtime or UI.

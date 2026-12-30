@@ -81,3 +81,19 @@ export interface TarotQueueSnapshot {
   pendingGiftUsers: number;
   waitingCount: number;
 }
+
+export type TarotCardOrientation='UPRIGHT'|'REVERSED';
+export type TarotCardArcana='MAJOR'|'MINOR';
+export type TarotCardSuit='MAJOR'|'WANDS'|'CUPS'|'SWORDS'|'PENTACLES';
+export interface TarotCardDefinition{
+ id:string;slug:string;nameEn:string;nameVi:string;arcana:TarotCardArcana;suit:TarotCardSuit;rank:string;imagePath:string;
+ keywords:Record<TarotCardOrientation,readonly string[]>;meanings:Record<TarotCardOrientation,string>;
+}
+export interface TarotReadingCard{
+ position:number;positionLabel:string;cardId:string;nameEn:string;nameVi:string;imagePath:string;
+ orientation:TarotCardOrientation;orientationLabel:string;keywords:readonly string[];generalMeaning:string;topicInterpretation:string;
+}
+export interface TarotReadingResult{
+ id:string;ticketId:string;userId:string;displayName:string;topic:TarotTopic;question:string;tier:TarotTier;spreadName:string;
+ cardCount:TarotCardCount;cards:TarotReadingCard[];summary:string;advice:string;disclaimer:string;createdAt:number;
+}

@@ -42,3 +42,16 @@
 - **Decision:** When a ticket changes tier, assign a new paid queue sequence at the time of the tier change.
 - **Reason:** An upgraded ticket joins the tail of the target tier and cannot jump ahead of viewers already waiting there.
 - **Status:** Accepted.
+
+
+## ADR-TAROT-008 — Original local SVG card art
+- **Date:** 2026-12-30
+- **Decision:** Use one original local symbolic SVG illustration per card, keyed by stable card ID.
+- **Reason:** Keep the deck self-contained and avoid unlicensed scans or external image hosts.
+- **Status:** Accepted.
+
+## ADR-TAROT-009 — Cryptographic no-repeat draw
+- **Date:** 2026-12-30
+- **Decision:** Use Node.js `crypto.randomInt` with partial Fisher–Yates selection and independently selected orientation.
+- **Reason:** Avoid modulo bias and duplicate cards within one spread.
+- **Status:** Accepted.

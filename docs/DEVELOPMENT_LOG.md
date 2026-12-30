@@ -39,3 +39,17 @@
 **Verification:** CI run [52694276117](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52694276117) on commit `3b47b01` passed 67/67 tests, startup smoke, typecheck, production build and Windows launcher smoke.
 
 **Next:** implement TarotDeck and ReadingEngine.
+
+
+## 2026-12-30 — Session 03: Implement 78-card TarotDeck and ReadingEngine
+
+- Added 78 cards: 22 Major Arcana and 56 Minor Arcana.
+- Added Vietnamese/English names, upright/reversed keywords and meanings.
+- Added 78 original local SVG card fronts.
+- Implemented crypto.randomInt + partial Fisher–Yates no-repeat draw and independent orientation.
+- Implemented FREE/PRIORITY 3-card and PREMIUM 5-card spreads.
+- Added topic-specific positions and guidance for LOVE, CAREER, MONEY, FAMILY, SELF and FUTURE.
+- Added tests for catalogue, SVG files, uniqueness, orientation, tier policy and reading output.
+- CI pending; no browser/live UI exists for manual testing yet.
+
+**Next:** build a server-authoritative Tarot Simulation Mode using QueueManager and ReadingEngine.

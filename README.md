@@ -1,37 +1,38 @@
 # Tarot LIVE
 
-> TikTok LIVE Tarot experience: viewers register with comments, gifts improve queue priority and reading depth, and a 3D host shuffles and deals cards one by one.
+> TikTok LIVE Tarot experience: viewers register with comments, gifts improve queue priority and reading depth, and a 3D host will shuffle and deal cards one by one.
 
 **Branch:** `tiktok-live-game-2`  
 **Development OS:** Zorin OS / Linux · Node.js 22  
-**Current phase:** Queue Manager domain implemented; Tarot UI, deck and 3D host are not implemented yet.  
-**Input:** Simulation Mode first; no real TikTok LIVE connection.
+**Current phase:** Queue Manager, 78-card Tarot deck and ReadingEngine domain implemented. Simulation UI, live overlay and 3D host are next.  
+**Input:** Local Simulation Mode first; no real TikTok LIVE connection.
 
-## Accepted reading tiers
+## Reading tiers
 
 | Tier | Entry | Cards | Interpretation | Queue |
 |---|---|---:|---|---|
-| FREE | Comment, no gift required | 3 | Standard | FIFO free queue |
-| PRIORITY | Gift 1–9 coins by default | 3 | Standard | Paid priority |
-| PREMIUM | Gift >=10 coins by default | 5 | Detailed | Highest paid tier |
+| FREE | Comment, no gift | 3 | Standard | FIFO |
+| PRIORITY | Gift 1–9 coins | 3 | Standard | Paid priority |
+| PREMIUM | Gift 10+ coins | 5 | Detailed | Highest paid tier |
 
 - PREMIUM before PRIORITY; FIFO within each tier.
-- At most two paid readings consecutively while FREE is waiting, then one FREE.
-- If one lane is empty, continue the other lane.
-- Unlimited requests per viewer; each valid request is a separate ticket.
-- Gifts upgrade the viewer's oldest waiting ticket. If none waits, gift credit is held for their next request.
-- A gift never mutates an active reading or biases card selection.
+- At most two paid readings while FREE is waiting, then one FREE.
+- If one lane is empty, continue the other.
+- Unlimited requests per viewer; each request is a separate ticket.
+- Gifts upgrade the oldest waiting ticket; if none waits, credit is held for the next request.
+- Gifts never mutate an active reading or bias card selection.
 
-Full specification: [docs/TAROT_LIVE_SPEC.md](docs/TAROT_LIVE_SPEC.md).
+## Tarot deck and ReadingEngine
 
-## Queue Manager
+- 78 cards: 22 Major Arcana + 56 Minor Arcana.
+- Vietnamese/English names, upright/reversed keywords and meanings.
+- 78 original local SVG card faces in `public/assets/tarot/cards/`.
+- Secure draw using Node.js crypto `randomInt` and partial Fisher–Yates; no repeats within one spread.
+- FREE/PRIORITY: 3 cards; PREMIUM: 5 cards.
+- Topic spreads and interpretation lenses: LOVE, CAREER, MONEY, FAMILY, SELF and FUTURE.
+- Deterministic interpretation; no external AI/API dependency.
 
-- Types: `shared/tarot-types.ts`
-- Engine: `server/src/tarot/QueueManager.ts`
-- Tests: `server/src/tarot/QueueManager.test.ts`
-- API: `addRequest()`, `applyGift()`, `startNext()`, `completeActive()`, `getSnapshot()`.
-
-This is currently a tested domain module, not yet connected to Socket.IO or the Tarot UI.
+Code: `server/src/tarot/QueueManager.ts`, `TarotDeck.ts`, `ReadingEngine.ts`, `shared/tarot-types.ts`.
 
 ## Zorin OS
 
@@ -48,9 +49,4 @@ Keep work on `tiktok-live-game-2`; keep `main` unchanged.
 
 ## Handoff
 
-- [Status](docs/PROJECT_STATUS.md)
-- [Next steps](docs/NEXT_STEPS.md)
-- [Architecture](docs/ARCHITECTURE.md)
-- [Decisions](docs/DECISIONS.md)
-- [Development log](docs/DEVELOPMENT_LOG.md)
-- [Changelog](docs/CHANGELOG.md)
+See [docs/NEXT_STEPS.md](docs/NEXT_STEPS.md), [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/TAROT_LIVE_SPEC.md](docs/TAROT_LIVE_SPEC.md).
