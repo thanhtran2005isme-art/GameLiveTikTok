@@ -26,16 +26,16 @@ html:has(.tarot-live-overlay) { scrollbar-width: none; }
 .tarot-live-capture {
   position: relative;
   isolation: isolate;
-  height: calc(100cqw * 16 / 9);
+  height: 100dvh;
   overflow: hidden;
   background:
-    linear-gradient(180deg, #18101c 0%, #24172577 30%, #21132320 61%, #151019 85%),
+    linear-gradient(180deg, #18101ce8 0%, #24172580 24%, #21132314 55%, #151019bd 100%),
     #221929 url('/assets/tarot/host/reading-room.webp') center / cover;
 }
 
 .tarot-capture-layout {
   position: absolute;
-  inset: 10.5% 19% 21.5% 5%;
+  inset: 8.5% 17.5% 18.5% 5%;
   display: grid;
   grid-template-rows: auto minmax(0, 31cqw) minmax(0, 1fr) auto;
   gap: 1.15cqw;
@@ -163,7 +163,7 @@ html:has(.tarot-live-overlay) { scrollbar-width: none; }
 .tarot-overlay-question {
   margin: .5cqw 0 0;
   color: var(--live-muted);
-  font-size: clamp(10px, 2.15cqw, 24px);
+  font-size: clamp(11px, 2.15cqw, 24px);
   overflow: hidden;
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -203,7 +203,7 @@ html:has(.tarot-live-overlay) { scrollbar-width: none; }
 .tarot-caption-copy p {
   margin: .8cqw 0 0;
   color: #f9eee5;
-  font-size: clamp(10px, 2.35cqw, 26px);
+  font-size: clamp(12px, 2.45cqw, 27px);
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
@@ -224,9 +224,9 @@ html:has(.tarot-live-overlay) { scrollbar-width: none; }
 .tarot-host-stage .luna-scene {
   flex: 1 1 auto;
   min-height: 0;
-  margin-inline: -1.8cqw;
+  margin-inline: -5cqw -17.5cqw;
   background: none;
-  mask-image: linear-gradient(#000 94%, transparent);
+  mask-image: linear-gradient(transparent, #000 7%, #000 95%, transparent);
 }
 
 .tarot-host-stage .luna-scene::before {
@@ -241,14 +241,14 @@ html:has(.tarot-live-overlay) { scrollbar-width: none; }
 
 .tarot-host-stage .luna-canvas-wrap { height: 100%; }
 .tarot-host-stage .luna-canvas {
-  transform: scale(1.16);
-  transform-origin: 50% 90%;
+  transform: translateX(-4.8cqw) scale(1.36);
+  transform-origin: 50% 92%;
 }
 
 .tarot-host-stage .luna-scene-label {
   position: absolute;
-  right: 1.5cqw;
-  bottom: 1.5cqw;
+  right: 19cqw;
+  bottom: 2.5cqw;
   padding: .3em .6em;
   border: 1px solid var(--live-hairline);
   border-radius: 99px;
@@ -262,12 +262,8 @@ html:has(.tarot-live-overlay) { scrollbar-width: none; }
   position: relative;
   z-index: 1;
   min-width: 0;
-  margin-top: -1.8cqw;
-  padding: 1cqw 1.3cqw 1.3cqw;
-  border: 1px solid #bb8e735e;
-  border-radius: 9px;
-  background: linear-gradient(#3f2c3d, #211a2a 77%);
-  box-shadow: 0 8px 26px #100a1390;
+  margin-top: -2.9cqw;
+  padding-inline: 1.1cqw;
 }
 
 .tarot-overlay-disclaimer {
@@ -283,7 +279,8 @@ html:has(.tarot-live-overlay) { scrollbar-width: none; }
   justify-content: space-between;
   align-items: center;
   gap: 1cqw;
-  margin: 0 0 .9cqw;
+  margin: 0 0 1.8cqw;
+  text-shadow: 0 2px 6px #100a13;
 }
 
 .tarot-host-table-header > span {
@@ -318,22 +315,30 @@ html:has(.tarot-live-overlay) { scrollbar-width: none; }
 .tarot-host-card-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.25cqw;
+  width: min(100%, 68cqw);
+  margin-inline: auto;
+  gap: 2.5cqw;
 }
 
 .tarot-host-card-count-5 {
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 1cqw;
+  width: 100%;
+  gap: 1.8cqw;
 }
 
 .tarot-host-card {
   position: relative;
   min-width: 0;
-  height: 24cqw;
-  perspective: 900px;
 }
 
-.tarot-host-card-count-5 .tarot-host-card { height: 23cqw; }
+.tarot-host-card-art {
+  position: relative;
+  aspect-ratio: 3 / 5;
+  perspective: 900px;
+  transition: transform .24s ease;
+}
+
+.tarot-host-card.is-reading .tarot-host-card-art { transform: translateY(-.55cqw) scale(1.09); }
 
 .tarot-host-card-inner {
   position: absolute;
@@ -349,10 +354,10 @@ html:has(.tarot-live-overlay) { scrollbar-width: none; }
   position: absolute;
   inset: 0;
   overflow: hidden;
-  border: 1px solid #bd916b8a;
-  border-radius: 8px;
+  border: 1px solid #ead29c;
+  border-radius: 5px;
   backface-visibility: hidden;
-  box-shadow: 0 5px 11px #130c1780;
+  box-shadow: 0 3px 10px #130c17c4;
 }
 
 .tarot-host-card-back {
@@ -381,11 +386,8 @@ html:has(.tarot-live-overlay) { scrollbar-width: none; }
 
 .tarot-host-card-front {
   transform: rotateY(180deg);
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  padding: .55cqw .55cqw 0;
-  background: #2f2436;
-  transition: background .2s, border-color .2s, box-shadow .2s;
+  background: #eadac1;
+  transition: border-color .2s, box-shadow .2s;
 }
 
 .tarot-host-card-front img {
@@ -401,32 +403,33 @@ html:has(.tarot-live-overlay) { scrollbar-width: none; }
 
 .tarot-host-card-caption {
   display: grid;
-  grid-template-rows: minmax(1lh, auto) auto;
-  align-items: center;
-  gap: 1px;
-  padding: .55cqw 0 .65cqw;
+  align-content: start;
+  justify-items: center;
+  gap: .32cqw;
+  min-height: 7cqw;
+  padding-top: 1.4cqw;
   color: var(--live-ink);
+  font: 700 clamp(14px, 3.8cqw, 46px)/1 var(--live-serif);
   text-align: center;
-  font: 700 clamp(13px, 3.5cqw, 39px)/1 var(--live-serif);
+  text-shadow: 0 2px 5px #100a13, 0 1px 9px #100a13;
   overflow-wrap: anywhere;
 }
 
 .tarot-host-card-count-5 .tarot-host-card-caption {
-  grid-template-rows: minmax(2lh, auto) auto;
-  font-size: clamp(11px, 2.85cqw, 31px);
+  min-height: 8.5cqw;
+  font-size: clamp(12px, 3.1cqw, 37px);
 }
 
 .tarot-host-card-caption span {
   color: var(--live-muted);
-  font: 600 clamp(8px, 1.65cqw, 18px)/1.25 'Be Vietnam Pro', system-ui, sans-serif;
+  font: 600 clamp(8px, 1.85cqw, 21px)/1.25 'Be Vietnam Pro', system-ui, sans-serif;
 }
 
 .tarot-host-card.is-reading { z-index: 2; }
 
 .tarot-host-card.is-reading .tarot-host-card-front {
-  border-color: #ffdf9b;
-  background: #5a3a45;
-  box-shadow: inset 0 0 0 1px #ffd79299, 0 0 0 1px #e8b779, 0 0 17px #f3bd7573;
+  border-color: #fff0bc;
+  box-shadow: 0 0 0 2px #ffd992, 0 0 19px #f3bd7599;
 }
 
 .tarot-host-card.is-reading .tarot-host-card-caption span { color: #ffe0a7; }
@@ -500,6 +503,14 @@ html:has(.tarot-live-overlay) { scrollbar-width: none; }
 
 .tarot-host-reading-details li[aria-current='true'] { background: #65414a4d; }
 
+@media (max-width: 600px) and (max-aspect-ratio: 5/8) {
+  .tarot-overlay-frame { width: 100%; }
+}
+
+@media (max-aspect-ratio: 1/2) {
+  .tarot-capture-layout { grid-template-rows: auto minmax(0, 36cqw) minmax(0, 1fr) auto; }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .tarot-host-card-inner { transition: none; }
+  .tarot-host-card-inner, .tarot-host-card-art { transition: none; }
 }

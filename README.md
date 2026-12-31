@@ -24,7 +24,7 @@ npm run dev
 
 Capture the `/tarot-live` window in TikTok LIVE Studio. It is designed for a vertical 9:16 canvas.
 
-The capture area places the current spoken sentence above Luna and the spread by her table. It reserves space at the top, right and bottom for viewer interface overlays. Use the first 9:16 area of the page for capture, and scroll below it for the full explanations. The overlay serves Cormorant Garamond and Be Vietnam Pro locally, with Vietnamese subsets included.
+The capture area fills the portrait viewport. It places the current spoken sentence above Luna and uses separate, full-face cards below her table. It reserves space at the top, right and bottom for viewer interface overlays. Use a 9:16 viewport for capture, and scroll below it for the full explanations. The overlay serves Cormorant Garamond and Be Vietnam Pro locally, with Vietnamese subsets included.
 
 ## Product rules
 

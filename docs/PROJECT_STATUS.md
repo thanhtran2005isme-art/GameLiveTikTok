@@ -29,7 +29,7 @@
 | Socket.IO | Done | Tarot request, gift, admin and snapshot events |
 | HTTP snapshot | Done | `GET /api/tarot/snapshot` |
 | Tarot Dashboard | Done | Comment form, gift simulator, two queues and admin controls |
-| 9:16 Live Overlay | Done | Single portrait scene with ample capture margins, synchronized captions, and active-card highlights on the table and spread |
+| 9:16 Live Overlay | Done | Full-height mobile scene with an enlarged host, separate card faces, synchronized captions and highlights |
 | Host stage | P3 | Grab3D Mrs. Claus adapted as Luna with plum velvet, crescent brooch and seven clips |
 | 3D card presentation | P3 | Card prop draws, travels and turns in WebGL; HTML card flips on the timed reveal cue |
 | Articulated 3D host | P3 | Palm-supported deck, three tabletop riffles, persistent dealt cards, a hand-led flip on the felt and audio-driven mouth shapes |

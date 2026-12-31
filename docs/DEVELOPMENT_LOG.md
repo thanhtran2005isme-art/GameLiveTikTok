@@ -190,3 +190,9 @@
 - The spoken card index now drives a gold outline on the 3D table as well as the face in the overlay. Each spoken sentence retains its original audio index and carries its interpretation section.
 - Checked the main site on port 5173 in Chrome at 540 × 960. In the five-card spread, all fifth-card captions stayed inside the panel, the index finger and both highlights identified the fifth card, and the simulated top, right and bottom masks left the card artwork and captions visible.
 - Direct verification in TikTok LIVE Studio requires a machine with the application. The local verification used Chrome with simulated overlays on Zorin OS.
+
+## Full-height mobile presentation
+
+- Filled the phone viewport vertically and extended the room and table across the scene. Enlarged Luna and the caption text.
+- Replaced the shared spread panel with separate card faces and captions. Each label sits below its artwork, and the card being read lifts and glows.
+- Verified the main site on port 5173 at 390 × 844 in Chrome. Both spreads show larger, independent faces. The fifth card matched the spoken explanation and its position on the 3D table.

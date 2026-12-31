@@ -212,15 +212,19 @@ export default function TarotHostStage({ reading, active, revealedCardCount, con
                        aria-current={highlighted || undefined}
                        key={card.position}
                      >
-                       <div className="tarot-host-card-inner">
-                         <div className="tarot-host-card-back" aria-hidden={revealed}><span aria-hidden="true">✦</span><small>Lá {index + 1}</small></div>
-                         <div className={'tarot-host-card-front' + (card.orientation === 'REVERSED' ? ' is-reversed' : '')}>
-                           {revealed && <img src={card.imagePath} alt={card.nameVi} />}
-                           {revealed && <div className="tarot-host-card-caption">
-                             <strong>{card.nameVi}</strong>
-                             <span>{card.orientationLabel}</span>
-                           </div>}
+                       <div className="tarot-host-card-art">
+                         <div className="tarot-host-card-inner">
+                           <div className="tarot-host-card-back" aria-hidden={revealed}><span aria-hidden="true">✦</span><small>Lá {index + 1}</small></div>
+                           <div className={'tarot-host-card-front' + (card.orientation === 'REVERSED' ? ' is-reversed' : '')}>
+                             {revealed && <img src={card.imagePath} alt={card.nameVi} />}
+                           </div>
                          </div>
+                       </div>
+                       <div className="tarot-host-card-caption">
+                         {revealed && <>
+                           <strong>{card.nameVi}</strong>
+                           <span>{card.orientationLabel}</span>
+                         </>}
                        </div>
                      </article>
                    );
