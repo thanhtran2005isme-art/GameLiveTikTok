@@ -90,3 +90,17 @@ test('Lu Na reads the oriented meaning and question interpretation in the same c
     assert.ok(!narration.includes(reading.question));
   }
 });
+
+
+test('personalized greeting only reads current authorized nickname and question', () => {
+  const session=new TarotSession();
+  session.addComment({eventId:'auto-greet',displayName:'Ngọc Anh',topic:'LOVE',question:'Tình yêu sắp tới?'});
+  const reading=session.startNext().reading!;
+  const url=voiceUrl('greeting?id='+encodeURIComponent(reading.id));
+  const script=selectLunaScript(url,session.getSnapshot())!;
+  assert.ok(script.lines.some(line=>line.includes('Ngọc Anh')));
+  assert.ok(script.lines.some(line=>line.includes('Tình yêu sắp tới?')));
+  assert.equal(selectLunaScript(voiceUrl('greeting?id=wrong'),session.getSnapshot()),undefined);
+  session.finishActive();
+  assert.equal(selectLunaScript(url,session.getSnapshot()),undefined);
+});

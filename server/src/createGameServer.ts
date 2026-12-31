@@ -9,6 +9,7 @@ import type {
 import { GameEngine } from './game/GameEngine.js';
 import { SimulationAdapter } from './adapters/SimulationAdapter.js';
 import { writeLog } from './observability/logger.js';
+import { TarotAutoRunner } from './tarot/TarotAutoRunner.js';
 import { TarotSession } from './tarot/TarotSession.js';
 import { createLunaVoiceRoute } from './tarot/LunaVoice.js';
 import { TarotTikTokAdapter } from './adapters/TarotTikTokAdapter.js';
@@ -69,18 +70,20 @@ export function createGameServer(options: { tiktokConnectionFactory?: TikTokConn
     pingTimeout: 20_000,
   });
 
+  const tarotAutoRunner = new TarotAutoRunner(tarotSession, snapshot => io.emit('tarot:auto:snapshot', snapshot), snapshot => io.emit('tarot:snapshot', snapshot));
+
   const tarotTikTokAdapter = new TarotTikTokAdapter(
     options.tiktokConnectionFactory ?? createTikTokLiveConnection,
     (snapshot) => io.emit('tarot:tiktok:snapshot', snapshot),
     {
       onGiftRequest: input => {
         const result = tarotSession.applyLiveGift(input);
-        if (result.accepted) io.emit('tarot:snapshot', tarotSession.getSnapshot());
+        if (result.accepted) { io.emit('tarot:snapshot', tarotSession.getSnapshot()); tarotAutoRunner.tick(); }
         return result;
       },
       onCommentRequest: input => {
         const result = tarotSession.addLiveComment(input);
-        if (result.accepted) io.emit('tarot:snapshot', tarotSession.getSnapshot());
+        if (result.accepted) { io.emit('tarot:snapshot', tarotSession.getSnapshot()); tarotAutoRunner.tick(); }
         return result;
       },
     },
@@ -94,6 +97,7 @@ export function createGameServer(options: { tiktokConnectionFactory?: TikTokConn
     socket.emit('game:snapshot', engine.getSnapshot());
     socket.emit('simulation:status', simulationAdapter.getStatus());
     socket.emit('tarot:snapshot', tarotSession.getSnapshot());
+    socket.emit('tarot:auto:snapshot', tarotAutoRunner.getSnapshot());
     socket.emit('tarot:tiktok:snapshot', tarotTikTokAdapter.getSnapshot());
     socket.emit('server:status', {
       state: 'online',
@@ -130,31 +134,50 @@ export function createGameServer(options: { tiktokConnectionFactory?: TikTokConn
       void tarotTikTokAdapter.disconnect().then(acknowledge);
     });
 
+    socket.on('tarot:auto:control', (command, acknowledge) => {
+      const result = tarotAutoRunner.control(command);
+      if (typeof acknowledge === 'function') acknowledge(result);
+    });
+    socket.on('tarot:auto:overlay-ready', (ready, acknowledge) => {
+      const result = tarotAutoRunner.overlayReady(socket.id, ready);
+      if (typeof acknowledge === 'function') acknowledge(result);
+    });
+    socket.on('tarot:auto:step-done', (step, acknowledge) => {
+      const result = tarotAutoRunner.acknowledge(socket.id, step);
+      if (typeof acknowledge === 'function') acknowledge(result);
+    });
+    socket.on('disconnect', () => tarotAutoRunner.release(socket.id));
+
     socket.on('tarot:comment:send', (request, acknowledge) => {
       const result = tarotSession.addComment(request);
       io.emit('tarot:snapshot', tarotSession.getSnapshot());
+      if (result.accepted) tarotAutoRunner.tick();
       acknowledge(result);
     });
 
     socket.on('tarot:gift:send', (request, acknowledge) => {
       const result = tarotSession.applyGift(request);
       io.emit('tarot:snapshot', tarotSession.getSnapshot());
+      if (result.accepted) tarotAutoRunner.tick();
       acknowledge(result);
     });
 
     socket.on('tarot:admin:next', (acknowledge) => {
+      if (!tarotAutoRunner.manualAllowed) { acknowledge({ accepted: false, code: 'AUTO_ACTIVE', message: 'Chuyển MANUAL trước khi điều khiển thủ công.' }); return; }
       const result = tarotSession.startNext();
       io.emit('tarot:snapshot', tarotSession.getSnapshot());
       acknowledge(result);
     });
 
     socket.on('tarot:admin:reveal-next', (acknowledge) => {
+      if (!tarotAutoRunner.manualAllowed) { acknowledge({ accepted: false, code: 'AUTO_ACTIVE', message: 'Chuyển MANUAL trước khi điều khiển thủ công.' }); return; }
       const result = tarotSession.revealNextCard();
       io.emit('tarot:snapshot', tarotSession.getSnapshot());
       acknowledge(result);
     });
 
     socket.on('tarot:admin:finish', (acknowledge) => {
+      if (!tarotAutoRunner.manualAllowed) { acknowledge({ accepted: false, code: 'AUTO_ACTIVE', message: 'Chuyển MANUAL trước khi điều khiển thủ công.' }); return; }
       const result = tarotSession.finishActive();
       io.emit('tarot:snapshot', tarotSession.getSnapshot());
       acknowledge(result);
@@ -202,5 +225,5 @@ export function createGameServer(options: { tiktokConnectionFactory?: TikTokConn
 
   });
 
-  return { httpServer, io, engine, simulationAdapter, tarotSession, tarotTikTokAdapter };
+  return { httpServer, io, engine, simulationAdapter, tarotSession, tarotTikTokAdapter, tarotAutoRunner };
 }

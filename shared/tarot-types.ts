@@ -120,6 +120,7 @@ export interface TarotSimulationGiftInput {
 
 export type TarotSessionOperationCode =
   | TarotQueueResultCode
+  | 'AUTO_ACTIVE'
   | 'READING_STARTED'
   | 'EMPTY_QUEUE'
   | 'ACTIVE_READING'
@@ -142,4 +143,30 @@ export interface TarotSessionSnapshot {
   revealedCardCount: number;
   completedCount: number;
   lastCompletedReading: TarotReadingResult | null;
+}
+
+export type TarotAutoPhase = 'WAITING' | 'PREPARE' | 'DEAL' | 'PRESENT' | 'CLOSE';
+export type TarotAutoCommand = 'AUTO' | 'MANUAL' | 'PAUSE' | 'RESUME';
+export interface TarotAutoStep {
+  readingId: string;
+  stepId: number;
+  phase: Exclude<TarotAutoPhase, 'WAITING'>;
+  revealedCardCount: number;
+}
+export interface TarotAutoSnapshot {
+  mode: 'MANUAL' | 'AUTO';
+  paused: boolean;
+  ownerId: string | null;
+  step: TarotAutoStep | null;
+  acknowledged: boolean;
+  deadlineAt: number | null;
+  fault: string | null;
+}
+export interface TarotAutoResult {
+  accepted: boolean;
+  message: string;
+  snapshot: TarotAutoSnapshot;
+}
+export interface TarotAutoAck extends TarotAutoStep {
+  success: boolean;
 }

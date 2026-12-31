@@ -2,6 +2,12 @@ import type { TarotReadingResult } from './tarot-types.js';
 
 export const LUNA_GREETING_LINES = ['Chào con, cô Lu Na đây.', 'Mình cùng xem trải bài nhé.'];
 
+// Only used for the active reading greeting route; question is public chat text.
+export function lunaGreetingLines(reading: TarotReadingResult): string[] {
+  const clean = (text: string) => text.replace(/[\u0000-\u001f\u007f]/gu, ' ').replace(/\s+/gu, ' ').trim();
+  return ['Chào ' + clean(reading.displayName) + ', cô Lu Na đây.', 'Câu hỏi của con là: ' + clean(reading.question), 'Mình cùng xem trải bài nhé.'];
+}
+
 export const LUNA_SAMPLE_LINES = [
   'Lá đầu tiên là Nữ Tư Tế. Con hãy dành một chút thời gian lắng nghe trực giác của mình.',
   'Lá thứ hai là Ngôi Sao. Hy vọng có thể bắt đầu từ một bước nhỏ.',

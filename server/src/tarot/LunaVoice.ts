@@ -3,7 +3,7 @@ import { access } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { LUNA_GREETING_LINES, LUNA_SAMPLE_LINES, lunaReadingLines } from '../../../shared/luna-voice.js';
+import { LUNA_GREETING_LINES, LUNA_SAMPLE_LINES, lunaGreetingLines, lunaReadingLines } from '../../../shared/luna-voice.js';
 import type { TarotSessionSnapshot } from '../../../shared/tarot-types.js';
 import { writeLog } from '../observability/logger.js';
 
@@ -25,7 +25,13 @@ interface Narration {
 }
 
 export function selectLunaScript(url: URL, snapshot: TarotSessionSnapshot) {
-  if (url.pathname === '/api/tarot/voice/greeting') return { key: 'greeting', lines: LUNA_GREETING_LINES };
+  if (url.pathname === '/api/tarot/voice/greeting') {
+    const id = url.searchParams.get('id');
+    if (id === null) return { key: 'greeting', lines: LUNA_GREETING_LINES };
+    const reading = snapshot.activeReading;
+    if (!reading || reading.id !== id) return undefined;
+    return { key: reading.id + '#greeting', group: reading.id, lines: lunaGreetingLines(reading) };
+  }
   if (url.pathname === '/api/tarot/voice/sample') return { key: 'sample', lines: LUNA_SAMPLE_LINES };
   if (url.pathname !== '/api/tarot/voice/reading') return undefined;
   const id = url.searchParams.get('id');

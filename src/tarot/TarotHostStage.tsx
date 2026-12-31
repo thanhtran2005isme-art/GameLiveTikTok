@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
-import { TAROT_TOPIC_LABELS, type TarotReadingCard, type TarotReadingResult } from '../../shared/tarot-types';
-import { LUNA_GREETING_LINES, lunaReadingParts } from '../../shared/luna-voice';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { TAROT_TOPIC_LABELS, type TarotAutoAck, type TarotAutoStep, type TarotReadingCard, type TarotReadingResult } from '../../shared/tarot-types';
+import { lunaGreetingLines, lunaReadingParts } from '../../shared/luna-voice';
 import TarotReaderCanvas from './TarotReaderCanvas';
 import { DEAL_REVEAL_MS, READER_MOTIONS, type ReaderMotion } from './TarotReaderModel.js';
 import { useLunaVoice } from './useLunaVoice';
@@ -11,6 +11,12 @@ interface TarotHostStageProps {
   revealedCardCount: number;
   connected: boolean;
   waitingCount: number;
+  autoMode?: boolean;
+  autoStep?: TarotAutoStep | null;
+  canAcknowledge?: boolean;
+  onStepDone?: (ack: TarotAutoAck) => void;
+  onVoiceReady?: (ready: boolean) => void;
+  autoStatus?: string;
 }
 
 interface StageCue {
@@ -30,13 +36,16 @@ function CardExplanation({ card }: { card: TarotReadingCard }) {
  </>;
 }
 
-export default function TarotHostStage({ reading, active, revealedCardCount, connected, waitingCount }: TarotHostStageProps) {
+export default function TarotHostStage({ reading, active, revealedCardCount, connected, waitingCount, autoMode = false, autoStep, canAcknowledge, onStepDone, onVoiceReady, autoStatus }: TarotHostStageProps) {
  const [voiceEnabled, setVoiceEnabled] = useState(false);
  const { enable, play, stop, mouth, voiceState, voiceError, readingPart } = useLunaVoice();
  const cardCount = reading?.cardCount ?? 0;
  const [cue, setCue] = useState<StageCue>({ motion: active ? 'GREET' : 'IDLE', cardIndex: 0 });
  const [flipped, setFlipped] = useState(active ? 0 : cardCount);
  const [presented, setPresented] = useState(false);
+ const [closed, setClosed] = useState(false);
+ const [voiceFailed, setVoiceFailed] = useState(false);
+ const lastReported = useRef<number | null>(null);
  const [wasActive, setWasActive] = useState(active);
  const [readingId, setReadingId] = useState(reading?.id);
  if (reading?.id !== readingId) {
@@ -44,6 +53,8 @@ export default function TarotHostStage({ reading, active, revealedCardCount, con
    setCue({ motion: active ? 'GREET' : 'IDLE', cardIndex: 0 });
    setFlipped(active ? 0 : cardCount);
    setPresented(false);
+   setClosed(false);
+   setVoiceFailed(false);
    setWasActive(active);
  }
  const target = Math.min(cardCount, Math.max(0, revealedCardCount));
@@ -74,6 +85,7 @@ export default function TarotHostStage({ reading, active, revealedCardCount, con
    let voiceDone = !speechCue;
    function advance() {
      if (current && elapsed && voiceDone) {
+       if (motion === 'CLOSE') setClosed(true);
        setCue({ motion: motion === 'GREET' ? 'SHUFFLE' : 'IDLE', cardIndex: 0 });
      }
    }
@@ -86,9 +98,9 @@ export default function TarotHostStage({ reading, active, revealedCardCount, con
    }, READER_MOTIONS[motion].duration);
    if (speechCue && reading) {
      const narration = speechCue === 'GREET'
-       ? play('greeting', LUNA_GREETING_LINES)
+       ? play('greeting?id=' + encodeURIComponent(reading.id), lunaGreetingLines(reading))
        : play('reading?id=' + encodeURIComponent(reading.id), voiceParts.map(part => part.text));
-     void narration.then(() => { voiceDone = true; advance(); });
+     void narration.then(success => { if (!current) return; if (!success) setVoiceFailed(true); voiceDone = true; advance(); });
    } else {
      voiceDone = true;
    }
@@ -105,14 +117,27 @@ export default function TarotHostStage({ reading, active, revealedCardCount, con
    if (!finishing || motion !== 'IDLE') return;
    if (visibleCardCount < target) {
      setCue({ motion: 'DEAL', cardIndex: visibleCardCount });
-   } else if (visibleCardCount === cardCount && !presented) {
+   } else if (visibleCardCount === cardCount && !presented && (!autoMode || autoStep?.phase === 'PRESENT')) {
      setPresented(true);
      setCue({ motion: 'PRESENT', cardIndex: 0 });
+   } else if (active && autoMode && autoStep?.phase === 'CLOSE' && presented && !closed) {
+     setCue({ motion: 'CLOSE', cardIndex: 0 });
    } else if (!active && wasActive) {
      setWasActive(false);
-     setCue({ motion: 'CLOSE', cardIndex: 0 });
+     if (!closed) setCue({ motion: 'CLOSE', cardIndex: 0 });
    }
- }, [active, finishing, cardCount, motion, presented, target, visibleCardCount, wasActive]);
+ }, [active, finishing, cardCount, motion, presented, target, visibleCardCount, wasActive, autoMode, autoStep?.phase, closed]);
+
+ useEffect(() => {
+   if (!autoMode || !canAcknowledge || !autoStep || !active || readingId !== autoStep.readingId || reading?.id !== readingId || lastReported.current === autoStep.stepId) return;
+   const step = autoStep;
+   const failed = voiceFailed || !voiceEnabled;
+   const settled = motion === 'IDLE' && target === step.revealedCardCount && visibleCardCount === target;
+   const complete = settled && (step.phase === 'PREPARE' || step.phase === 'DEAL' || (step.phase === 'PRESENT' && presented) || (step.phase === 'CLOSE' && closed));
+   if (!failed && !complete) return;
+   lastReported.current = step.stepId;
+   onStepDone?.({ ...step, success: !failed });
+ }, [autoMode, canAcknowledge, autoStep, active, readingId, reading?.id, voiceFailed, voiceEnabled, motion, target, visibleCardCount, presented, closed, onStepDone]);
 
  const cards = reading?.cards ?? [];
  const spokenCard = readingSlot === null ? undefined : cards[readingSlot];
@@ -130,9 +155,11 @@ export default function TarotHostStage({ reading, active, revealedCardCount, con
    if (voiceEnabled) {
      stop();
      setVoiceEnabled(false);
+     onVoiceReady?.(false);
    } else if (await enable()) {
      setVoiceEnabled(true);
-     if (active && progress === cardCount && cardCount > 0 && motion === 'IDLE') {
+     onVoiceReady?.(true);
+     if (!autoMode && active && progress === cardCount && cardCount > 0 && motion === 'IDLE') {
        setPresented(true);
        setCue({ motion: 'PRESENT', cardIndex: 0 });
      }
@@ -239,7 +266,7 @@ export default function TarotHostStage({ reading, active, revealedCardCount, con
 
      <div className="tarot-overlay-tools">
        <p className="tarot-audio-status" role="status">
-         {voiceError || (voiceState === 'loading' ? 'Đang chuẩn bị giọng đọc…'
+         {autoStatus && <span>{autoStatus} · </span>}{voiceError || (voiceState === 'loading' ? 'Đang chuẩn bị giọng đọc…'
            : voiceState === 'playing' ? 'Lu Na đang nói' : connected ? 'LIVE giả lập' : 'Đang kết nối')}
        </p>
        {reading && visibleCardCount > 0 && (

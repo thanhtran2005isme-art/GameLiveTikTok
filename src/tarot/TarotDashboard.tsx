@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import type { ClientToServerEvents, ServerToClientEvents, TarotTikTokControlResult, TarotTikTokSnapshot } from '../../shared/types';
-import { TAROT_TOPICS, TAROT_TOPIC_LABELS as TOPIC_LABELS, type TarotReadingCard, type TarotSessionOperationResult, type TarotSessionSnapshot, type TarotTopic, type TarotTier } from '../../shared/tarot-types';
+import { TAROT_TOPICS, TAROT_TOPIC_LABELS as TOPIC_LABELS, type TarotAutoCommand, type TarotAutoSnapshot, type TarotReadingCard, type TarotSessionOperationResult, type TarotSessionSnapshot, type TarotTopic, type TarotTier } from '../../shared/tarot-types';
 
 type TarotSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 const EMPTY_SNAPSHOT: TarotSessionSnapshot = {
@@ -127,6 +127,7 @@ function CardSlot({ card, revealed, index }: { card: TarotReadingCard; revealed:
 export default function TarotDashboard() {
   const socketRef = useRef<TarotSocket | null>(null);
   const [connected, setConnected] = useState(false);
+  const [auto, setAuto] = useState<TarotAutoSnapshot>({ mode: 'MANUAL', paused: false, ownerId: null, step: null, acknowledged: false, deadlineAt: null, fault: null });
   const [snapshot, setSnapshot] = useState<TarotSessionSnapshot>(EMPTY_SNAPSHOT);
   const [tiktokSnapshot, setTiktokSnapshot] = useState<TarotTikTokSnapshot>(EMPTY_TIKTOK);
   const [tiktokUsername, setTiktokUsername] = useState('');
@@ -151,6 +152,7 @@ export default function TarotDashboard() {
     socket.on('disconnect', () => { setConnected(false); setNotice('Mất kết nối. Đang thử kết nối lại...'); });
     socket.on('connect_error', () => { setConnected(false); setNotice('Không kết nối được backend. Hãy chạy npm run dev.'); setNoticeError(true); });
     socket.on('tarot:snapshot', setSnapshot);
+    socket.on('tarot:auto:snapshot', setAuto);
     socket.on('tarot:tiktok:snapshot', setTiktokSnapshot);
     return () => { socket.removeAllListeners(); socket.disconnect(); socketRef.current = null; };
   }, []);
@@ -217,6 +219,12 @@ export default function TarotDashboard() {
     }, handleResult);
   };
 
+  const controlAuto = (command: TarotAutoCommand) => {
+    const socket = socketRef.current;
+    if (!socket?.connected) return;
+    socket.emit('tarot:auto:control', command, result => { setNotice(result.message); setNoticeError(!result.accepted); });
+  };
+
   const runAdminAction = (action: 'next' | 'reveal-next' | 'finish') => {
     const socket = socketRef.current;
     if (!socket?.connected) { setNotice('Backend chưa kết nối.'); setNoticeError(true); return; }
@@ -249,7 +257,7 @@ export default function TarotDashboard() {
       </header>
 
       <section className="tarot-intro">
-        <div><span className="tarot-kicker">P4.3 · TIKTOK LIVE + SIMULATION</span><h1>Điều khiển <em>Tarot LIVE</em></h1><p>Nhận sự kiện TikTok LIVE thật hoặc dùng chế độ giả lập để kiểm tra hàng chờ và trải bài.</p></div>
+        <div><span className="tarot-kicker">P4.4 · TIKTOK LIVE + SIMULATION</span><h1>Điều khiển <em>Tarot LIVE</em></h1><p>Nhận sự kiện TikTok LIVE thật hoặc dùng chế độ giả lập để kiểm tra hàng chờ và trải bài.</p></div>
         <div className="tarot-stats">
           <div><small>ĐANG CHỜ</small><strong>{queue.waitingCount}</strong></div>
           <div><small>ĐÃ HOÀN TẤT</small><strong>{snapshot.completedCount}</strong></div>
@@ -260,8 +268,21 @@ export default function TarotDashboard() {
       <div className={'tarot-notice' + (noticeError ? ' is-error' : '')} role="status">{notice}</div>
 
       <section className="tarot-panel tarot-tiktok-panel">
+        <header className="tarot-panel-heading"><div><span className="tarot-kicker">P4.4 · AUTOMATIC READING</span><h2>Điều phối lượt bói</h2></div><strong>{auto.mode}{auto.paused ? ' · PAUSED' : ''}</strong></header>
+        <div className="tarot-topbar-actions">
+          <button className="tarot-button tarot-button-primary" disabled={!connected || auto.mode === 'AUTO' || Boolean(reading)} onClick={() => controlAuto('AUTO')}>BẬT AUTO</button>
+          <button className="tarot-button tarot-button-secondary" disabled={!connected || auto.mode !== 'AUTO'} onClick={() => controlAuto('MANUAL')}>MANUAL</button>
+          <button className="tarot-button tarot-button-secondary" disabled={!connected || auto.mode !== 'AUTO' || auto.paused} onClick={() => controlAuto('PAUSE')}>TẠM DỪNG</button>
+          <button className="tarot-button tarot-button-primary" disabled={!connected || auto.mode !== 'AUTO' || !auto.paused || Boolean(auto.fault)} onClick={() => controlAuto('RESUME')}>TIẾP TỤC</button>
+        </div>
+        <p className="tarot-simulator-note">{auto.ownerId ? 'Overlay đã bật giọng và sẵn sàng' : 'Chờ mở /tarot-live và bật giọng Lu Na'} · {auto.step ? auto.step.phase + ' · ' + auto.step.revealedCardCount + ' lá đã cho phép lật' : 'WAITING'}{auto.acknowledged ? ' · Đã xác nhận bước' : ''}</p>
+        {auto.fault && <p className="tarot-tiktok-error">{auto.fault} Chuyển MANUAL để xử lý lượt hiện tại.</p>}
+        <p className="tarot-simulator-note">AUTO chỉ tiến khi overlay xác nhận animation và lời đọc hoàn tất. Tạm dừng ở cuối bước hiện tại; chuyển MANUAL để tiếp quản.</p>
+      </section>
+
+      <section className="tarot-panel tarot-tiktok-panel">
         <header className="tarot-panel-heading">
-          <div><span className="tarot-kicker">P4.3 · REAL TIKTOK LIVE INPUT</span><h2>Kết nối TikTok LIVE</h2></div>
+          <div><span className="tarot-kicker">P4.4 · REAL TIKTOK LIVE INPUT</span><h2>Kết nối TikTok LIVE</h2></div>
           <span className={'tarot-tiktok-state state-' + tiktokSnapshot.status.state.toLowerCase()}>{tiktokSnapshot.status.state}</span>
         </header>
         <div className="tarot-tiktok-connect-row">
@@ -336,9 +357,9 @@ export default function TarotDashboard() {
               </div>
             ) : <div className="tarot-empty tarot-active-empty">Chưa có lượt đang diễn ra. Chọn Next để lấy ticket tiếp theo theo đúng quy tắc hàng chờ.</div>}
             <div className="tarot-admin-controls">
-              <button className="tarot-button tarot-button-primary" onClick={() => runAdminAction('next')} disabled={!connected || busy || Boolean(reading)}>NEXT · BẮT ĐẦU LƯỢT</button>
-              <button className="tarot-button tarot-button-secondary" onClick={() => runAdminAction('reveal-next')} disabled={!connected || busy || !reading || allRevealed}>LẬT LÁ TIẾP THEO</button>
-              <button className="tarot-button tarot-button-danger" onClick={() => runAdminAction('finish')} disabled={!connected || busy || !reading}>HOÀN TẤT LƯỢT</button>
+              <button className="tarot-button tarot-button-primary" onClick={() => runAdminAction('next')} disabled={!connected || busy || auto.mode === 'AUTO' || Boolean(reading)}>NEXT · BẮT ĐẦU LƯỢT</button>
+              <button className="tarot-button tarot-button-secondary" onClick={() => runAdminAction('reveal-next')} disabled={!connected || busy || auto.mode === 'AUTO' || !reading || allRevealed}>LẬT LÁ TIẾP THEO</button>
+              <button className="tarot-button tarot-button-danger" onClick={() => runAdminAction('finish')} disabled={!connected || busy || auto.mode === 'AUTO' || !reading}>HOÀN TẤT LƯỢT</button>
             </div>
             <p className="tarot-simulator-note">Mỗi lần bấm “Lật lá tiếp theo”, backend tăng tiến độ và gửi snapshot mới tới overlay. Có thể hoàn tất sớm nếu cần bỏ qua phần còn lại.</p>
           </section>
@@ -361,7 +382,7 @@ export default function TarotDashboard() {
           )}
         </aside>
       </section>
-      <footer className="tarot-footer"><span>TAROT LIVE · P4.3 INPUT</span><span>{tiktokSnapshot.status.state === 'CONNECTED' ? 'TIKTOK LIVE CONNECTED' : 'SIMULATION AVAILABLE'}</span></footer>
+      <footer className="tarot-footer"><span>TAROT LIVE · P4.4 AUTO</span><span>{tiktokSnapshot.status.state === 'CONNECTED' ? 'TIKTOK LIVE CONNECTED' : 'SIMULATION AVAILABLE'}</span></footer>
     </main>
   );
 }

@@ -95,7 +95,7 @@ export function useLunaVoice() {
     const ctx = context.current;
     if (ctx?.state !== 'running') {
       setVoiceError('Hãy bật giọng Lu Na để nghe.');
-      return;
+      return false;
     }
     const playback: Playback = { abort: new AbortController() };
     current.current = playback;
@@ -118,7 +118,7 @@ export function useLunaVoice() {
       let pending = prepare(clips[0]!);
       for (const [index, clip] of clips.entries()) {
         const ready = await pending;
-        if (current.current !== playback) return;
+        if (current.current !== playback) return false;
         if ('error' in ready) throw ready.error;
         const { cues, buffer } = ready.audio;
         const next = clips[index + 1];
@@ -136,8 +136,10 @@ export function useLunaVoice() {
           if (bySentence) setReadingPart(index);
         });
       }
+      return current.current === playback && !playback.abort.signal.aborted;
     } catch (error) {
       if (!playback.abort.signal.aborted) setVoiceError(error instanceof Error ? error.message : 'Không phát được giọng Lu Na.');
+      return false;
     } finally {
       if (current.current === playback) {
         current.current = null;

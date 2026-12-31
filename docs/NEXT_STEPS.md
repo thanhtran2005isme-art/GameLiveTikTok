@@ -97,9 +97,13 @@
 
 ### P4.4 — Automatic reading runner
 
-- Coordinate start, greeting, shuffle, one-card reveal, narration completion and finish.
-- Use a reading ID and server acknowledgement so stale overlay events cannot advance a different reading.
-- Keep the manual admin controls as a fallback.
+- [x] Add server-owned AUTO/MANUAL, pause/resume and a single ready overlay lease.
+- [x] Coordinate personalized greeting, shuffle, one-card deal, full narration and close.
+- [x] Validate owner socket, reading ID, step ID, phase and revealed count for each acknowledgement.
+- [x] Stop on timeout, voice failure or overlay loss; preserve active ticket for manual recovery.
+- [x] Keep manual controls and server guard against conflicting actions.
+- [x] Add runner, voice route and fake Socket.IO tests.
+- [ ] Verify real browser animation/audio and controlled TikTok LIVE.
 
 ### P4.5 — Production readiness
 
@@ -123,3 +127,7 @@ npm run build
 P4.2 CI: [run 52973174376](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52973174376) on `d4e36dc` passed 131/131 tests, TypeScript, production build, development startup smoke and Windows launcher smoke. Fake connector payloads only; real TikTok LIVE and browser UI validation remain pending.
 
 P4.3 CI: [run 52974924530](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52974924530) on `132e5d8` passed 137/137 tests, TypeScript, production build and development startup smoke. Windows launcher smoke passed. Real TikTok LIVE payloads and browser UI still require validation.
+
+## P4.4 — Automatic Reading Runner (2026-12-31)
+
+P4.4 adds a server-owned TarotAutoRunner. Default MANUAL; enable AUTO from Dashboard only when no manual reading is active. Open /tarot-live and enable Luna voice to claim a single overlay lease; AUTO waits for that ready overlay and a queued ticket. Phases PREPARE (personalized greeting/question and shuffle), DEAL (one authorized card at a time), PRESENT (all revealed reading sentences), CLOSE (closing animation) require completion acknowledgement from the owner socket with exact reading ID, step ID, phase and authorized count. Duplicate, stale, wrong-socket and invalid acknowledgements cannot advance. PAUSE lets the current step finish but does not issue another step until RESUME. On voice failure, overlay loss or timeout (120s prepare, 45s deal/close, 600s narration), AUTO pauses with the active ticket preserved; switch MANUAL to recover explicitly. Manual Next/Reveal/Finish are server-blocked in AUTO, including paused mode. No timed fallback silently marks a reading complete. Queue order, gifts, fairness and random card selection stay unchanged. Narration requires enabled browser audio and local VAIS1000; actual browser/WebGL/audio and real LIVE verification are pending. The lease is coordination, not authentication; localhost only.

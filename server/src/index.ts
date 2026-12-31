@@ -11,9 +11,9 @@ try {
 
 const HOST = process.env.HOST ?? '127.0.0.1';
 const PORT = Number.parseInt(process.env.PORT ?? '3001', 10);
-const { httpServer, io, engine, simulationAdapter, tarotTikTokAdapter } = createGameServer();
+const { httpServer, io, engine, simulationAdapter, tarotTikTokAdapter, tarotAutoRunner } = createGameServer();
 
-const ticker = setInterval(() => engine.tick(Date.now()), 250);
+const ticker = setInterval(() => { engine.tick(Date.now()); tarotAutoRunner.tick(); }, 250);
 
 httpServer.listen(PORT, HOST, () => {
   writeLog('info', 'server.started', { host: HOST, port: PORT });

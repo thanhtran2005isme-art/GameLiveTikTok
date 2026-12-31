@@ -1,3 +1,4 @@
+import type { TarotAutoAck, TarotAutoCommand, TarotAutoResult, TarotAutoSnapshot } from './tarot-types.js';
 import type { TarotTier, TarotTopic, TarotSessionOperationResult, TarotSessionSnapshot, TarotSimulationCommentInput, TarotSimulationGiftInput } from './tarot-types.js';
 
 export type GameStatus = 'LOBBY' | 'BATTLE' | 'VICTORY' | 'DEFEAT' | 'DRAW';
@@ -199,6 +200,7 @@ export interface ServerToClientEvents {
   'game:admin-result': (result: AdminResult) => void;
   'server:status': (status: { state: 'online'; phase: 'mvp2' | 'mvp2.6' | 'mvp3'; queueDepth: number }) => void;
   'simulation:status': (status: SimulationStatus) => void;
+  'tarot:auto:snapshot': (snapshot: TarotAutoSnapshot) => void;
   'tarot:snapshot': (snapshot: TarotSessionSnapshot) => void;
   'tarot:tiktok:snapshot': (snapshot: TarotTikTokSnapshot) => void;
 }
@@ -214,6 +216,9 @@ export interface ClientToServerEvents {
   'tarot:tiktok:connect': (username: string, acknowledge: (result: TarotTikTokControlResult) => void) => void;
   'tarot:tiktok:disconnect': (acknowledge: (result: TarotTikTokControlResult) => void) => void;
   'tarot:gift:send': (request: TarotSimulationGiftInput, acknowledge: (result: TarotSessionOperationResult) => void) => void;
+  'tarot:auto:control': (command: TarotAutoCommand, acknowledge: (result: TarotAutoResult) => void) => void;
+  'tarot:auto:overlay-ready': (ready: boolean, acknowledge: (result: TarotAutoResult) => void) => void;
+  'tarot:auto:step-done': (step: TarotAutoAck, acknowledge: (result: TarotAutoResult) => void) => void;
   'tarot:admin:next': (acknowledge: (result: TarotSessionOperationResult) => void) => void;
   'tarot:admin:reveal-next': (acknowledge: (result: TarotSessionOperationResult) => void) => void;
   'tarot:admin:finish': (acknowledge: (result: TarotSessionOperationResult) => void) => void;

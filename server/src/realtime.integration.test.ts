@@ -528,3 +528,41 @@ test('Tarot Dashboard receives real TikTok connection status, avatar, chat, gift
     await new Promise<void>(resolve => server.io.close(() => resolve()));
   }
 });
+
+
+test('P4.4 auto socket flow uses one ready overlay and rejects manual/stale commands', { timeout: 10000 }, async () => {
+  const server=createGameServer();
+  await new Promise<void>(resolve=>server.httpServer.listen(0,'127.0.0.1',resolve));
+  const address=server.httpServer.address() as AddressInfo;
+  const url='http://127.0.0.1:'+address.port;
+  const dashboard=createClient(url,{forceNew:true,autoConnect:false,transports:['websocket']}) as ClientSocket;
+  const overlay=createClient(url,{forceNew:true,autoConnect:false,transports:['websocket']}) as ClientSocket;
+  type AutoResult=import('../../shared/tarot-types.js').TarotAutoResult;
+  type AutoCommand=import('../../shared/tarot-types.js').TarotAutoCommand;
+  try {
+    const ready=Promise.all([nextConnect(dashboard),nextConnect(overlay)]);
+    dashboard.connect();overlay.connect();await ready;
+    const control=(command:AutoCommand)=>new Promise<AutoResult>(resolve=>dashboard.emit('tarot:auto:control',command,resolve));
+    const claim=(socket:ClientSocket)=>new Promise<AutoResult>(resolve=>socket.emit('tarot:auto:overlay-ready',true,resolve));
+    await new Promise(resolve=>dashboard.emit('tarot:comment:send',{eventId:'auto-socket-chat',displayName:'Viewer',topic:'LOVE',question:'Câu hỏi?'},resolve));
+    assert.equal((await control('AUTO')).accepted,true);
+    assert.equal(server.tarotSession.getSnapshot().activeReading,null);
+    assert.equal((await claim(overlay)).accepted,true);
+    assert.equal((await claim(dashboard)).accepted,false);
+    const step=server.tarotAutoRunner.getSnapshot().step!;
+    const manual=await new Promise<import('../../shared/tarot-types.js').TarotSessionOperationResult>(resolve=>dashboard.emit('tarot:admin:reveal-next',resolve));
+    assert.equal(manual.code,'AUTO_ACTIVE');
+    const wrong=await new Promise<AutoResult>(resolve=>dashboard.emit('tarot:auto:step-done',{...step,success:true},resolve));
+    assert.equal(wrong.accepted,false);
+    for(let i=0;i<6;i++){
+      const current=server.tarotAutoRunner.getSnapshot().step!;
+      assert.ok(current);
+      const result=await new Promise<AutoResult>(resolve=>overlay.emit('tarot:auto:step-done',{...current,success:true},resolve));
+      assert.equal(result.accepted,true);
+    }
+    assert.equal(server.tarotSession.getSnapshot().completedCount,1);
+    assert.equal(server.tarotAutoRunner.getSnapshot().step,null);
+    const stale=await new Promise<AutoResult>(resolve=>overlay.emit('tarot:auto:step-done',{...step,success:true},resolve));
+    assert.equal(stale.accepted,false);
+  } finally { dashboard.disconnect();overlay.disconnect();await new Promise<void>(resolve=>server.io.close(()=>resolve())); }
+});
