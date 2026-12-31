@@ -11,10 +11,13 @@ import { SimulationAdapter } from './adapters/SimulationAdapter.js';
 import { writeLog } from './observability/logger.js';
 import { TarotSession } from './tarot/TarotSession.js';
 import { createLunaVoiceRoute } from './tarot/LunaVoice.js';
+import { TarotTikTokAdapter } from './adapters/TarotTikTokAdapter.js';
+import { createTikTokLiveConnection } from './adapters/TikTokLiveConnectorProvider.js';
+import type { TikTokConnectionFactory } from './adapters/TikTokAdapter.js';
 
 const allowedOrigins = ['http://127.0.0.1:5173', 'http://localhost:5173'];
 
-export function createGameServer() {
+export function createGameServer(options: { tiktokConnectionFactory?: TikTokConnectionFactory } = {}) {
   let publishSnapshot: (snapshot: GameSnapshot) => void = () => undefined;
   const engine = new GameEngine((snapshot) => publishSnapshot(snapshot));
   const simulationAdapter = new SimulationAdapter(engine);
@@ -66,6 +69,11 @@ export function createGameServer() {
     pingTimeout: 20_000,
   });
 
+  const tarotTikTokAdapter = new TarotTikTokAdapter(
+    options.tiktokConnectionFactory ?? createTikTokLiveConnection,
+    (snapshot) => io.emit('tarot:tiktok:snapshot', snapshot),
+  );
+
   publishSnapshot = (snapshot) => {
     io.emit('game:snapshot', snapshot);
   };
@@ -74,6 +82,7 @@ export function createGameServer() {
     socket.emit('game:snapshot', engine.getSnapshot());
     socket.emit('simulation:status', simulationAdapter.getStatus());
     socket.emit('tarot:snapshot', tarotSession.getSnapshot());
+    socket.emit('tarot:tiktok:snapshot', tarotTikTokAdapter.getSnapshot());
     socket.emit('server:status', {
       state: 'online',
       phase: 'mvp2.6',
@@ -94,6 +103,19 @@ export function createGameServer() {
             message: 'Backend không xử lý được bình luận.',
           });
         });
+    });
+
+    socket.on('tarot:tiktok:connect', (username, acknowledge) => {
+      void tarotTikTokAdapter.connect(username)
+        .then(acknowledge)
+        .catch((error: unknown) => {
+          writeLog('error', 'tarot.tiktok.connect_exception', { message: error instanceof Error ? error.message : 'unknown error' });
+          acknowledge({ accepted: false, message: 'Backend không thể khởi tạo kết nối TikTok.', snapshot: tarotTikTokAdapter.getSnapshot() });
+        });
+    });
+
+    socket.on('tarot:tiktok:disconnect', (acknowledge) => {
+      void tarotTikTokAdapter.disconnect().then(acknowledge);
     });
 
     socket.on('tarot:comment:send', (request, acknowledge) => {
@@ -168,5 +190,5 @@ export function createGameServer() {
 
   });
 
-  return { httpServer, io, engine, simulationAdapter, tarotSession };
+  return { httpServer, io, engine, simulationAdapter, tarotSession, tarotTikTokAdapter };
 }

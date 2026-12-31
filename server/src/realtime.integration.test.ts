@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { io as createClient, type Socket } from 'socket.io-client';
 import type { ActionResult, AdminResult, ClientToServerEvents, GameSnapshot, ServerToClientEvents, SimulationCommentRequest, SimulationCommentResult, SimulationStatus } from '../../shared/types.js';
 import { createGameServer } from './createGameServer.js';
+import type { TikTokLiveConnection } from './adapters/TikTokAdapter.js';
 
 type ClientSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
@@ -23,6 +24,17 @@ function nextTarotSnapshot(socket: ClientSocket) {
   return new Promise<import('../../shared/tarot-types.js').TarotSessionSnapshot>((resolve) => socket.once('tarot:snapshot', resolve));
 }
 
+function nextTikTokSnapshot(socket: ClientSocket, predicate: (snapshot: import('../../shared/types.js').TarotTikTokSnapshot) => boolean) {
+  return new Promise<import('../../shared/types.js').TarotTikTokSnapshot>((resolve) => {
+    const handler = (snapshot: import('../../shared/types.js').TarotTikTokSnapshot) => {
+      if (!predicate(snapshot)) return;
+      socket.off('tarot:tiktok:snapshot', handler);
+      resolve(snapshot);
+    };
+    socket.on('tarot:tiktok:snapshot', handler);
+  });
+}
+
 function nextSimulationStatus(socket: ClientSocket): Promise<SimulationStatus> {
   return new Promise((resolve) => socket.once('simulation:status', resolve));
 }
@@ -31,9 +43,9 @@ function nextConnect(socket: ClientSocket): Promise<void> {
   return new Promise((resolve) => socket.once('connect', () => resolve()));
 }
 
-test('runtime defaults to Simulation Mode only and does not initialize TikTok integration', async () => {
+test('runtime starts disconnected in Simulation Mode and does not auto-connect TikTok', async () => {
   const server = createGameServer();
-  assert.equal('tiktokAdapter' in server, false);
+  assert.equal(server.tarotTikTokAdapter.getSnapshot().status.state, 'DISCONNECTED');
 
   await new Promise<void>((resolve) => server.httpServer.listen(0, '127.0.0.1', resolve));
   const address = server.httpServer.address() as AddressInfo;
@@ -416,5 +428,86 @@ test('Tarot Simulation Mode sends comments, gifts, queue and card reveals to the
     dashboard.disconnect();
     overlay.disconnect();
     await new Promise<void>((resolve) => server.io.close(() => resolve()));
+  }
+});
+
+
+class FakeTarotTikTokConnection implements TikTokLiveConnection {
+  private readonly listeners = new Map<string, Array<(...args: unknown[]) => void>>();
+  roomId = 'tarot-room-integration';
+  on(event: string, listener: (...args: unknown[]) => void): this {
+    const values = this.listeners.get(event) ?? [];
+    values.push(listener); this.listeners.set(event, values); return this;
+  }
+  emit(event: string, payload: unknown): void {
+    for (const listener of this.listeners.get(event) ?? []) listener(payload);
+  }
+  async connect(): Promise<unknown> {
+    this.emit('connected', { roomId: this.roomId });
+    return { roomId: this.roomId, roomInfo: { stats: { user_count: 23 } } };
+  }
+  async disconnect(): Promise<void> { this.emit('disconnected', { code: 1000 }); }
+}
+
+test('Tarot Dashboard receives real TikTok connection status, avatar, chat, gift and viewer count snapshots', async () => {
+  const connection = new FakeTarotTikTokConnection();
+  const server = createGameServer({ tiktokConnectionFactory: () => connection });
+  await new Promise<void>((resolve) => server.httpServer.listen(0, '127.0.0.1', resolve));
+  const address = server.httpServer.address() as AddressInfo;
+  const dashboard = createClient(`http://127.0.0.1:${address.port}`, { forceNew: true, autoConnect: false, transports: ['websocket'] }) as ClientSocket;
+
+  try {
+    const initial = nextTikTokSnapshot(dashboard, snapshot => snapshot.status.state === 'DISCONNECTED');
+    const ready = nextConnect(dashboard);
+    dashboard.connect();
+    await ready;
+    assert.equal((await initial).status.viewerCount, 0);
+
+    const connectedSnapshot = nextTikTokSnapshot(dashboard, snapshot => snapshot.status.state === 'CONNECTED');
+    const connectResult = await new Promise<import('../../shared/types.js').TarotTikTokControlResult>(resolve => {
+      dashboard.emit('tarot:tiktok:connect', '@tarot.host', resolve);
+    });
+    assert.equal(connectResult.accepted, true);
+    const connected = await connectedSnapshot;
+    assert.equal(connected.status.roomId, 'tarot-room-integration');
+    assert.equal(connected.status.viewerCount, 23);
+
+    const chatSnapshot = nextTikTokSnapshot(dashboard, snapshot => snapshot.status.commentsReceived === 1);
+    connection.emit('chat', {
+      common: { msgId: 'integration-chat-1', roomId: 'tarot-room-integration' },
+      user: { userId: '90071992547409931', uniqueId: 'ngoc_anh', nickname: 'Ngọc Anh', profilePictureUrl: 'https://example.com/avatar.webp' },
+      comment: 'bói tình yêu: Người ấy có thật lòng không?',
+    });
+    const chat = await chatSnapshot;
+    assert.equal(chat.recentEvents[0]?.user?.id, '90071992547409931');
+    assert.equal(chat.recentEvents[0]?.user?.avatarUrl, 'https://example.com/avatar.webp');
+
+    const giftSnapshot = nextTikTokSnapshot(dashboard, snapshot => snapshot.status.giftsReceived === 1);
+    connection.emit('gift', {
+      common: { msgId: 'integration-gift-1', roomId: 'tarot-room-integration' },
+      groupId: 'integration-gift-group',
+      giftId: 5655,
+      giftDetails: { giftType: 1, giftName: 'Rose', diamondCount: 1 },
+      repeatCount: 10,
+      repeatEnd: 1,
+      user: { userId: '90071992547409931', uniqueId: 'ngoc_anh', nickname: 'Ngọc Anh' },
+    });
+    const gift = await giftSnapshot;
+    assert.equal(gift.recentEvents[0]?.gift?.totalDiamonds, 10);
+
+    const viewerSnapshot = nextTikTokSnapshot(dashboard, snapshot => snapshot.status.viewerCount === 456);
+    connection.emit('roomUser', { viewerCount: 456 });
+    assert.equal((await viewerSnapshot).status.viewerCount, 456);
+
+    const disconnectedSnapshot = nextTikTokSnapshot(dashboard, snapshot => snapshot.status.state === 'DISCONNECTED');
+    const disconnectResult = await new Promise<import('../../shared/types.js').TarotTikTokControlResult>(resolve => {
+      dashboard.emit('tarot:tiktok:disconnect', resolve);
+    });
+    assert.equal(disconnectResult.accepted, true);
+    assert.equal((await disconnectedSnapshot).status.username, null);
+    assert.equal(server.tarotSession.getSnapshot().queue.waitingCount, 0, 'P4.1 telemetry must not create Tarot tickets yet');
+  } finally {
+    dashboard.disconnect();
+    await new Promise<void>(resolve => server.io.close(() => resolve()));
   }
 });

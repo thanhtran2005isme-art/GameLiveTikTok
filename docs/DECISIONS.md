@@ -101,3 +101,16 @@
 - The user selected Grab3D Mrs. Claus. Serve the adapted CC0 GLB from the repository on both Tarot routes and keep the procedural model as the asset-load fallback.
 - Retarget the Tarot cue motion to the skeleton, preserve fixed arm lengths, and export the active character with the same seven clips.
 - The live card reveal still follows the server snapshot.
+
+## ADR-TAROT-017 — Pin the MIT TikTok connector version for P4.1
+- **Date:** 2026-12-31
+- **Decision:** Use exact `tiktok-live-connector@2.4.0`, MIT, with Node >=20; do not use a version range.
+- **Reason:** The project's Node 22 runtime is compatible, and this version avoids the AGPL-3.0-only licensing change in later releases.
+- **Consequence:** Treat the connector as an unofficial Webcast client; review its signing-provider terms and re-evaluate before upgrading.
+- **Status:** Accepted.
+
+## ADR-TAROT-018 — Keep P4.1 telemetry separate from Tarot business logic
+- **Date:** 2026-12-31
+- **Decision:** TikTok events first enter TarotTikTokAdapter and are broadcast as telemetry. P4.2/P4.3 separately map valid comments and completed gifts into TarotSession.
+- **Reason:** Verify real payloads before allowing chat or gifts to alter queue state.
+- **Status:** Accepted.

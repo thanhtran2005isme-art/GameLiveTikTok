@@ -79,7 +79,7 @@ function isMissingConnector(error: unknown): boolean {
 function safeErrorMessage(error: unknown): string {
   const name = errorName(error);
   if (isMissingConnector(error)) {
-    return 'Chưa cài connector tùy chọn. Xem docs/TIKTOK_INTEGRATION.md và duyệt giấy phép AGPL-3.0-only trước khi cài.';
+    return 'Chưa cài connector tùy chọn. Chạy npm install để cài tiktok-live-connector@2.4.0.';
   }
   if (name === 'UserOfflineError') return 'Kênh hiện chưa LIVE hoặc phiên LIVE đã kết thúc.';
   if (name === 'SignatureRateLimitError') return 'Nhà cung cấp signing đang giới hạn tốc độ kết nối.';

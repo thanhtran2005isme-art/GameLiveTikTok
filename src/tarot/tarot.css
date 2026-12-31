@@ -122,3 +122,40 @@ body:has(.luna-preview) { background: #151a15; }
   .luna-preview { width: calc(100% - 28px); padding-top: 22px; }
   .luna-preview .tarot-button { min-height: 38px; }
 }
+
+
+/* P4.1 TikTok LIVE connection and activity feed */
+.tarot-tiktok-panel{margin:0 0 15px}
+.tarot-tiktok-state{padding:6px 10px;border:1px solid rgba(221,190,131,.2);border-radius:99px;font-size:8px;font-weight:800;letter-spacing:.8px;color:#a99b85;background:#151521}
+.tarot-tiktok-state.state-connected{color:#8fd3a5;border-color:#70c99b55;background:#19342766}
+.tarot-tiktok-state.state-connecting,.tarot-tiktok-state.state-reconnecting{color:#e5c58a;border-color:#d9b46a55;background:#4a382466}
+.tarot-tiktok-state.state-error{color:#efaaa0;border-color:#d47c7455;background:#48252666}
+.tarot-tiktok-connect-row{display:grid;grid-template-columns:minmax(220px,1fr) auto auto;align-items:end;gap:9px}
+.tarot-tiktok-connect-row label{display:grid;gap:6px;color:#cbbda6;font-size:10px;font-weight:700}
+.tarot-tiktok-connect-row input{width:100%;min-height:40px;padding:10px 11px;border:1px solid rgba(221,190,131,.17);border-radius:7px;outline:none;color:#f0e5d2;background:#11131e;font:inherit;font-size:11px}
+.tarot-tiktok-connect-row input:focus{border-color:#c6a56e;box-shadow:0 0 0 2px rgba(198,165,110,.1)}
+.tarot-tiktok-connect-row input:disabled{opacity:.65}
+.tarot-tiktok-error{margin:10px 0 0;padding:8px 10px;border-radius:6px;background:#6c323222;color:#edaaa2;font-size:10px}
+.tarot-tiktok-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0}
+.tarot-tiktok-metrics>div{padding:10px 12px;border:1px solid rgba(221,190,131,.13);border-radius:8px;background:rgba(10,11,18,.34)}
+.tarot-tiktok-metrics small,.tarot-tiktok-metrics strong{display:block}
+.tarot-tiktok-metrics small{color:#a4957e;font-size:8px;letter-spacing:.7px}
+.tarot-tiktok-metrics strong{margin-top:4px;color:#ead5ac;font:24px Georgia,serif}
+.tarot-tiktok-feed-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 8px;color:#e9dcc5;font-size:10px}
+.tarot-tiktok-feed-heading small{color:#a99b85;font-size:8px;overflow-wrap:anywhere}
+.tarot-tiktok-feed{display:grid;gap:6px;max-height:300px;overflow:auto}
+.tarot-tiktok-event{display:flex;align-items:flex-start;gap:9px;min-width:0;padding:9px;border:1px solid rgba(221,190,131,.1);border-radius:8px;background:rgba(9,10,17,.34)}
+.tarot-tiktok-avatar{width:34px;height:34px;flex:0 0 34px;overflow:hidden;display:grid;place-items:center;border:1px solid rgba(221,190,131,.2);border-radius:50%;color:#e6cf9e;background:#34283d;font-size:12px;font-weight:800}
+.tarot-tiktok-avatar img{width:100%;height:100%;object-fit:cover}
+.tarot-tiktok-event-main{min-width:0;flex:1}
+.tarot-tiktok-event-title{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.tarot-tiktok-event-title strong{color:#eee0c8;font-size:10px}
+.tarot-tiktok-event-main>small{display:block;margin-top:2px;color:#a99579;font-size:8px}
+.tarot-tiktok-event-main p{margin:4px 0;color:#d0c1aa;font-size:9px;line-height:1.55;overflow-wrap:anywhere}
+.tarot-tiktok-event time{flex:0 0 auto;color:#928774;font-size:8px}
+.tarot-tiktok-kind{padding:3px 6px;border-radius:20px;color:#c6b9a6;background:#77777722;font-size:7px;font-weight:800;letter-spacing:.6px}
+.tarot-tiktok-kind.kind-chat{color:#9bd4b0;background:#4b936022}
+.tarot-tiktok-kind.kind-gift{color:#ebca87;background:#a27b3b33}
+.tarot-tiktok-kind.kind-member{color:#c9b0ee;background:#7e60a533}
+.tarot-tiktok-kind.kind-like{color:#e5a6b4;background:#a34b692c}
+@media(max-width:680px){.tarot-tiktok-connect-row{grid-template-columns:1fr 1fr}.tarot-tiktok-connect-row label{grid-column:1/-1}.tarot-tiktok-connect-row .tarot-button{width:100%;padding:0 8px;font-size:8px}.tarot-tiktok-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.tarot-tiktok-feed-heading{align-items:flex-start;flex-direction:column}}

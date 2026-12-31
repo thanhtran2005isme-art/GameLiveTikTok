@@ -3,7 +3,7 @@
 **Date:** 2026-12-30  
 **Branch:** `tiktok-live-game-2`  
 **Environment:** Zorin OS / Linux, Node.js 22  
-**Phase:** P2 complete; revised P3 host checked in Chrome WebGL. LIVE Studio capture remains pending.
+**Phase:** P2/P3 complete; P4.1 TikTok LIVE connection implemented. Real-LIVE validation pending.
 
 ## Accepted rules
 
@@ -15,7 +15,7 @@
 - No per-user reading limit; every valid request is a separate ticket.
 - Gifts upgrade the oldest waiting request; if none waits, credit the next request.
 - Gifts never mutate the active reading or bias card selection.
-- Real TikTok LIVE integration is not active. Simulation Mode comes first.
+- TikTok LIVE connection is available from the Dashboard; the connector has not yet been validated against the owner's live room.
 
 ## Implemented
 
@@ -34,7 +34,8 @@
 | 3D card presentation | P3 | Card prop draws, travels and turns in WebGL; HTML card flips on the timed reveal cue |
 | Articulated 3D host | P3 | Palm-supported deck, three tabletop riffles, persistent dealt cards, a hand-led flip on the felt and audio-driven mouth shapes |
 | Vietnamese narration | P3 | Local VAIS1000 greeting and revealed readings, with Web Audio driving the mouth, pointing gesture and current card highlight |
-| Tests | Passed locally | Queue and Socket.IO integration, local GLB retargeting, motion cues and fallback portrait |
+| TikTok LIVE input | P4.1 implemented | Connect/disconnect, chat, gifts, member joins, viewer count, avatars, reconnect and bounded event feed |
+| Tests | Added | Fake-connection tests for P4.1; real TikTok room test pending |
 
 ## P2 behavior
 
@@ -68,10 +69,13 @@
 ## Not implemented
 
 - Automatic voice activation after page navigation. The operator enables audio in the live overlay before starting a reading.
-- Real TikTok LIVE event integration.
+- Automatic comment parsing into Tarot tickets (P4.2).
+- Real gift-to-queue tier mapping (P4.3).
+- Real LIVE validation with the owner's account; unit/integration tests use a fake connector.
+- Persisted event history; current activity feed is in memory.
 - Persistent database storage; queue state is in memory and resets when the server restarts.
 - Authentication for remote administration; keep the backend bound to localhost during simulation.
 
 ## Next
 
-Check performance and 9:16 capture on the TikTok LIVE Studio machine. Local Chrome verification covered the preview, GLB skin and clip metadata, and simulated portrait dealing.
+Run a controlled P4.1 connection test while the owner's TikTok account is LIVE. Confirm user ID, avatar, comments, gift combo final packets and viewer count. Then implement P4.2 comment parsing without changing QueueManager.

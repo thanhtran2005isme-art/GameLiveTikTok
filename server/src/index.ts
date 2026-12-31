@@ -11,7 +11,7 @@ try {
 
 const HOST = process.env.HOST ?? '127.0.0.1';
 const PORT = Number.parseInt(process.env.PORT ?? '3001', 10);
-const { httpServer, io, engine, simulationAdapter } = createGameServer();
+const { httpServer, io, engine, simulationAdapter, tarotTikTokAdapter } = createGameServer();
 
 const ticker = setInterval(() => engine.tick(Date.now()), 250);
 
@@ -23,6 +23,7 @@ async function shutdown(signal: string): Promise<void> {
   writeLog('info', 'server.shutdown', { signal });
   clearInterval(ticker);
   simulationAdapter.stop();
+  await tarotTikTokAdapter.disconnect();
   io.close(() => process.exit(0));
 }
 

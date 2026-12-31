@@ -5,13 +5,13 @@ TikTok LIVE Tarot experience. Viewers register through simulated comments, gifts
 **Repository:** https://github.com/thanhtran2005isme-art/GameLiveTikTok  
 **Active branch:** `tiktok-live-game-2`  
 **Development:** Zorin OS / Linux · Node.js 22  
-**Current phase:** P3 Madame Luna 3D and synchronized dealing in local Simulation Mode.
+**Current phase:** P4.1 TikTok LIVE connection implemented; controlled real-LIVE validation pending.
 
 ## Run
 
 ```bash
 cd ~/GameLiveTikTok
-npm ci
+npm install
 npm run dev
 ```
 
@@ -94,3 +94,20 @@ CI validation: [run 52700683366](https://github.com/thanhtran2005isme-art/GameLi
 - The overlay greets and shuffles at the start of a reading. It begins one deal for each server-authorized reveal and flips the HTML card during the prop turn. PREMIUM lays out five cards in one row for 9:16 capture.
 - Lu Na reads the oriented card meaning followed by its interpretation for the viewer's question. Both are displayed while she reads and remain available under **Xem lời giải từng lá**.
 - The voice runs locally with Sherpa-ONNX and VAIS1000. It uses the revealed interpretation and skips viewer names and questions in voice synthesis. TikTok LIVE Studio capture remains open.
+
+
+## P4.1 — TikTok LIVE connection
+
+The Dashboard now connects to a public LIVE room using the pinned `tiktok-live-connector@2.4.0` package (MIT; Node.js >=20). Enter an `@username` or LIVE URL in the TikTok LIVE Connection panel.
+
+- Receives chat, gift, member-join, room viewer-count, like, follow and share events.
+- Preserves platform user IDs as strings and displays nickname, username and avatar when supplied by the event.
+- Uses `processInitialData: false` to avoid replaying the room's initial backlog into the activity feed.
+- Handles gift streaks only on the final `repeatEnd` packet and deduplicates by message/group ID.
+- Maintains a bounded in-memory event feed and recent-viewer list; no user profile history is persisted.
+- Reconnects with bounded exponential backoff and stops on stream end or manual disconnect.
+- Simulation Mode remains available. P4.1 is telemetry-only: comments do not create Tarot tickets and gifts do not yet upgrade queue tiers.
+
+The connector is unofficial and relies on TikTok's reverse-engineered Webcast protocol. It is not a TikTok official API. Real-LIVE connectivity depends on TikTok and the connector's signing route and may change without notice.
+
+After pulling this commit, run `npm install` once to resolve the newly pinned connector and refresh the local lockfile, then `npm run dev`. Do not use `npm ci` until the refreshed lockfile has been committed.

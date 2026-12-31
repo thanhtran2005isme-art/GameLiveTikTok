@@ -1,69 +1,89 @@
-# TikTok LIVE Integration — DEFERRED / NOT ACTIVE
+# TikTok LIVE Integration — P4.1 implemented
 
-> **Current owner decision (2026-11-09): do not connect TikTok LIVE yet.** The running application must use Simulation Mode only. This document is retained as technical research for a future phase; its connection/setup steps are not active instructions.
+**Current scope:** P4.1 connects to a TikTok LIVE room and displays user, avatar, chat, gift, member-join and viewer-count telemetry in the Tarot Dashboard. P4.1 does not parse comments into Tarot tickets and does not apply gifts to QueueManager yet.
 
-## Current runtime boundary
+## Provider and license
 
-- The TikTokAdapter source and isolated unit tests remain in the repository for possible future use.
-- The active server does **not** instantiate TikTokAdapter or import TikTokLiveConnectorProvider.
-- There is no TikTok connect/disconnect UI, Socket.IO event, runtime status, auto-connect path or TikTok credential configuration.
-- .env.example contains only local server HOST/PORT configuration.
-- No TikTok connector package is installed.
-- No real LIVE session is to be attempted in the current phase.
-- SimulationAdapter is the only active input adapter and continues to route local comments and virtual viewers through the authoritative GameEngine.
-- TikTok LIVE Studio may still capture the local /game window. Video capture is not a TikTok API connection.
+- Package: `tiktok-live-connector@2.4.0`.
+- Upstream: https://github.com/zerodytrash/TikTok-Live-Connector/tree/v2.4.0
+- License: MIT (see the upstream tag's LICENSE).
+- Node engine in upstream package: >=20.0.0; compatible with the project's Node 22 runtime.
+- Pin exactly to `2.4.0`. Do not use a caret range or automatically upgrade. Later package versions changed licensing to AGPL-3.0-only.
+- This is an unofficial client for TikTok's reverse-engineered Webcast protocol, not a TikTok official API. Events and connection behavior can change.
+- The connector uses a signing route/provider to obtain a signed WebSocket URL. Provider availability, limits and terms are separate from TikTok; verify them before public/commercial deployment.
 
-## Existing implementation retained for future reference
+## Connect
 
-The previously merged TikTokAdapter foundation contains code for:
-- normalizing CHAT events into GameCommandRequest;
-- LIKE total/milestone telemetry;
-- completed GIFT streak telemetry;
-- event deduplication and bounded reconnect behavior;
-- safe connection status summaries.
+1. Start the backend and Vite app with `npm run dev`.
+2. Open the Dashboard at `http://127.0.0.1:5173/`.
+3. In **Kết nối TikTok LIVE**, enter `@username` or a public LIVE URL.
+4. Click **KẾT NỐI**. The account must be LIVE and publicly readable by the connector.
+5. The Dashboard shows connection state, room ID, viewer count, comment count, gift count, member joins and a recent activity feed with avatars when TikTok supplies them.
+6. Click **NGẮT KẾT NỐI** to stop. The server also stops the connection on shutdown.
 
-These capabilities are not active in the runtime. Their unit tests exercise the adapter with fake connections only; they do not connect to TikTok.
+No TikTok password, browser cookie, session ID or OAuth credential is requested or stored. The username is entered in the Dashboard and held in server memory for the active connection.
 
-## Licensing and provider research — future decision only
+## Event mapping
 
-Candidate previously reviewed: https://github.com/zerodytrash/TikTok-Live-Connector
+| Connector event | P4.1 data | Current behavior |
+|---|---|---|
+| `chat` | user ID, uniqueId, nickname, avatar, comment, msgId | Add to live activity feed only |
+| `gift` | user, gift ID/name, diamondCount, repeatCount, repeatEnd, groupId | Add completed gift to feed; no queue upgrade |
+| `member` | joining user, nickname/avatar, memberCount | Add join activity |
+| `roomUser` | viewerCount | Update viewer-count metric |
+| `like` | user and like count | Update telemetry |
+| `follow` | user | Add follow activity |
+| `share` | user | Add share activity |
 
-- Reviewed package version: 2.5.0.
-- Package metadata declares AGPL-3.0-only.
-- The package is not in package.json or package-lock.json.
-- Do not install, vendor, dynamically load or distribute this connector unless the owner explicitly asks to resume TikTok integration and has reviewed the license obligations.
-- This is an unofficial reverse-engineering client, not an official TikTok API or uptime-guaranteed production service.
-- If integration is resumed, compare alternative providers and license/service terms before choosing an implementation.
+User IDs remain strings to avoid precision loss. Avatar extraction supports `profilePictureUrl`, `profilePicture` URL lists and avatar size variants. TikTok may omit avatars on some event types; the Dashboard then displays an initial.
 
-## Security requirements if integration is resumed later
+The connector's `roomUser` event supplies a viewer-count statistic. `member` is a join notification, not a complete roster of everyone watching. The app does not claim to enumerate every viewer.
 
-- Do not request or store TikTok cookies, session IDs or browser credentials.
-- Keep signing keys server-side only; never expose them to Vite/client bundles.
-- Do not commit .env or credentials.
-- Do not log signed URLs, raw secrets or sensitive platform payloads.
-- Keep backend loopback-only until admin authentication and deployment hardening exist.
-- Normalize platform events at the adapter boundary; keep TikTok payload types out of GameEngine/domain rules.
-- Preserve stable platform IDs as strings to avoid JavaScript precision loss.
-- Preserve deduplication, bounded queues, rate limits and bounded reconnect.
-- Do not map real likes or gifts to gameplay/Energy without an explicitly approved product rule and balance table.
+## Replay and gift-streak handling
 
-## Resume checklist — only after a new explicit owner request
+- Provider option `processInitialData: false` prevents the initial connection batch from replaying old comments and gifts into the P4.1 feed.
+- For streakable gifts (`giftType === 1`), intermediate packets are ignored. Only the final `repeatEnd` packet is recorded.
+- Gift value is calculated only when `diamondCount` exists: `diamondCount * repeatCount`. Missing values remain unknown; the adapter never invents a coin value.
+- Event IDs use room + message ID or gift group ID. A bounded in-memory dedupe window handles repeated deliveries.
+- Reconnect uses bounded exponential backoff. A stream-end event stops retrying; the operator can connect again when a new LIVE starts.
 
-1. Confirm the owner wants TikTok integration resumed; do not infer approval from this document.
-2. Review current TikTok platform constraints, connector/provider status, license and terms.
-3. Present the proposed architecture and trade-offs before enabling runtime code.
-4. Obtain explicit approval for any third-party license and dependency.
-5. Add server-side wiring behind an explicit configuration gate; keep Simulation Mode as a fully working fallback.
-6. Add tests for missing/invalid IDs, duplicate/reordered events, reconnect, offline/stream-end and simulation fallback.
-7. Only test a controlled LIVE after approval; sanitize any fixtures and never commit secrets.
-8. Keep real GIFT telemetry-only until an approved per-gift ID/value/streak/faction mapping exists.
+## Runtime architecture
 
-## Historical references
+```
+TikTok LIVE Webcast
+  -> TikTokLiveConnectorProvider (pinned 2.4.0)
+  -> TarotTikTokAdapter
+  -> tarot:tiktok:snapshot (Socket.IO)
+  -> Tarot Dashboard event feed
+```
 
-- Connector repository: https://github.com/zerodytrash/TikTok-Live-Connector
-- Connector releases: https://github.com/zerodytrash/TikTok-Live-Connector/releases
-- Modern chat and audience payloads: https://ttlc.docs.isaackogan.com/events/chat-and-audience/
-- Gift and streak handling: https://ttlc.docs.isaackogan.com/guides/gifts/
-- Connection lifecycle: https://ttlc.docs.isaackogan.com/getting-started/connection/
-- Control events: https://ttlc.docs.isaackogan.com/events/control/
-- Troubleshooting: https://ttlc.docs.isaackogan.com/troubleshooting/
+The existing `TarotSession`, `QueueManager` and `ReadingEngine` are unchanged. Simulation Mode remains available as a separate input path.
+
+## Important P4.2/P4.3 boundary
+
+P4.1 does **not** automatically create tickets from comments. It only displays the event stream. P4.2 will parse explicit commands such as `bói tình yêu: câu hỏi` and use the real TikTok user ID with `TarotSession.addComment()`.
+
+P4.1 does **not** upgrade a queue ticket from a real gift. P4.3 will map the final gift payload to PRIORITY/PREMIUM after the actual payload has been verified on a controlled LIVE.
+
+## Install and verify on Zorin OS
+
+After pulling the P4.1 commit, run `npm install` once to resolve the exact dependency and refresh the local package lock. The repository's lockfile must be committed after this refresh; until then, do not use `npm ci`.
+
+```bash
+cd ~/GameLiveTikTok
+npm install
+npm test
+npm run typecheck
+npm run build
+npm run dev
+```
+
+Fake-connection tests validate payload normalization, deduplication, gift streak handling, reconnect guards and Socket.IO broadcasting. They do not prove that TikTok will accept a real connection. Perform a controlled test only while the owner is actively LIVE.
+
+## Security and operations
+
+- Keep the backend bound to `127.0.0.1`; do not expose unauthenticated connect/disconnect controls to the public internet.
+- Do not add cookies, session IDs or passwords to `.env`, source code, logs or Git.
+- Event feeds and recent viewers are in memory and bounded; no TikTok profile data is persisted.
+- The connector is unofficial and can break when TikTok changes Webcast or signing behavior.
+- Do not treat viewer count as a unique-user roster or as a guaranteed exact real-time count.

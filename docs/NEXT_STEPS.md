@@ -11,7 +11,7 @@
 - Dashboard: `src/tarot/TarotDashboard.tsx`.
 - Live overlay: `src/tarot/TarotLiveOverlay.tsx`.
 - Card art: `public/assets/tarot/cards/` (78 local Pamela-A WebP images).
-- Runtime is local Simulation Mode only; TikTok event integration is disabled.
+- Runtime supports local Simulation Mode and an explicitly initiated TikTok LIVE telemetry connection.
 
 ## P0 — Queue Manager complete
 
@@ -59,12 +59,50 @@
 12. [x] Add finger skin weights, blink and speech shapes, and revise the deck and hand paths for the three- and five-card spreads.
 13. [x] Lead the turn with the hand and add locally generated Vietnamese narration for greetings and revealed readings.
 
-## P4 — Production readiness
+## P4 — TikTok LIVE integration
 
-- Add persistence if the stream must survive server restarts.
-- Add operator authentication before exposing dashboard controls outside localhost.
-- Add gift catalog mapping and real platform user IDs only after selecting a supported TikTok event provider.
-- Keep real TikTok integration disabled until explicitly approved.
+### P4.1 — Connection and event telemetry
+
+- [x] Pin `tiktok-live-connector@2.4.0` (MIT) for Node 22 compatibility.
+- [x] Add Dashboard connect/disconnect controls for `@username` or LIVE URL.
+- [x] Receive CHAT, GIFT, MEMBER, ROOM_USER, LIKE, FOLLOW and SHARE.
+- [x] Normalize TikTok user ID, username, nickname and avatar URL.
+- [x] Display live viewer count and recent event feed.
+- [x] Disable initial backlog processing to avoid replaying old comments/gifts.
+- [x] Deduplicate events and process gift streaks only on final repeatEnd.
+- [x] Add bounded reconnect and stop on streamEnd/manual disconnect.
+- [x] Keep P4.1 telemetry-only; do not create Tarot tickets or upgrade queues yet.
+- [x] Add fake-connection unit and Socket.IO integration tests.
+- [ ] Test against the owner's actual LIVE room; verify avatar availability, comments, gift payloads and viewer count.
+- [ ] Refresh and commit `package-lock.json` after running `npm install` with the pinned connector.
+
+### P4.2 — Comment parser (next)
+
+- Parse `bói tình yêu: câu hỏi`, `bói sự nghiệp: câu hỏi`, `bói tài chính: câu hỏi`, `bói gia đình: câu hỏi`, `bói bản thân: câu hỏi`, `bói tương lai: câu hỏi`.
+- Use TikTok user ID, not nickname, as the queue identity.
+- Add a per-user comment cooldown and duplicate msgId protection.
+- Send accepted requests to `TarotSession.addComment()`; leave normal chat visible but do not queue it.
+
+### P4.3 — Gift mapping
+
+- Resolve gift ID/name and diamondCount from the final combo event.
+- Map 1–9 coins to PRIORITY and 10+ to PREMIUM.
+- Apply gifts to the viewer's oldest waiting ticket or retain pending credit.
+- Keep gifts during an active reading from mutating that reading.
+- Add tests for missing diamondCount, repeatEnd, duplicate group IDs and multi-gift streaks.
+
+### P4.4 — Automatic reading runner
+
+- Coordinate start, greeting, shuffle, one-card reveal, narration completion and finish.
+- Use a reading ID and server acknowledgement so stale overlay events cannot advance a different reading.
+- Keep the manual admin controls as a fallback.
+
+### P4.5 — Production readiness
+
+- Persist queue/history and pending gift credit.
+- Add operator authentication before exposing admin controls outside localhost.
+- Validate restart recovery, reconnect and stream-end behavior.
+- Confirm connector license/provider terms and operational reliability before public commercial deployment.
 
 ## Zorin OS
 
@@ -72,6 +110,7 @@
 cd ~/GameLiveTikTok
 git branch --show-current
 git status --short
+npm install
 npm test
 npm run typecheck
 npm run build

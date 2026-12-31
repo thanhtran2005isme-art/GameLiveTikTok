@@ -76,3 +76,15 @@ P3 prototype CI: [run 52713823473](https://github.com/thanhtran2005isme-art/Game
 - The overlay and `/tarot-host-test` load the locally adapted Grab3D Mrs. Claus GLB. The preview plays and exports seven Tarot clips retargeted to the body skeleton. The original procedural host is the model-loading fallback.
 - The active sequence greets, shuffles and deals each card authorized by the server. The HTML card flips during the prop turn and remains usable through the WebGL fallback.
 - The adapted host uses weighted finger joints and a felt-supported turn. Local VAIS1000 narration plays after an operator enables audio, with lip movement driven by the playback clock. The voice route reads a spread after the server authorizes all its cards. TikTok LIVE Studio capture remains open.
+
+## P4.1 current implementation — 2026-12-31
+- Connector: exact `tiktok-live-connector@2.4.0` (MIT; Node >=20). Keep this exact version; do not use a caret range.
+- Provider: `server/src/adapters/TikTokLiveConnectorProvider.ts`, with `processInitialData: false`.
+- Tarot input adapter: `server/src/adapters/TarotTikTokAdapter.ts`.
+- Dashboard: TikTok connection panel in `src/tarot/TarotDashboard.tsx`.
+- Socket events: `tarot:tiktok:connect`, `tarot:tiktok:disconnect`, `tarot:tiktok:snapshot`.
+- P4.1 displays chat, gifts, member joins, room viewer count, likes, follows and shares. It does not add Tarot tickets or apply gifts to the queue.
+- Use TikTok user ID as a string; nickname is display-only. Avatar may be absent.
+- Gift streaks are recorded only at final `repeatEnd`; diamondCount * repeatCount is used only when the value exists.
+- Run `npm install` after pulling to refresh package-lock; don't use `npm ci` until the updated lock is committed.
+- Real TikTok LIVE validation is still required. Unit and integration tests use fake connection payloads only.

@@ -1,0 +1,429 @@
+import { createHash } from 'node:crypto';
+import type {
+  TarotTikTokControlResult,
+  TarotTikTokEvent,
+  TarotTikTokEventKind,
+  TarotTikTokGift,
+  TarotTikTokSnapshot,
+  TarotTikTokStatus,
+  TarotTikTokUser,
+  TarotTikTokViewer,
+} from '../../../shared/types.js';
+import { normalizeTikTokUsername, type TikTokConnectionFactory, type TikTokLiveConnection } from './TikTokAdapter.js';
+import { writeLog } from '../observability/logger.js';
+
+type RecordValue = Record<string, unknown>;
+const MAX_EVENTS = 80;
+const MAX_VIEWERS = 50;
+const MAX_SEEN = 5_000;
+const SEEN_TTL_MS = 120_000;
+
+function record(value: unknown): RecordValue {
+  return typeof value === 'object' && value !== null ? value as RecordValue : {};
+}
+function stringValue(...values: unknown[]): string | null {
+  for (const value of values) {
+    if (typeof value === 'string' && value.trim()) return value.trim().slice(0, 500);
+    if (typeof value === 'number' && Number.isSafeInteger(value)) return String(value);
+    if (typeof value === 'bigint') return value.toString();
+  }
+  return null;
+}
+function identifier(...values: unknown[]): string | null {
+  for (const value of values) {
+    if (typeof value === 'string' && value.trim()) return value.trim();
+    if (typeof value === 'bigint') return value.toString();
+    if (typeof value === 'number' && Number.isSafeInteger(value) && value >= 0) return String(value);
+  }
+  return null;
+}
+function count(value: unknown, max = 1_000_000_000): number | null {
+  const parsed = typeof value === 'number'
+    ? value
+    : typeof value === 'string' && /^\d+$/.test(value.trim()) ? Number(value) : null;
+  if (parsed === null || !Number.isSafeInteger(parsed) || parsed < 0) return null;
+  return Math.min(parsed, max);
+}
+function imageUrl(value: unknown): string | null {
+  const text = stringValue(value);
+  if (!text) return null;
+  try {
+    const url = new URL(text);
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.toString() : null;
+  } catch { return null; }
+}
+function firstUrl(value: unknown): string | null {
+  if (typeof value === 'string') return imageUrl(value);
+  if (Array.isArray(value)) return imageUrl(value[0]);
+  const item = record(value);
+  const urls = item.urlList ?? item.url_list ?? item.urls;
+  if (Array.isArray(urls)) return imageUrl(urls[0]);
+  return imageUrl(item.url);
+}
+function userFrom(payload: RecordValue): TarotTikTokUser | null {
+  const user = record(payload.user);
+  const username = stringValue(user.uniqueId, user.displayId, user.display_id, user.unique_id);
+  const nickname = stringValue(user.nickname, user.nickName, username);
+  const id = identifier(user.id, user.userId, user.user_id, user.uid)
+    ?? (username ? 'handle:' + username.toLowerCase() : null);
+  if (!id && !nickname) return null;
+  const profile = record(user.profilePicture ?? user.profile_picture);
+  const avatar = imageUrl(user.profilePictureUrl)
+    ?? imageUrl(user.profile_picture_url)
+    ?? firstUrl(profile)
+    ?? firstUrl(user.avatarLarger)
+    ?? firstUrl(user.avatarMedium)
+    ?? firstUrl(user.avatarThumb)
+    ?? firstUrl(user.avatar_larger)
+    ?? firstUrl(user.avatar_medium)
+    ?? firstUrl(user.avatar_thumb)
+    ?? firstUrl(record(user.userDetails).profilePictureUrls);
+  return { id, username, nickname: (nickname ?? 'TikTok viewer').slice(0, 80), avatarUrl: avatar };
+}
+function roomIdOf(payload: RecordValue, fallback: string | null): string | null {
+  const common = record(payload.common);
+  return identifier(common.roomId, common.room_id, payload.roomId, payload.room_id, fallback);
+}
+function eventId(kind: TarotTikTokEventKind, payload: RecordValue, user: TarotTikTokUser | null, fallbackText: string): string {
+  const common = record(payload.common);
+  const raw = kind === 'GIFT'
+    ? identifier(payload.groupId, payload.group_id, common.msgId, common.msg_id, payload.msgId)
+    : identifier(common.msgId, common.msg_id, payload.msgId, payload.msg_id);
+  const room = roomIdOf(payload, null) ?? '';
+  const identity = user?.id ?? user?.username ?? 'unknown';
+  const seed = raw ? [kind, room, raw].join('|') : [kind, room, identity, fallbackText, stringValue(common.createTime, payload.createTime) ?? ''].join('|');
+  return 'tiktok:' + kind.toLowerCase() + ':' + createHash('sha256').update(seed).digest('hex').slice(0, 36);
+}
+function initialStatus(): TarotTikTokStatus {
+  return {
+    state: 'DISCONNECTED', username: null, roomId: null, viewerCount: 0, connectedAt: null,
+    lastEventAt: null, lastEventType: null, lastError: null, eventsReceived: 0,
+    commentsReceived: 0, giftsReceived: 0, membersJoined: 0, likesReceived: 0,
+    followsReceived: 0, sharesReceived: 0, duplicateEvents: 0,
+    reconnectAttempt: 0, nextReconnectAt: null,
+  };
+}
+function safeError(error: unknown): { name: string; message: string } {
+  const item = record(error);
+  const name = stringValue(item.name, item.code) ?? (error instanceof Error ? error.name : 'Error');
+  const raw = error instanceof Error ? error.message : stringValue(item.message) ?? '';
+  if (name === 'UserOfflineError') return { name, message: 'Tài khoản này hiện chưa LIVE.' };
+  if (name === 'SignatureRateLimitError') return { name, message: 'Dịch vụ ký kết nối đang giới hạn yêu cầu. Thử lại sau.' };
+  if (name === 'ConnectTimeoutError') return { name, message: 'Kết nối TikTok quá thời gian chờ.' };
+  if (name === 'ERR_MODULE_NOT_FOUND' || raw.includes('tiktok-live-connector')) {
+    return { name, message: 'Thiếu connector. Chạy npm install để cài tiktok-live-connector@2.4.0.' };
+  }
+  return { name, message: 'Không kết nối được TikTok LIVE. Kiểm tra username, trạng thái LIVE và mạng.' };
+}
+function initialViewerCount(state: unknown): number | null {
+  const root = record(state), roomInfo = record(root.roomInfo), data = record(roomInfo.data);
+  const stats = record(roomInfo.stats ?? data.stats ?? data.roomStats);
+  return count(stats.user_count ?? stats.userCount ?? stats.viewerCount ?? roomInfo.user_count ?? roomInfo.viewerCount ?? data.user_count);
+}
+
+export interface TarotTikTokAdapterOptions {
+  now?: () => number;
+  baseReconnectDelayMs?: number;
+  maxReconnectDelayMs?: number;
+  maxReconnectAttempts?: number;
+}
+
+export class TarotTikTokAdapter {
+  private status = initialStatus();
+  private active = false;
+  private generation = 0;
+  private connection: TikTokLiveConnection | undefined;
+  private reconnectTimer: ReturnType<typeof setTimeout> | undefined;
+  private readonly seen = new Map<string, number>();
+  private readonly events: TarotTikTokEvent[] = [];
+  private readonly viewers = new Map<string, TarotTikTokViewer>();
+  private readonly now: () => number;
+
+  constructor(
+    private readonly connectionFactory: TikTokConnectionFactory,
+    private readonly publish: (snapshot: TarotTikTokSnapshot) => void = () => undefined,
+    private readonly options: TarotTikTokAdapterOptions = {},
+  ) {
+    this.now = options.now ?? Date.now;
+  }
+
+  getSnapshot(): TarotTikTokSnapshot {
+    return {
+      status: { ...this.status },
+      recentEvents: this.events.map(item => ({ ...item, user: item.user ? { ...item.user } : null, gift: item.gift ? { ...item.gift } : undefined })),
+      recentViewers: [...this.viewers.values()].map(item => ({ ...item })),
+    };
+  }
+
+  async connect(input: string): Promise<TarotTikTokControlResult> {
+    const username = normalizeTikTokUsername(input);
+    if (!username) {
+      await this.disconnect();
+      this.status = { ...initialStatus(), state: 'ERROR', lastError: 'Username không hợp lệ. Nhập @username hoặc URL LIVE của TikTok.' };
+      this.emitSnapshot();
+      return { accepted: false, message: this.status.lastError!, snapshot: this.getSnapshot() };
+    }
+
+    await this.stopCurrentConnection();
+    this.active = true;
+    this.generation += 1;
+    const generation = this.generation;
+    this.status = { ...initialStatus(), state: 'CONNECTING', username };
+    this.events.length = 0;
+    this.viewers.clear();
+    this.seen.clear();
+    this.emitSnapshot();
+    await this.openConnection(generation);
+    const connected = this.status.state === 'CONNECTED';
+    return {
+      accepted: connected,
+      message: connected ? 'Đã kết nối TikTok LIVE @' + username + '.' : this.status.lastError ?? 'Đang thử kết nối TikTok LIVE.',
+      snapshot: this.getSnapshot(),
+    };
+  }
+
+  async disconnect(): Promise<TarotTikTokControlResult> {
+    await this.stopCurrentConnection();
+    this.active = false;
+    this.generation += 1;
+    this.status = { ...this.status, state: 'DISCONNECTED', username: null, roomId: null, connectedAt: null, nextReconnectAt: null, reconnectAttempt: 0, lastError: null };
+    this.emitSnapshot();
+    return { accepted: true, message: 'Đã ngắt kết nối TikTok LIVE.', snapshot: this.getSnapshot() };
+  }
+
+  private async stopCurrentConnection(): Promise<void> {
+    this.active = false;
+    this.clearReconnect();
+    const old = this.connection;
+    this.connection = undefined;
+    if (old) await old.disconnect().catch(() => undefined);
+  }
+
+  private async openConnection(generation: number): Promise<void> {
+    if (!this.active || generation !== this.generation || !this.status.username) return;
+    this.status = { ...this.status, state: this.status.reconnectAttempt > 0 ? 'RECONNECTING' : 'CONNECTING', nextReconnectAt: null };
+    this.emitSnapshot();
+    let connection: TikTokLiveConnection | undefined;
+    try {
+      connection = await this.connectionFactory(this.status.username);
+      if (!this.active || generation !== this.generation) {
+        await connection.disconnect().catch(() => undefined);
+        return;
+      }
+      this.connection = connection;
+      this.attach(connection, generation);
+      const state = await connection.connect();
+      if (!this.isCurrent(connection, generation)) return;
+      this.status = {
+        ...this.status, state: 'CONNECTED', roomId: identifier(record(state).roomId, connection.roomId, this.status.roomId),
+        viewerCount: initialViewerCount(state) ?? this.status.viewerCount, connectedAt: this.status.connectedAt ?? this.now(),
+        reconnectAttempt: 0, nextReconnectAt: null, lastError: null,
+      };
+      this.emitSnapshot();
+      writeLog('info', 'tarot.tiktok.connected', { username: this.status.username, roomId: this.status.roomId ?? 'unknown' });
+    } catch (error) {
+      if (connection && this.connection === connection) {
+        this.connection = undefined;
+        await connection.disconnect().catch(() => undefined);
+      }
+      if (!this.active || generation !== this.generation) return;
+      const normalized = safeError(error);
+      writeLog('warn', 'tarot.tiktok.connect_failed', { errorName: normalized.name });
+      if (normalized.name === 'UserOfflineError' || normalized.name === 'ERR_MODULE_NOT_FOUND') {
+        this.active = false;
+        this.status = { ...this.status, state: normalized.name === 'UserOfflineError' ? 'DISCONNECTED' : 'ERROR', lastError: normalized.message, nextReconnectAt: null };
+        this.emitSnapshot();
+        return;
+      }
+      this.scheduleReconnect(generation, normalized.message);
+    }
+  }
+
+  private attach(connection: TikTokLiveConnection, generation: number): void {
+    connection.on('connected', payload => {
+      if (!this.isCurrent(connection, generation)) return;
+      this.status = { ...this.status, state: 'CONNECTED', roomId: identifier(record(payload).roomId, connection.roomId, this.status.roomId), connectedAt: this.status.connectedAt ?? this.now(), reconnectAttempt: 0, nextReconnectAt: null, lastError: null };
+      this.emitSnapshot();
+    });
+    connection.on('disconnected', payload => {
+      if (!this.isCurrent(connection, generation)) return;
+      this.connection = undefined;
+      if (!this.active) return;
+      const code = count(record(payload).code);
+      this.scheduleReconnect(generation, code === null ? 'WebSocket TikTok bị ngắt.' : 'WebSocket TikTok bị ngắt (mã ' + code + ').');
+    });
+    connection.on('streamEnd', () => {
+      if (!this.isCurrent(connection, generation)) return;
+      this.active = false;
+      this.connection = undefined;
+      this.clearReconnect();
+      this.status = { ...this.status, state: 'DISCONNECTED', nextReconnectAt: null, lastError: 'Buổi LIVE đã kết thúc hoặc bị tạm dừng.' };
+      this.emitSnapshot();
+    });
+    connection.on('error', payload => {
+      if (!this.isCurrent(connection, generation)) return;
+      const normalized = safeError(record(payload).exception ?? payload);
+      this.status = { ...this.status, lastError: normalized.message };
+      this.emitSnapshot();
+      writeLog('warn', 'tarot.tiktok.event_error', { errorName: normalized.name });
+    });
+    connection.on('chat', payload => { if (this.isCurrent(connection, generation)) this.handleChat(payload); });
+    connection.on('gift', payload => { if (this.isCurrent(connection, generation)) this.handleGift(payload); });
+    connection.on('member', payload => { if (this.isCurrent(connection, generation)) this.handleMember(payload); });
+    connection.on('roomUser', payload => { if (this.isCurrent(connection, generation)) this.handleRoomUser(payload); });
+    connection.on('like', payload => { if (this.isCurrent(connection, generation)) this.handleLike(payload); });
+    connection.on('follow', payload => { if (this.isCurrent(connection, generation)) this.handleSocial('FOLLOW', payload); });
+    connection.on('share', payload => { if (this.isCurrent(connection, generation)) this.handleSocial('SHARE', payload); });
+  }
+
+  private handleChat(value: unknown): void {
+    const payload = record(value), user = userFrom(payload), text = stringValue(payload.content, payload.comment);
+    if (!text) return;
+    const id = this.getEventId('CHAT', payload, user, text);
+    if (!this.markSeen(id)) return this.duplicate();
+    this.addViewerActivity(user, 'CHAT');
+    this.status = { ...this.status, commentsReceived: this.status.commentsReceived + 1 };
+    this.record({ id, kind: 'CHAT', user, text, createdAt: this.now() });
+  }
+
+  private handleGift(value: unknown): void {
+    const payload = record(value), details = record(payload.giftDetails), extended = record(payload.extendedGiftInfo);
+    const user = userFrom(payload);
+    const giftType = count(details.giftType ?? details.gift_type ?? record(payload.gift).type);
+    const repeatEnd = payload.repeatEnd === true || payload.repeatEnd === 1 || payload.repeatEnd === '1';
+    if (giftType === 1 && !repeatEnd) return;
+    const giftId = identifier(payload.giftId, payload.gift_id, details.giftId, details.gift_id);
+    const giftName = stringValue(details.giftName, details.gift_name, extended.name, record(payload.gift).name) ?? (giftId ? 'Quà ' + giftId : 'Quà TikTok');
+    const repeatCount = count(payload.repeatCount ?? payload.repeat_count) ?? 1;
+    const diamondCount = count(details.diamondCount ?? details.diamond_count ?? extended.diamondCount ?? record(payload.gift).diamondCount);
+    const totalDiamonds = diamondCount === null || !Number.isSafeInteger(diamondCount * repeatCount) ? null : diamondCount * repeatCount;
+    const gift: TarotTikTokGift = { giftId, name: giftName, diamondCount, repeatCount, totalDiamonds };
+    const id = this.getEventId('GIFT', payload, user, [giftName, repeatCount, String(totalDiamonds)].join('|'));
+    if (!this.markSeen(id)) return this.duplicate();
+    this.addViewerActivity(user, 'GIFT', totalDiamonds ?? 0);
+    this.status = { ...this.status, giftsReceived: this.status.giftsReceived + 1 };
+    this.record({ id, kind: 'GIFT', user, gift, text: giftName + ' ×' + repeatCount + (totalDiamonds === null ? '' : ' · ' + totalDiamonds + ' xu'), createdAt: this.now() });
+  }
+
+  private handleMember(value: unknown): void {
+    const payload = record(value), user = userFrom(payload);
+    const id = this.getEventId('MEMBER', payload, user, 'join');
+    if (!this.markSeen(id)) return this.duplicate();
+    this.addViewerActivity(user, 'MEMBER');
+    this.status = { ...this.status, membersJoined: this.status.membersJoined + 1 };
+    this.record({ id, kind: 'MEMBER', user, text: 'Đã tham gia LIVE', createdAt: this.now() });
+  }
+
+  private handleRoomUser(value: unknown): void {
+    const payload = record(value), viewerCount = count(payload.viewerCount ?? payload.viewer_count ?? payload.viewers);
+    if (viewerCount === null) return;
+    this.status = { ...this.status, viewerCount, lastEventAt: this.now(), lastEventType: 'VIEWERS', eventsReceived: this.status.eventsReceived + 1 };
+    this.emitSnapshot();
+  }
+
+  private handleLike(value: unknown): void {
+    const payload = record(value), user = userFrom(payload);
+    const likes = count(payload.likeCount ?? payload.like_count ?? payload.count) ?? 0;
+    const id = this.getEventId('LIKE', payload, user, String(payload.totalLikeCount ?? payload.total_like_count ?? likes));
+    if (!this.markSeen(id)) return this.duplicate();
+    this.addViewerActivity(user, 'LIKE');
+    this.status = { ...this.status, likesReceived: this.status.likesReceived + likes };
+    this.record({ id, kind: 'LIKE', user, text: 'Thả ' + likes + ' lượt thích', createdAt: this.now() });
+  }
+
+  private handleSocial(kind: 'FOLLOW' | 'SHARE', value: unknown): void {
+    const payload = record(value), user = userFrom(payload);
+    const text = kind === 'FOLLOW' ? 'Đã theo dõi kênh' : 'Đã chia sẻ LIVE';
+    const id = this.getEventId(kind, payload, user, text);
+    if (!this.markSeen(id)) return this.duplicate();
+    this.addViewerActivity(user, kind);
+    this.status = kind === 'FOLLOW'
+      ? { ...this.status, followsReceived: this.status.followsReceived + 1 }
+      : { ...this.status, sharesReceived: this.status.sharesReceived + 1 };
+    this.record({ id, kind, user, text, createdAt: this.now() });
+  }
+
+  private getEventId(kind: TarotTikTokEventKind, payload: RecordValue, user: TarotTikTokUser | null, fallback: string): string {
+    const common = record(payload.common);
+    const raw = kind === 'GIFT'
+      ? identifier(payload.groupId, payload.group_id, common.msgId, common.msg_id, payload.msgId)
+      : identifier(common.msgId, common.msg_id, payload.msgId, payload.msg_id);
+    const roomId = roomIdOf(payload, this.status.roomId) ?? '';
+    const identity = user?.id ?? user?.username ?? 'unknown';
+    const seed = raw ? [kind, roomId, raw].join('|') : [kind, roomId, identity, fallback, String(this.now())].join('|');
+    return 'tiktok:' + kind.toLowerCase() + ':' + createHash('sha256').update(seed).digest('hex').slice(0, 36);
+  }
+
+  private addViewerActivity(user: TarotTikTokUser | null, kind: TarotTikTokEventKind, diamonds = 0): void {
+    if (!user) return;
+    const key = user.id ?? user.username ?? user.nickname;
+    const current = this.viewers.get(key);
+    const now = this.now();
+    this.viewers.delete(key);
+    this.viewers.set(key, {
+      ...user,
+      firstSeenAt: current?.firstSeenAt ?? now,
+      lastSeenAt: now,
+      lastActivity: kind,
+      comments: (current?.comments ?? 0) + (kind === 'CHAT' ? 1 : 0),
+      gifts: (current?.gifts ?? 0) + (kind === 'GIFT' ? 1 : 0),
+      diamonds: (current?.diamonds ?? 0) + diamonds,
+    });
+    while (this.viewers.size > MAX_VIEWERS) this.viewers.delete(this.viewers.keys().next().value!);
+  }
+
+  private record(event: TarotTikTokEvent): void {
+    this.events.unshift(event);
+    if (this.events.length > MAX_EVENTS) this.events.length = MAX_EVENTS;
+    this.status = {
+      ...this.status, eventsReceived: this.status.eventsReceived + 1,
+      lastEventAt: event.createdAt, lastEventType: event.kind,
+    };
+    this.emitSnapshot();
+  }
+
+  private markSeen(id: string): boolean {
+    const now = this.now();
+    for (const [key, at] of this.seen) if (now - at > SEEN_TTL_MS) this.seen.delete(key);
+    if (this.seen.has(id)) return false;
+    this.seen.set(id, now);
+    while (this.seen.size > MAX_SEEN) this.seen.delete(this.seen.keys().next().value!);
+    return true;
+  }
+
+  private duplicate(): void {
+    this.status = { ...this.status, duplicateEvents: this.status.duplicateEvents + 1 };
+    this.emitSnapshot();
+  }
+
+  private scheduleReconnect(generation: number, reason: string): void {
+    if (!this.active || generation !== this.generation || this.reconnectTimer) return;
+    const attempt = this.status.reconnectAttempt + 1;
+    const maxAttempts = this.options.maxReconnectAttempts ?? 8;
+    if (attempt > maxAttempts) {
+      this.active = false;
+      this.status = { ...this.status, state: 'ERROR', lastError: 'Đã hết số lần tự kết nối lại. ' + reason, nextReconnectAt: null };
+      this.emitSnapshot();
+      return;
+    }
+    const base = this.options.baseReconnectDelayMs ?? 2_000;
+    const max = this.options.maxReconnectDelayMs ?? 30_000;
+    const delay = Math.min(max, base * (2 ** (attempt - 1)));
+    this.status = { ...this.status, state: 'RECONNECTING', lastError: reason, reconnectAttempt: attempt, nextReconnectAt: this.now() + delay };
+    this.emitSnapshot();
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = undefined;
+      void this.openConnection(generation);
+    }, delay);
+    this.reconnectTimer.unref?.();
+  }
+
+  private clearReconnect(): void {
+    if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
+    this.reconnectTimer = undefined;
+  }
+  private isCurrent(connection: TikTokLiveConnection, generation: number): boolean {
+    return this.active && generation === this.generation && this.connection === connection;
+  }
+  private emitSnapshot(): void { this.publish(this.getSnapshot()); }
+}

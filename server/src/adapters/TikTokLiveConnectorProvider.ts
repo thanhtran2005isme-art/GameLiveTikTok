@@ -9,10 +9,7 @@ interface ConnectorModule {
   ) => TikTokLiveConnection;
 }
 
-/**
- * Optional runtime bridge. The AGPL-3.0-only package is deliberately not a
- * project dependency until the owner accepts its licensing implications.
- */
+/** Runtime bridge pinned to tiktok-live-connector 2.4.0 (MIT). */
 export const createTikTokLiveConnection: TikTokConnectionFactory = async (username) => {
   const connectorModule = await import(CONNECTOR_PACKAGE) as unknown as ConnectorModule;
   if (typeof connectorModule.TikTokLiveConnection !== 'function') {
@@ -21,7 +18,7 @@ export const createTikTokLiveConnection: TikTokConnectionFactory = async (userna
     throw error;
   }
   return new connectorModule.TikTokLiveConnection(username, {
-    processInitialData: true,
+    processInitialData: false,
     fetchRoomInfoOnConnect: true,
     enableExtendedGiftInfo: false,
     wsClientOptions: { handshakeTimeout: 15_000 },

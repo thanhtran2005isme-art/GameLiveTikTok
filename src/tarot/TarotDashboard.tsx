@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { io, type Socket } from 'socket.io-client';
-import type { ClientToServerEvents, ServerToClientEvents } from '../../shared/types';
+import type { ClientToServerEvents, ServerToClientEvents, TarotTikTokControlResult, TarotTikTokSnapshot } from '../../shared/types';
 import { TAROT_TOPICS, TAROT_TOPIC_LABELS as TOPIC_LABELS, type TarotReadingCard, type TarotSessionOperationResult, type TarotSessionSnapshot, type TarotTopic, type TarotTier } from '../../shared/tarot-types';
 
 type TarotSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
@@ -11,6 +11,43 @@ const EMPTY_SNAPSHOT: TarotSessionSnapshot = {
   },
   activeReading: null, revealedCardCount: 0, completedCount: 0, lastCompletedReading: null,
 };
+
+const EMPTY_TIKTOK: TarotTikTokSnapshot = {
+  status: {
+    state: 'DISCONNECTED', username: null, roomId: null, viewerCount: 0, connectedAt: null,
+    lastEventAt: null, lastEventType: null, lastError: null, eventsReceived: 0,
+    commentsReceived: 0, giftsReceived: 0, membersJoined: 0, likesReceived: 0,
+    followsReceived: 0, sharesReceived: 0, duplicateEvents: 0, reconnectAttempt: 0, nextReconnectAt: null,
+  },
+  recentEvents: [], recentViewers: [],
+};
+
+const TIKTOK_EVENT_LABELS = {
+  CHAT: 'COMMENT', GIFT: 'GIFT', MEMBER: 'JOIN', VIEWERS: 'VIEWERS',
+  LIKE: 'LIKE', FOLLOW: 'FOLLOW', SHARE: 'SHARE',
+} as const;
+
+function TikTokActivityRow({ item }: { item: TarotTikTokSnapshot['recentEvents'][number] }) {
+  const user = item.user;
+  const avatar = user?.avatarUrl;
+  return (
+    <article className="tarot-tiktok-event">
+      <div className="tarot-tiktok-avatar">
+        {avatar ? <img src={avatar} alt="" loading="lazy" /> : <span>{(user?.nickname ?? 'T').slice(0, 1).toUpperCase()}</span>}
+      </div>
+      <div className="tarot-tiktok-event-main">
+        <div className="tarot-tiktok-event-title">
+          <strong>{user?.nickname ?? 'TikTok'}</strong>
+          <span className={'tarot-tiktok-kind kind-' + item.kind.toLowerCase()}>{TIKTOK_EVENT_LABELS[item.kind]}</span>
+        </div>
+        {user?.username && <small>@{user.username}</small>}
+        <p>{item.text}</p>
+        {item.gift && <small>{item.gift.totalDiamonds === null ? 'Không có dữ liệu xu' : item.gift.totalDiamonds + ' xu'} · {item.gift.repeatCount} món</small>}
+      </div>
+      <time>{new Date(item.createdAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</time>
+    </article>
+  );
+}
 
 const TIER_LABELS: Record<TarotTier, string> = { FREE: 'Miễn phí', PRIORITY: 'Ưu tiên', PREMIUM: 'Premium' };
 const GIFTS = [
@@ -89,6 +126,9 @@ export default function TarotDashboard() {
   const socketRef = useRef<TarotSocket | null>(null);
   const [connected, setConnected] = useState(false);
   const [snapshot, setSnapshot] = useState<TarotSessionSnapshot>(EMPTY_SNAPSHOT);
+  const [tiktokSnapshot, setTiktokSnapshot] = useState<TarotTikTokSnapshot>(EMPTY_TIKTOK);
+  const [tiktokUsername, setTiktokUsername] = useState('');
+  const [tiktokBusy, setTiktokBusy] = useState(false);
   const [displayName, setDisplayName] = useState('Viewer_01');
   const [topic, setTopic] = useState<TarotTopic>('LOVE');
   const [question, setQuestion] = useState('');
@@ -109,6 +149,7 @@ export default function TarotDashboard() {
     socket.on('disconnect', () => { setConnected(false); setNotice('Mất kết nối. Đang thử kết nối lại...'); });
     socket.on('connect_error', () => { setConnected(false); setNotice('Không kết nối được backend. Hãy chạy npm run dev.'); setNoticeError(true); });
     socket.on('tarot:snapshot', setSnapshot);
+    socket.on('tarot:tiktok:snapshot', setTiktokSnapshot);
     return () => { socket.removeAllListeners(); socket.disconnect(); socketRef.current = null; };
   }, []);
 
@@ -116,6 +157,31 @@ export default function TarotDashboard() {
     setNotice(operationMessage(result));
     setNoticeError(!result.accepted);
     setBusy(false);
+  };
+
+  const connectTikTok = () => {
+    const socket = socketRef.current;
+    if (!socket?.connected) { setNotice('Backend chưa kết nối.'); setNoticeError(true); return; }
+    if (!tiktokUsername.trim()) { setNotice('Nhập username TikTok đang LIVE.'); setNoticeError(true); return; }
+    setTiktokBusy(true);
+    socket.emit('tarot:tiktok:connect', tiktokUsername.trim(), (result: TarotTikTokControlResult) => {
+      setTiktokSnapshot(result.snapshot);
+      setNotice(result.message);
+      setNoticeError(!result.accepted);
+      setTiktokBusy(false);
+    });
+  };
+
+  const disconnectTikTok = () => {
+    const socket = socketRef.current;
+    if (!socket?.connected) return;
+    setTiktokBusy(true);
+    socket.emit('tarot:tiktok:disconnect', (result: TarotTikTokControlResult) => {
+      setTiktokSnapshot(result.snapshot);
+      setNotice(result.message);
+      setNoticeError(false);
+      setTiktokBusy(false);
+    });
   };
 
   const submitComment = (event: FormEvent<HTMLFormElement>) => {
@@ -172,7 +238,7 @@ export default function TarotDashboard() {
   return (
     <main className="tarot-dashboard">
       <header className="tarot-topbar">
-        <a className="tarot-brand" href="/"><span className="tarot-brand-mark">✦</span><span><strong>TAROT LIVE</strong><small>SIMULATION CONTROL ROOM</small></span></a>
+        <a className="tarot-brand" href="/"><span className="tarot-brand-mark">✦</span><span><strong>TAROT LIVE</strong><small>LIVE CONTROL ROOM</small></span></a>
         <div className="tarot-topbar-actions">
           <span className={'tarot-connection ' + (connected ? 'online' : 'offline')}><i />{connected ? 'SERVER ONLINE' : 'SERVER OFFLINE'}</span>
           <a className="tarot-button tarot-button-quiet" href="/tarot-live" target="_blank" rel="noreferrer">MỞ LIVE OVERLAY ↗</a>
@@ -181,7 +247,7 @@ export default function TarotDashboard() {
       </header>
 
       <section className="tarot-intro">
-        <div><span className="tarot-kicker">P2 · LOCAL SIMULATION MODE</span><h1>Điều khiển <em>Tarot LIVE</em></h1><p>Giả lập comment và quà tặng, kiểm tra hàng chờ, bắt đầu lượt bói và lật từng lá. Chưa kết nối TikTok API.</p></div>
+        <div><span className="tarot-kicker">P4.1 · TIKTOK LIVE + SIMULATION</span><h1>Điều khiển <em>Tarot LIVE</em></h1><p>Nhận sự kiện TikTok LIVE thật hoặc dùng chế độ giả lập để kiểm tra hàng chờ và trải bài.</p></div>
         <div className="tarot-stats">
           <div><small>ĐANG CHỜ</small><strong>{queue.waitingCount}</strong></div>
           <div><small>ĐÃ HOÀN TẤT</small><strong>{snapshot.completedCount}</strong></div>
@@ -190,6 +256,44 @@ export default function TarotDashboard() {
       </section>
 
       <div className={'tarot-notice' + (noticeError ? ' is-error' : '')} role="status">{notice}</div>
+
+      <section className="tarot-panel tarot-tiktok-panel">
+        <header className="tarot-panel-heading">
+          <div><span className="tarot-kicker">P4.1 · REAL TIKTOK LIVE INPUT</span><h2>Kết nối TikTok LIVE</h2></div>
+          <span className={'tarot-tiktok-state state-' + tiktokSnapshot.status.state.toLowerCase()}>{tiktokSnapshot.status.state}</span>
+        </header>
+        <div className="tarot-tiktok-connect-row">
+          <label>Username hoặc URL LIVE
+            <input value={tiktokUsername} onChange={e => setTiktokUsername(e.target.value)} placeholder="@username_tiktok" maxLength={120}
+              disabled={tiktokSnapshot.status.state === 'CONNECTED' || tiktokBusy} />
+          </label>
+          <button className="tarot-button tarot-button-primary" onClick={connectTikTok}
+            disabled={!connected || tiktokBusy || tiktokSnapshot.status.state === 'CONNECTED'}>
+            {tiktokBusy ? 'ĐANG XỬ LÝ…' : 'KẾT NỐI'}
+          </button>
+          <button className="tarot-button tarot-button-danger" onClick={disconnectTikTok}
+            disabled={!connected || tiktokBusy || tiktokSnapshot.status.state === 'DISCONNECTED'}>
+            NGẮT KẾT NỐI
+          </button>
+        </div>
+        {tiktokSnapshot.status.lastError && <p className="tarot-tiktok-error">{tiktokSnapshot.status.lastError}</p>}
+        <div className="tarot-tiktok-metrics">
+          <div><small>NGƯỜI XEM</small><strong>{tiktokSnapshot.status.viewerCount.toLocaleString('vi-VN')}</strong></div>
+          <div><small>COMMENT</small><strong>{tiktokSnapshot.status.commentsReceived.toLocaleString('vi-VN')}</strong></div>
+          <div><small>QUÀ TẶNG</small><strong>{tiktokSnapshot.status.giftsReceived.toLocaleString('vi-VN')}</strong></div>
+          <div><small>NGƯỜI VÀO LIVE</small><strong>{tiktokSnapshot.status.membersJoined.toLocaleString('vi-VN')}</strong></div>
+        </div>
+        <div className="tarot-tiktok-feed-heading">
+          <strong>Sự kiện LIVE gần đây</strong>
+          <small>{tiktokSnapshot.status.roomId ? 'Room ID: ' + tiktokSnapshot.status.roomId : 'Chưa có phòng LIVE'}</small>
+        </div>
+        <div className="tarot-tiktok-feed">
+          {tiktokSnapshot.recentEvents.length === 0
+            ? <div className="tarot-empty">Kết nối một tài khoản đang LIVE để nhận nickname, avatar, comment, gift và viewer count. Simulation Mode vẫn hoạt động riêng.</div>
+            : tiktokSnapshot.recentEvents.slice(0, 12).map(item => <TikTokActivityRow key={item.id} item={item} />)}
+        </div>
+        <p className="tarot-simulator-note">P4.1 chỉ nhận và hiển thị dữ liệu thật. Comment chưa tự tạo ticket và gift chưa nâng cấp hàng chờ; phần đó sẽ được nối ở P4.2/P4.3 sau khi kiểm tra dữ liệu.</p>
+      </section>
 
       <section className="tarot-workspace">
         <div className="tarot-left-column">
@@ -254,7 +358,7 @@ export default function TarotDashboard() {
           )}
         </aside>
       </section>
-      <footer className="tarot-footer"><span>TAROT LIVE · P2 SIMULATION</span><span>TIKTOK LIVE CHƯA KẾT NỐI</span></footer>
+      <footer className="tarot-footer"><span>TAROT LIVE · P4.1 INPUT</span><span>{tiktokSnapshot.status.state === 'CONNECTED' ? 'TIKTOK LIVE CONNECTED' : 'SIMULATION AVAILABLE'}</span></footer>
     </main>
   );
 }

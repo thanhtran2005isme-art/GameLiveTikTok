@@ -200,6 +200,7 @@ export interface ServerToClientEvents {
   'server:status': (status: { state: 'online'; phase: 'mvp2' | 'mvp2.6' | 'mvp3'; queueDepth: number }) => void;
   'simulation:status': (status: SimulationStatus) => void;
   'tarot:snapshot': (snapshot: TarotSessionSnapshot) => void;
+  'tarot:tiktok:snapshot': (snapshot: TarotTikTokSnapshot) => void;
 }
 
 export interface ClientToServerEvents {
@@ -210,6 +211,8 @@ export interface ClientToServerEvents {
   'admin:simulation:stop': () => void;
   'simulation:comment:send': (request: SimulationCommentRequest, acknowledge: (result: SimulationCommentResult) => void) => void;
   'tarot:comment:send': (request: TarotSimulationCommentInput, acknowledge: (result: TarotSessionOperationResult) => void) => void;
+  'tarot:tiktok:connect': (username: string, acknowledge: (result: TarotTikTokControlResult) => void) => void;
+  'tarot:tiktok:disconnect': (acknowledge: (result: TarotTikTokControlResult) => void) => void;
   'tarot:gift:send': (request: TarotSimulationGiftInput, acknowledge: (result: TarotSessionOperationResult) => void) => void;
   'tarot:admin:next': (acknowledge: (result: TarotSessionOperationResult) => void) => void;
   'tarot:admin:reveal-next': (acknowledge: (result: TarotSessionOperationResult) => void) => void;

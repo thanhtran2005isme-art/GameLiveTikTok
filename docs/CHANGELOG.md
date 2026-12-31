@@ -59,3 +59,10 @@
 - Preview: `/tarot-host-test` (Idle, Shuffle, five target positions, Draw/Deal/Reveal, export GLB). Export uses sampled transform animation clips, not a skinned armature; the exported file can be edited in Blender.
 - The live overlay keeps server-authoritative reveal counts and CSS card faces; the 3D hand/card prop is visual only. WebGL failures retain the HTML card display.
 - This is a stylized V1; browser visual approval, finger articulation, lip sync and production-grade sculpting are not complete. CI and visual verification must be reported separately.
+
+## 2026-12-31 — P4.1 TikTok LIVE connection
+- Pinned the MIT `tiktok-live-connector@2.4.0` provider for the Node 22 runtime.
+- Added a Tarot-specific TikTok adapter for comments, gifts, joins, viewer count, likes, follows and shares.
+- Added connection controls and live activity feed with user avatar when provided.
+- Added gift-streak final-packet handling, deduplication and reconnect.
+- Kept comment parsing and queue/gift business rules for P4.2/P4.3.

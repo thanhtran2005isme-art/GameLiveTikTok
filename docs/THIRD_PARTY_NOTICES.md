@@ -18,3 +18,11 @@ Official references:
 ## Asset compatibility caveat — Hero 69 export
 
 Hero_69.json declares Spine Editor 3.8.75. The vendored runtime JSON parser contains a narrow, asset-specific exception for this export; the upstream runtime's binary 3.8.75 rejection remains intact. The exception is not a general compatibility guarantee. Prefer re-exporting the original Spine project with Spine 3.8.76 or later and restore the unmodified upstream runtime guard.
+
+## TikTok Live Connector — P4.1
+
+- Package: `tiktok-live-connector@2.4.0`
+- Upstream tag: https://github.com/zerodytrash/TikTok-Live-Connector/tree/v2.4.0
+- License: MIT; include the upstream MIT license when redistributing the package.
+- The dependency is pinned exactly because later releases changed license terms. Review the upstream package and its transitive dependency notices before redistributing a packaged application.
+- This is an unofficial reverse-engineering client for TikTok Webcast, not an official TikTok SDK/API. The connector may depend on a separate signing provider; review that provider's terms and availability.

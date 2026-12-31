@@ -84,3 +84,13 @@ The Tarot runtime is now wired for local Simulation Mode. It remains in-memory a
 - The shared narration script assigns a card index to each spoken sentence about a card. The overlay uses the index of the audio segment that starts playing to position the hand and highlight that card. The summary and advice carry no card index.
 - Narration parts also carry their section. The capture panel displays the current sentence above the stage, and the matching card receives an outline on the table and in the on-screen spread. The full transcript stays below the 9:16 capture area.
 - The spoken script presents the oriented meaning before the question interpretation for each card. The overlay and the 3D table resolve the same artwork from the server-authorized cards.
+
+## P4.1 TikTok LIVE telemetry
+
+- `server/src/adapters/TikTokLiveConnectorProvider.ts` dynamically imports the exact `tiktok-live-connector@2.4.0` runtime package. `processInitialData: false` prevents replay of the initial backlog.
+- `server/src/adapters/TarotTikTokAdapter.ts` owns connect/disconnect, bounded reconnect, event normalization, event deduplication, recent viewer state and a bounded activity feed.
+- `server/src/createGameServer.ts` creates the Tarot adapter, exposes `tarot:tiktok:connect` and `tarot:tiktok:disconnect`, and broadcasts `tarot:tiktok:snapshot`.
+- `src/tarot/TarotDashboard.tsx` provides the username/URL input, connection state, viewer count, event counters and avatar-backed recent activity.
+- P4.1 is telemetry-only. It does not call `TarotSession.addComment()` or `TarotSession.applyGift()`. P4.2/P4.3 own those business mappings.
+- Platform IDs are normalized to strings. Avatar URLs are accepted only for HTTP(S). Missing profile fields are allowed.
+- The connector's room-user statistic updates viewer count; member events indicate joins, not a complete viewer roster.

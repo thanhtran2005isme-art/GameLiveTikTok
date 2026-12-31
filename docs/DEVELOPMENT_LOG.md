@@ -196,3 +196,14 @@
 - Filled the phone viewport vertically and extended the room and table across the scene. Enlarged Luna and the caption text.
 - Replaced the shared spread panel with separate card faces and captions. Each label sits below its artwork, and the card being read lifts and glows.
 - Verified the main site on port 5173 at 390 × 844 in Chrome. Both spreads show larger, independent faces. The fifth card matched the spoken explanation and its position on the 3D table.
+
+## 2026-12-31 — P4.1 TikTok LIVE connection
+
+- Added exact `tiktok-live-connector@2.4.0` dependency (MIT; Node >=20) and updated the provider to disable initial backlog processing.
+- Added TarotTikTokAdapter for connect/disconnect, CHAT, GIFT, MEMBER, ROOM_USER, LIKE, FOLLOW and SHARE.
+- Normalized TikTok user IDs as strings, usernames, nicknames and avatar URLs.
+- Added gift combo final-packet handling, event deduplication, bounded in-memory activity/viewer feeds and reconnect backoff.
+- Added Dashboard TikTok connect/disconnect controls, viewer count and real-time activity feed.
+- Kept P4.1 telemetry-only: real comments do not create Tarot tickets and real gifts do not modify queue tiers.
+- Added adapter tests and Socket.IO integration test using fake connector events.
+- Real TikTok LIVE room validation remains pending. Run `npm install` to refresh the local lockfile after pulling this commit.
