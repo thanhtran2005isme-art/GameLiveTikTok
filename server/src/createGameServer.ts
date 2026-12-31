@@ -10,6 +10,7 @@ import { GameEngine } from './game/GameEngine.js';
 import { SimulationAdapter } from './adapters/SimulationAdapter.js';
 import { writeLog } from './observability/logger.js';
 import { TarotSession } from './tarot/TarotSession.js';
+import { createLunaVoiceRoute } from './tarot/LunaVoice.js';
 
 const allowedOrigins = ['http://127.0.0.1:5173', 'http://localhost:5173'];
 
@@ -18,6 +19,7 @@ export function createGameServer() {
   const engine = new GameEngine((snapshot) => publishSnapshot(snapshot));
   const simulationAdapter = new SimulationAdapter(engine);
   const tarotSession = new TarotSession();
+  const lunaVoice = createLunaVoiceRoute(() => tarotSession.getSnapshot());
   const httpServer = createServer((request, response) => {
     response.setHeader('Content-Type', 'application/json; charset=utf-8');
     response.setHeader('Cache-Control', 'no-store');
@@ -38,6 +40,11 @@ export function createGameServer() {
     if (request.method === 'GET' && request.url === '/api/tarot/snapshot') {
       response.writeHead(200);
       response.end(JSON.stringify(tarotSession.getSnapshot()));
+      return;
+    }
+
+    if (request.method === 'GET' && request.url?.startsWith('/api/tarot/voice/')) {
+      void lunaVoice(new URL(request.url, 'http://localhost'), request, response);
       return;
     }
 

@@ -103,9 +103,11 @@ function makeArm(avatar, side, upper, lower, hand, fingers) {
 
   return {
     bones: [upper, lower, hand],
-    pose(wrist, gripOrientation, twist, grip, fan, pinch) {
+    pose(wrist, gripOrientation, twist, grip, fan, pinch, reach = 0) {
       avatar.getWorldQuaternion(avatarOrientation);
       avatar.worldToLocal(upper.getWorldPosition(shoulder)).multiplyScalar(MODEL_SCALE).add(avatar.position);
+      pole.y = -.65 + .44 * reach;
+      pole.z = .43 + 1.18 * reach;
       const elbow = solveElbow(shoulder, wrist, side, lengths, pole);
       poseSegment(upper, upperRest, upperAxis, shoulder, elbow);
       poseSegment(lower, lowerRest, lowerAxis, elbow, wrist);

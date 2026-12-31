@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { Matrix4, Texture, Vector3 } from 'three';
+import { Matrix4, Quaternion, Texture, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createMrsClausReader } from '../../../src/tarot/TarotReaderMrsClaus.js';
 import { poseReader, READER_MOTIONS } from '../../../src/tarot/TarotReaderMotion.js';
@@ -84,7 +84,7 @@ test('Mrs. Claus deals to all slots without stretching a sleeve or jumping at re
         if (wasVisible && model.drawn.visible) {
           assert.ok(current.distanceTo(previous) < .075, `spread ${count}, slot ${slot + 1}, frame ${frame}`);
         }
-        if (frame === 208) slots.push(current.toArray());
+        if (frame === 224) slots.push(current.toArray());
         wasVisible = model.drawn.visible;
         previous.copy(current);
       }
@@ -93,6 +93,47 @@ test('Mrs. Claus deals to all slots without stretching a sleeve or jumping at re
     assert.equal(new Set(slots.map(([x, , z]) => `${x.toFixed(2)}, ${z.toFixed(2)}`)).size, count);
     assert.ok(slots.every(([, y]) => Math.abs(y - 1.147) < .008));
   }
+});
+
+test('the fifth card rests face down, then turns on the felt within fingertip reach', async () => {
+  const model = await loadRig();
+  const skin = model.skin;
+  const indices = skin.geometry.getAttribute('skinIndex');
+  const weights = skin.geometry.getAttribute('skinWeight');
+  const pads = new Set(skin.skeleton.bones.flatMap((bone, i) => /^LeftHand_(Index|Thumb)_[23]$/.test(bone.name) ? [i] : []));
+  const samples = [];
+  for (let i = 0; i < indices.count; i += 7) {
+    if (pads.has(indices.getX(i)) && weights.getX(i) > .3) samples.push(i);
+  }
+  assert.ok(samples.length > 80);
+  const { halfWidth, halfLength } = LUNA_CARD_SIZE;
+  const orientation = new Quaternion();
+  const center = new Vector3();
+  const point = new Vector3();
+  const pivot = new Vector3();
+  const fromSkin = new Matrix4();
+  for (const t of [.684, .70, .74, .78, .82, .86, .90, .906]) {
+    poseReader(model, 'DEAL', t * READER_MOTIONS.DEAL.duration / 1000, 4, 5, 0);
+    model.root.updateMatrixWorld(true);
+    model.drawn.getWorldQuaternion(orientation);
+    model.drawn.getWorldPosition(center);
+    point.set(-halfWidth, 0, 0).applyQuaternion(orientation).add(center);
+    if (t === .684) {
+      assert.ok(Math.abs(center.y - 1.147) < .002);
+      pivot.copy(point);
+    } else {
+      assert.ok(pivot.distanceTo(point) < .002, 'The felt edge remains fixed during the turn');
+    }
+    fromSkin.copy(model.drawn.matrixWorld).invert().multiply(skin.matrixWorld);
+    let closest = Infinity;
+    for (const i of samples) {
+      skin.getVertexPosition(i, point).applyMatrix4(fromSkin);
+      closest = Math.min(closest, Math.hypot(Math.max(0, Math.abs(point.x) - halfWidth), point.y,
+        Math.max(0, Math.abs(point.z) - halfLength)));
+    }
+    assert.ok(closest < .037, `The fingers guide the fifth card at ${t}; gap ${closest.toFixed(3)}`);
+  }
+  assert.ok(new Vector3(0, 1, 0).applyQuaternion(orientation).y < -.99);
 });
 
 test('the clothed torso, hands and thin card props clear each other at sampled frames', async () => {
@@ -139,7 +180,7 @@ test('the clothed torso, hands and thin card props clear each other at sampled f
         profile.copy(point).applyMatrix4(toTorso);
         const chest = torso.get(cell(profile.x, profile.y));
         assert.ok(!chest || profile.z < chest[0] + .016 || profile.z > chest[1] - .016,
-          `${motion} slot ${index + 1} frame ${frame} reaches inside the torso`);
+          `${motion} ${count}-card slot ${index + 1} frame ${frame}: ${skin.skeleton.bones[ids.getX(vertex)].name} reaches inside the torso`);
         for (const [transform, thickness, name] of cardTransforms) {
           profile.copy(point).applyMatrix4(transform);
           const depth = Math.min(profile.y, thickness - profile.y,

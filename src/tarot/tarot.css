@@ -17,6 +17,9 @@
 
 
 .tarot-host-stage{display:grid;width:100%;gap:10px}
+.luna-voice-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#d2c6ae}
+.luna-voice-controls .tarot-button{min-height:26px;padding:3px 8px;font-size:9px}
+.luna-voice-controls small{font-size:9px}
 .tarot-host-table{position:relative;padding:10px 10px 12px;border:1px solid rgba(221,190,131,.2);border-radius:11px;background:linear-gradient(160deg,rgba(57,43,51,.95),rgba(21,19,31,.98));box-shadow:0 10px 28px rgba(0,0,0,.22),inset 0 0 30px rgba(201,163,101,.05);transform:rotateX(1deg);transform-origin:top center}
 .tarot-host-table:before{position:absolute;z-index:0;content:"";inset:5px;border:1px solid rgba(221,190,131,.08);border-radius:8px;pointer-events:none}
 .tarot-host-table-header{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 2px 9px;color:#c9ad7b;font-size:7px;letter-spacing:.8px}

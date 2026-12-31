@@ -7,13 +7,13 @@ export const READER_MOTIONS = {
   GREET: { label: 'Chào người xem', clip: 'Greeting', duration: 2280 },
   SHUFFLE: { label: 'Xáo bài', clip: 'Shuffle', duration: 2620 },
   DRAW: { label: 'Rút bài', clip: 'Draw', duration: 1660 },
-  DEAL: { label: 'Chia và lật bài', clip: 'DealAndReveal', duration: 2540 },
+  DEAL: { label: 'Chia và lật bài', clip: 'DealAndReveal', duration: 3460 },
   PRESENT: { label: 'Giới thiệu trải bài', clip: 'Present', duration: 2180 },
   CLOSE: { label: 'Kết lượt', clip: 'Close', duration: 1940 },
 };
 
 // The overlay starts its card flip as Luna turns the prop over on the table.
-export const DEAL_REVEAL_MS = 1740;
+export const DEAL_REVEAL_MS = 2770;
 export const DEAL_MS = READER_MOTIONS.DEAL.duration;
 
 const UP = vector(0, 1, 0);

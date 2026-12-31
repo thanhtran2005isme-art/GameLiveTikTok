@@ -57,6 +57,7 @@
 10. [ ] Verify capture and runtime performance in TikTok LIVE Studio.
 11. [x] Integrate the selected Grab3D Mrs. Claus rig on both Tarot routes and adapt the existing deal cues to its wrists.
 12. [x] Add finger skin weights, blink and speech shapes, and revise the deck and hand paths for the three- and five-card spreads.
+13. [x] Lead the turn with the hand and add locally generated Vietnamese narration for greetings and revealed readings.
 
 ## P4 — Production readiness
 

@@ -15,6 +15,7 @@ npm ci
 npm run dev
 ```
 
+- Run `npm run setup:luna-voice` once to install the local Vietnamese voice. The setup downloads about 64 MB and requires `tar`.
 - Tarot Dashboard: http://127.0.0.1:5173/
 - 9:16 live overlay: http://127.0.0.1:5173/tarot-live
 - Madame Luna preview, close-up camera and GLB export: http://127.0.0.1:5173/tarot-host-test
@@ -85,7 +86,7 @@ CI validation: [run 52700683366](https://github.com/thanhtran2005isme-art/GameLi
 ## P3 host and dealing
 
 - Madame Luna uses the rigged [Mrs. Claus model by Grab3D](https://grab3d.com/models/characters/mrs-claus/) under CC0, with 30 additional finger bones and seven facial shapes for speech, blinking and expression. [Asset credits and rebuild instructions](public/assets/tarot/host/README.md).
-- The host reaches around the costume with fixed-length arm segments. The slimmer deck has layered paper edges. The deal carries the card to the selected slot and eases from finger contact to the turn on the felt.
-- The preview plays and exports seven clips with the selected deal slot, including the finger animation and facial shape tracks. **Thử lời chào** uses the browser's Vietnamese voice when installed. The previous procedural host provides a local fallback if the GLB fails to load.
+- The host reaches around the costume with fixed-length arm segments. It puts the card face down, then lifts the free edge with a fingertip while the opposite edge rests on the felt. The preview plays and exports seven clips with the selected deal slot.
+- **Thử lời chào** and **Đọc thử trải bài** play Lu Na's local Vietnamese voice. In **LIVE**, click **Bật giọng Lu Na** once per page so the browser can play sound. The mouth follows the audio clock and syllable shapes while the host greets and reads the revealed cards.
 - The overlay greets and shuffles at the start of a reading. It begins one deal for each server-authorized reveal and flips the HTML card during the prop turn. PREMIUM lays out five cards in one row for 9:16 capture.
-- Lip motion in the overlay follows the scripted cues. TikTok LIVE Studio capture and audio-driven speech for live readings remain open.
+- The voice runs locally with Sherpa-ONNX and VAIS1000. It uses the revealed interpretation and skips viewer names and questions in voice synthesis. TikTok LIVE Studio capture remains open.

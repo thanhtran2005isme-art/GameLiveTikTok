@@ -137,3 +137,9 @@
 - Revised the shoulder, wrist and card paths throughout the seven cues. The fifth card follows a continuous path from the hand to its place on the felt. The deck is about 60% thinner and has distinct paper edges.
 - Added pose sampling for hand, sleeve and card clearance across all cues and both valid spreads. The preview exports the chosen deal slot with the new finger and face tracks.
 - Passed 108 tests, TypeScript typecheck and production build. Chrome WebGL played all seven cues and five deal positions, checked the fifth deal and blink at fixed times, exported the 54-joint GLB, completed both 9:16 spreads, and loaded the fallback with the GLB blocked. The test browser had no Vietnamese voice installed, so the greeting was checked visually. LIVE Studio capture remains pending.
+
+## P3 — Hand-led turn and Vietnamese narration
+
+- Separated pickup, placement, turn and release. The card settles face down first. Its opposite edge stays supported by the felt as the index and thumb guide the free edge. Added a regression test for the fifth slot's contact and hinge position, with the sampled reach and sleeve checks retained for both spreads.
+- Added local VAIS1000 synthesis and Web Audio playback. The preview plays a greeting and a sample reading, and the overlay starts the revealed reading after the last deal. The server streams reading audio sentence by sentence while the scene drives the mouth from the sound envelope and Vietnamese syllable shapes.
+- Verified 110 tests, TypeScript typecheck and build. Chrome played all seven actions and exported a 54-joint GLB. Chrome audio checks played the full greeting and sample, verified an authorized LIVE reading continued after the operator completed the ticket, and rejected audio requests before the spread was revealed. LIVE Studio capture remains pending.

@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import type { TarotReadingResult } from '../../shared/tarot-types';
+import { LUNA_GREETING_LINES, lunaReadingLines } from '../../shared/luna-voice';
 import TarotReaderCanvas from './TarotReaderCanvas';
 import { DEAL_REVEAL_MS, READER_MOTIONS, type ReaderMotion } from './TarotReaderModel.js';
+import { useLunaVoice } from './useLunaVoice';
 
 interface TarotHostStageProps {
   reading: TarotReadingResult | null;
@@ -15,6 +17,8 @@ interface StageCue {
 }
 
 export default function TarotHostStage({ reading, active, revealedCardCount }: TarotHostStageProps) {
+ const [voiceEnabled, setVoiceEnabled] = useState(false);
+ const { enable, play, stop, mouth, voiceState, voiceError } = useLunaVoice();
  const cardCount = reading?.cardCount ?? 0;
  const [cue, setCue] = useState<StageCue>({ motion: active ? 'GREET' : 'IDLE', cardIndex: 0 });
  const [flipped, setFlipped] = useState(active ? 0 : cardCount);
@@ -29,47 +33,97 @@ export default function TarotHostStage({ reading, active, revealedCardCount }: T
    setWasActive(active);
  }
  const target = Math.min(cardCount, Math.max(0, revealedCardCount));
- const visibleCardCount = active ? Math.min(flipped, target) : cardCount;
+ const finishing = active || wasActive;
+ const visibleCardCount = finishing ? Math.min(flipped, target) : cardCount;
  const { motion, cardIndex } = cue;
+ const speechCue = voiceEnabled && (motion === 'GREET' || motion === 'PRESENT') ? motion : null;
+ const prepareReading = voiceEnabled && Boolean(readingId) && cardCount > 0 && target === cardCount;
 
  useEffect(() => {
-   if (wasActive && !active) {
-     setWasActive(false);
-     setCue({ motion: 'CLOSE', cardIndex: 0 });
+   if (!prepareReading || !readingId) return;
+   const controller = new AbortController();
+   void fetch('/api/tarot/voice/reading?id=' + encodeURIComponent(readingId) + '&part=0', { signal: controller.signal })
+     .then(response => response.body?.cancel()).catch(() => undefined);
+   return () => controller.abort();
+ }, [prepareReading, readingId]);
+
+ useEffect(() => {
+   if (motion === 'IDLE' || (!finishing && motion !== 'CLOSE')) return;
+   let current = true;
+   let elapsed = false;
+   let voiceDone = !speechCue;
+   function advance() {
+     if (current && elapsed && voiceDone) {
+       setCue({ motion: motion === 'GREET' ? 'SHUFFLE' : 'IDLE', cardIndex: 0 });
+     }
    }
- }, [active, wasActive]);
-
- useEffect(() => {
-   if (motion === 'IDLE' || (!active && motion !== 'CLOSE')) return;
    const reveal = motion === 'DEAL'
      ? window.setTimeout(() => setFlipped(cardIndex + 1), DEAL_REVEAL_MS)
      : undefined;
    const end = window.setTimeout(() => {
-     setCue({ motion: motion === 'GREET' ? 'SHUFFLE' : 'IDLE', cardIndex: 0 });
+     elapsed = true;
+     advance();
    }, READER_MOTIONS[motion].duration);
+   if (speechCue && reading) {
+     const narration = speechCue === 'GREET'
+       ? play('greeting', LUNA_GREETING_LINES)
+       : play('reading?id=' + encodeURIComponent(reading.id), lunaReadingLines(reading));
+     void narration.then(() => { voiceDone = true; advance(); });
+   } else {
+     voiceDone = true;
+   }
    return () => {
+     current = false;
      window.clearTimeout(reveal);
      window.clearTimeout(end);
+     if (speechCue) stop();
    };
- }, [active, cardIndex, motion, readingId]);
+ // The reading's script is immutable for this ID. Snapshot updates must not restart a spoken cue.
+ }, [finishing, cardIndex, motion, readingId, speechCue, play, stop]);
 
  useEffect(() => {
-   if (!active || motion !== 'IDLE') return;
+   if (!finishing || motion !== 'IDLE') return;
    if (visibleCardCount < target) {
      setCue({ motion: 'DEAL', cardIndex: visibleCardCount });
    } else if (visibleCardCount === cardCount && !presented) {
      setPresented(true);
      setCue({ motion: 'PRESENT', cardIndex: 0 });
+   } else if (!active && wasActive) {
+     setWasActive(false);
+     setCue({ motion: 'CLOSE', cardIndex: 0 });
    }
- }, [active, cardCount, motion, presented, target, visibleCardCount]);
+ }, [active, finishing, cardCount, motion, presented, target, visibleCardCount, wasActive]);
 
  const cards = reading?.cards ?? [];
  const progress = visibleCardCount;
+
+ async function toggleVoice() {
+   if (voiceEnabled) {
+     stop();
+     setVoiceEnabled(false);
+   } else if (await enable()) {
+     setVoiceEnabled(true);
+     if (active && progress === cardCount && cardCount > 0 && motion === 'IDLE') {
+       setPresented(true);
+       setCue({ motion: 'PRESENT', cardIndex: 0 });
+     }
+   }
+ }
+
  return (
    <div className="tarot-host-stage">
      <div className="luna-scene">
-       <TarotReaderCanvas motion={motion} index={cardIndex} count={reading?.cardCount ?? 3} replay={reading?.id} />
+       <TarotReaderCanvas motion={motion} index={cardIndex} count={reading?.cardCount ?? 3} replay={reading?.id}
+         readMouth={speechCue ? mouth : null} />
        <div className="luna-scene-label"><strong>Madame Luna</strong>{motion !== 'IDLE' && <small>{READER_MOTIONS[motion].label}</small>}</div>
+     </div>
+     <div className="luna-voice-controls">
+       <button type="button" className="tarot-button" aria-pressed={voiceEnabled} onClick={() => void toggleVoice()}>
+         {voiceEnabled ? 'Tắt giọng Lu Na' : 'Bật giọng Lu Na'}
+       </button>
+       {voiceState === 'loading' && <small role="status">Đang chuẩn bị giọng đọc…</small>}
+       {voiceState === 'playing' && <small role="status">Lu Na đang nói</small>}
+       {voiceError && <small role="status">{voiceError}</small>}
      </div>
       {reading ? (
         <div className="tarot-host-table">

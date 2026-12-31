@@ -3,11 +3,10 @@ import { Float32BufferAttribute, MathUtils } from 'three';
 const smooth = MathUtils.smoothstep;
 const bell = (value, center, inner, outer) => 1 - smooth(Math.abs(value - center), inner, outer);
 const LINES = {
-  GREET: { text: 'Chào con, Luna đây.', words: ['Chào', 'con', 'Lu', 'na', 'đây'], times: [.18, .31, .50, .64, .77, .91] },
+  GREET: { words: ['Chào', 'con', 'Lu', 'na', 'đây'], times: [.18, .31, .50, .64, .77, .91] },
   PRESENT: { words: ['Mình', 'cùng', 'xem', 'bài', 'nhé'], times: [.14, .28, .43, .58, .74, .92] },
   CLOSE: { words: ['Hẹn', 'gặp', 'lại', 'con'], times: [.19, .36, .52, .69, .90] },
 };
-export const LUNA_GREETING = LINES.GREET.text;
 
 export function lunaMouth(motion, progress) {
   const line = LINES[motion];

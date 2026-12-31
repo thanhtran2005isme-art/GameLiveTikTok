@@ -10,3 +10,4 @@ dist/
 .vscode/
 # Local diagnostic logs from run.bat (never commit user environment logs)
 logs/
+.luna-voice/

@@ -32,7 +32,8 @@
 | 9:16 Live Overlay | Done | Receives snapshots and reveals cards one by one |
 | Host stage | P3 | Grab3D Mrs. Claus adapted as Luna with plum velvet, crescent brooch and seven clips |
 | 3D card presentation | P3 | Card prop draws, travels and turns in WebGL; HTML card flips on the timed reveal cue |
-| Articulated 3D host | P3 | Fixed-length arm IK, 30 finger joints, thin layered deck, independent blinks and mouth shapes in the GLB export |
+| Articulated 3D host | P3 | Fixed-length arm IK, weighted fingers, a hand-led flip on the felt, blinking and mouth shapes |
+| Vietnamese narration | P3 | Local VAIS1000 greeting and revealed readings with mouth motion driven by Web Audio |
 | Tests | Passed locally | Queue and Socket.IO integration, local GLB retargeting, motion cues and fallback portrait |
 
 ## P2 behavior
@@ -66,7 +67,7 @@
 
 ## Not implemented
 
-- Audio-driven speech for live readings. Scripted cues move the lips during greeting, presentation and closing. Preview audio uses an installed Vietnamese browser voice.
+- Automatic voice activation after page navigation. The operator enables audio in the live overlay before starting a reading.
 - Real TikTok LIVE event integration.
 - Persistent database storage; queue state is in memory and resets when the server restarts.
 - Authentication for remote administration; keep the backend bound to localhost during simulation.

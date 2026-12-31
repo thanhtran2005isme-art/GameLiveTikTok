@@ -75,4 +75,4 @@ P3 prototype CI: [run 52713823473](https://github.com/thanhtran2005isme-art/Game
 
 - The overlay and `/tarot-host-test` load the locally adapted Grab3D Mrs. Claus GLB. The preview plays and exports seven Tarot clips retargeted to the body skeleton. The original procedural host is the model-loading fallback.
 - The active sequence greets, shuffles and deals each card authorized by the server. The HTML card flips during the prop turn and remains usable through the WebGL fallback.
-- The adapted host has weighted finger joints, independent blinks and scripted mouth poses. Audio-driven speech for live readings and TikTok LIVE Studio capture remain open.
+- The adapted host uses weighted finger joints and a felt-supported turn. Local VAIS1000 narration plays after an operator enables audio, with lip movement driven by the playback clock. The voice route reads a spread after the server authorizes all its cards. TikTok LIVE Studio capture remains open.
