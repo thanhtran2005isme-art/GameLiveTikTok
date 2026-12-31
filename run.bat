@@ -37,7 +37,7 @@ echo [INFO] Dashboard: http://127.0.0.1:5173/
 echo [INFO] LIVE:      http://127.0.0.1:5173/tarot-live
 echo [INFO] 3D Preview: http://127.0.0.1:5173/tarot-host-test
 echo [INFO] Health:    http://127.0.0.1:3001/api/health
-echo [INFO] Mode:      Simulation / manual TikTok LIVE connection
+echo [INFO] Mode:      TikTok LIVE (manual connection)
 echo [INFO] Database: data\tarot.sqlite (default)
 echo [TIP] Voice setup (once): npm run setup:luna-voice
 echo [TIP] Capture the LIVE overlay window in TikTok LIVE Studio.

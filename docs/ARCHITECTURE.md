@@ -3,7 +3,7 @@
 ## Target flow
 
 ```text
-Simulation Mode (current)     TikTok LIVE (manual connection)
+Simulation (tests only)     TikTok LIVE (manual connection)
             \                    /
              -> Normalized Live Event
                          |
@@ -49,7 +49,7 @@ Simulation Mode (current)     TikTok LIVE (manual connection)
 
 - `server/src/tarot/TarotSession.ts`: owns QueueManager + ReadingEngine and controls the active reading, revealed-card count and last completed reading.
 - `server/src/createGameServer.ts`: publishes `tarot:snapshot`, accepts comment/gift/admin Socket.IO events and exposes `GET /api/tarot/snapshot`.
-- `src/tarot/TarotDashboard.tsx`: local comment/gift simulator, two queue lanes and Next/Reveal Next/Finish controls.
+- `src/tarot/TarotDashboard.tsx`: real TikTok event feed, two queue lanes and Next/Reveal Next/Finish controls.
 - `src/tarot/TarotLiveOverlay.tsx`: vertical 9:16 overlay. It renders only the first `revealedCardCount` cards from the authoritative reading snapshot. The overlay styles are in `src/tarot/tarot-live.css`. Both fonts are served locally with their license notices.
 
 ## Session contract
@@ -63,7 +63,7 @@ Simulation Mode (current)     TikTok LIVE (manual connection)
 - `finishActive()` completes the ticket and retains the last reading for the overlay.
 - Gifts during an active reading apply to another waiting ticket or become pending credit; the active reading is not mutated.
 
-The Tarot runtime supports local simulation and manually initiated TikTok LIVE input. Runtime state persists in local SQLite.
+The Tarot runtime supports manually initiated TikTok LIVE input; synthetic input is restricted to automated test fixtures. Runtime state persists in local SQLite.
 
 - PREMIUM card interpretations include extra per-position context and a more detailed reflective next-step prompt; FREE/PRIORITY use concise standard interpretations.
 
@@ -117,3 +117,7 @@ P4.5 local persistence: Node 22.13+ (22.x) or 24+ built-in node:sqlite. Runtime 
 ## Windows operator environment (2026-12-31)
 
 Windows is now the primary development and broadcast environment for the Tarot branch, with native TikTok LIVE Studio. Keep Linux compatibility and Linux CI; no game, queue, connector, voice or database engine rewrite is required. Use native Windows Node.js 22.13+ (22.x) or 24+ and a fresh npm install; do not copy Linux node_modules. Use run.bat or npm run dev; install the local VAIS1000 voice with npm run setup:luna-voice and Windows tar.exe. Use a separate Chrome/Edge window at /tarot-live, enable Lu Na voice, capture only that window in a portrait scene and verify application/system audio in LIVE Studio. SQLite is local and excluded from Git; stop the old backend and copy the database directory (including any remaining WAL/SHM) if retaining existing data. Never overwrite an existing database without a backup. Do not broadcast or connect a real account automatically. Windows desktop voice/WebGL/LIVE Studio and actual TikTok LIVE still need P4.6 validation.
+
+## P4.6 — LIVE-only operator dashboard (2026-12-31)
+
+P4.6 operator change: Tarot Dashboard now accepts live TikTok input only. Removed the simulated comment form and gift buttons; kept manual reading controls, AUTO, real event feed, queue fairness and SQLite. Runtime rejects old simulated Tarot socket requests with SIMULATION_DISABLED (even while disconnected). Internal integration tests can explicitly opt in via createGameServer({ enableTarotSimulationForTests: true }); that test-only option is not exposed through the runtime, UI or environment and is blocked while the TikTok connection is not DISCONNECTED. Existing database entries are deliberately preserved; use a separate test database if needed. Boss Battle simulation and branch main remain unchanged.

@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import type { ClientToServerEvents, ServerToClientEvents, TarotTikTokControlResult, TarotTikTokSnapshot } from '../../shared/types';
-import { TAROT_TOPICS, TAROT_TOPIC_LABELS as TOPIC_LABELS, type TarotAutoCommand, type TarotAutoSnapshot, type TarotReadingCard, type TarotSessionOperationResult, type TarotSessionSnapshot, type TarotTopic, type TarotTier } from '../../shared/tarot-types';
+import { TAROT_TOPIC_LABELS as TOPIC_LABELS, type TarotAutoCommand, type TarotAutoSnapshot, type TarotReadingCard, type TarotSessionOperationResult, type TarotSessionSnapshot, type TarotTier } from '../../shared/tarot-types';
 
 type TarotSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 const EMPTY_SNAPSHOT: TarotSessionSnapshot = {
@@ -43,7 +43,7 @@ function TikTokActivityRow({ item }: { item: TarotTikTokSnapshot['recentEvents']
         {user?.username && <small>@{user.username}</small>}
         <p>{item.text}</p>
         {item.commentOutcome && <small className={'tarot-tiktok-kind kind-' + (item.commentOutcome.status === 'QUEUED' ? 'chat' : item.commentOutcome.status === 'IGNORED' ? 'member' : 'gift')}>{item.commentOutcome.status === 'QUEUED' ? 'ĐÃ XẾP HÀNG' : item.commentOutcome.status === 'IGNORED' ? 'CHAT THƯỜNG' : item.commentOutcome.status === 'COOLDOWN' ? 'CHỜ 5 GIÂY' : 'KHÔNG XẾP HÀNG'} · {item.commentOutcome.topic ? TOPIC_LABELS[item.commentOutcome.topic] + ' · ' : ''}{item.commentOutcome.message}</small>}
-        {item.giftOutcome && <small className={'tarot-tiktok-kind kind-' + (item.giftOutcome.status === 'REJECTED' || item.giftOutcome.status === 'DUPLICATE' ? 'gift' : 'chat')}>{item.giftOutcome.status === 'PENDING' ? 'QUÀ CHỜ CÂU HỎI' : item.giftOutcome.status === 'UPGRADED' ? 'ĐÃ NÂNG CẤP' : item.giftOutcome.status === 'APPLIED' ? 'ĐÃ CỘNG QUÀ' : item.giftOutcome.status === 'DUPLICATE' ? 'TRÙNG SỰ KIỆN' : item.giftOutcome.status === 'REJECTED' ? 'KHÔNG CỘNG QUÀ' : 'GHI NHẬN'}{item.giftOutcome.tier ? ' · ' + item.giftOutcome.tier : ''} · {item.giftOutcome.message}</small>}
+        {item.giftOutcome && <small className={'tarot-tiktok-kind kind-' + (item.giftOutcome.status === 'REJECTED' || item.giftOutcome.status === 'DUPLICATE' ? 'gift' : 'chat')}>{item.giftOutcome.status === 'PENDING' ? 'NGƯỜI CÓ QUÀ CHỜ' : item.giftOutcome.status === 'UPGRADED' ? 'ĐÃ NÂNG CẤP' : item.giftOutcome.status === 'APPLIED' ? 'ĐÃ CỘNG QUÀ' : item.giftOutcome.status === 'DUPLICATE' ? 'TRÙNG SỰ KIỆN' : item.giftOutcome.status === 'REJECTED' ? 'KHÔNG CỘNG QUÀ' : 'GHI NHẬN'}{item.giftOutcome.tier ? ' · ' + item.giftOutcome.tier : ''} · {item.giftOutcome.message}</small>}
         {item.gift && <small>{item.gift.totalDiamonds === null ? 'Không có dữ liệu xu' : item.gift.totalDiamonds + ' xu'} · {item.gift.repeatCount ?? '?'} món</small>}
       </div>
       <time>{new Date(item.createdAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</time>
@@ -52,19 +52,6 @@ function TikTokActivityRow({ item }: { item: TarotTikTokSnapshot['recentEvents']
 }
 
 const TIER_LABELS: Record<TarotTier, string> = { FREE: 'Miễn phí', PRIORITY: 'Ưu tiên', PREMIUM: 'Premium' };
-const GIFTS = [
-  { coins: 1, label: 'Hoa hồng', tone: 'rose' },
-  { coins: 5, label: 'Quà 5 xu', tone: 'violet' },
-  { coins: 10, label: 'Quà 10 xu', tone: 'gold' },
-  { coins: 20, label: 'Quà 20 xu', tone: 'gold' },
-  { coins: 50, label: 'Quà 50 xu', tone: 'premium' },
-];
-
-function eventId(prefix: string): string {
-  const uuid = globalThis.crypto?.randomUUID?.();
-  return prefix + '-' + (uuid ?? Date.now().toString(36) + '-' + Math.random().toString(36).slice(2));
-}
-
 function operationMessage(result: TarotSessionOperationResult): string {
   return result.message || (result.accepted ? 'Đã xử lý.' : 'Không thể xử lý yêu cầu.');
 }
@@ -143,10 +130,6 @@ export default function TarotDashboard() {
   const viewerFresh = connected && tiktokSnapshot.status.state === 'CONNECTED' && viewerAge !== null && viewerAge <= 30;
   useEffect(() => { const timer = window.setInterval(() => setClock(Date.now()), 1000); return () => window.clearInterval(timer); }, []);
   useEffect(() => { if (feedRef.current) feedRef.current.scrollTop = 0; }, [feedFilter]);
-  const [displayName, setDisplayName] = useState('Viewer_01');
-  const [topic, setTopic] = useState<TarotTopic>('LOVE');
-  const [question, setQuestion] = useState('');
-  const [repeatCount, setRepeatCount] = useState(1);
   const [notice, setNotice] = useState('Đang kết nối Tarot Server...');
   const [noticeError, setNoticeError] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -199,37 +182,6 @@ export default function TarotDashboard() {
     });
   };
 
-  const submitComment = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const socket = socketRef.current;
-    if (!socket?.connected) { setNotice('Backend chưa kết nối.'); setNoticeError(true); return; }
-    if (!displayName.trim() || !question.trim()) { setNotice('Hãy nhập nickname và câu hỏi.'); setNoticeError(true); return; }
-    setBusy(true);
-    socket.emit('tarot:comment:send', {
-      eventId: eventId('tarot-comment'),
-      displayName: displayName.trim(),
-      topic,
-      question: question.trim(),
-    }, (result) => {
-      handleResult(result);
-      if (result.accepted) setQuestion('');
-    });
-  };
-
-  const sendGift = (coins: number, label: string) => {
-    const socket = socketRef.current;
-    if (!socket?.connected) { setNotice('Backend chưa kết nối.'); setNoticeError(true); return; }
-    if (!displayName.trim()) { setNotice('Hãy nhập nickname người tặng quà.'); setNoticeError(true); return; }
-    setBusy(true);
-    socket.emit('tarot:gift:send', {
-      eventId: eventId('tarot-gift'),
-      displayName: displayName.trim(),
-      giftName: label,
-      coinValue: coins,
-      repeatCount,
-    }, handleResult);
-  };
-
   const refreshHistory = async () => {
     try {
       const response = await fetch('/api/tarot/history', { cache: 'no-store' });
@@ -276,7 +228,7 @@ export default function TarotDashboard() {
       </header>
 
       <section className="tarot-intro">
-        <div><span className="tarot-kicker">P4.4 · TIKTOK LIVE + SIMULATION</span><h1>Điều khiển <em>Tarot LIVE</em></h1><p>Nhận sự kiện TikTok LIVE thật hoặc dùng chế độ giả lập để kiểm tra hàng chờ và trải bài.</p></div>
+        <div><span className="tarot-kicker">P4.6 · TIKTOK LIVE</span><h1>Điều khiển <em>Tarot LIVE</em></h1><p>Nhận comment và quà trực tiếp từ TikTok LIVE, theo dõi hàng chờ và điều khiển trải bài.</p></div>
         <div className="tarot-stats">
           <div><small>ĐANG CHỜ</small><strong>{queue.waitingCount}</strong></div>
           <div><small>ĐÃ HOÀN TẤT</small><strong>{snapshot.completedCount}</strong></div>
@@ -301,7 +253,7 @@ export default function TarotDashboard() {
 
       <section className="tarot-panel tarot-tiktok-panel">
         <header className="tarot-panel-heading">
-          <div><span className="tarot-kicker">P4.4 · REAL TIKTOK LIVE INPUT</span><h2>Kết nối TikTok LIVE</h2></div>
+          <div><span className="tarot-kicker">P4.6 · REAL TIKTOK LIVE INPUT</span><h2>Kết nối TikTok LIVE</h2></div>
           <span className={'tarot-tiktok-state state-' + tiktokSnapshot.status.state.toLowerCase()}>{tiktokSnapshot.status.state}</span>
         </header>
         <div className="tarot-tiktok-connect-row">
@@ -357,28 +309,7 @@ export default function TarotDashboard() {
       <section className="tarot-workspace">
         <div className="tarot-left-column">
           <section className="tarot-panel">
-            <header className="tarot-panel-heading"><div><span className="tarot-kicker">01 · VIEWER COMMENT</span><h2>Giả lập bình luận đăng ký</h2></div><span className="tarot-tag">FREE AVAILABLE</span></header>
-            <form className="tarot-form" onSubmit={submitComment}>
-              <label>Nickname người xem<input value={displayName} onChange={e => setDisplayName(e.target.value)} maxLength={80} placeholder="Ví dụ: Viewer_01" /></label>
-              <label>Chủ đề<select value={topic} onChange={e => setTopic(e.target.value as TarotTopic)}>{TAROT_TOPICS.map(value => <option key={value} value={value}>{TOPIC_LABELS[value]}</option>)}</select></label>
-              <label className="tarot-question-field">Câu hỏi<textarea value={question} onChange={e => setQuestion(e.target.value)} maxLength={500} rows={3} placeholder="Ví dụ: Người ấy có thật lòng với mình không?" /></label>
-              <div className="tarot-form-footer"><small>Không cần họ tên thật, ngày sinh hay thông tin riêng tư.</small><button className="tarot-button tarot-button-primary" type="submit" disabled={!connected || busy}>GỬI COMMENT · FREE 3 LÁ</button></div>
-            </form>
-            <div className="tarot-comment-examples"><strong>Ví dụ comment:</strong><code>LOVE | Người ấy có thật lòng với mình?</code><code>CAREER | Có nên đổi công việc?</code></div>
-          </section>
-
-          <section className="tarot-panel">
-            <header className="tarot-panel-heading"><div><span className="tarot-kicker">02 · GIFT SIMULATOR</span><h2>Giả lập người xem tặng quà</h2></div><span className="tarot-tag tarot-tag-gold">COIN VALUE</span></header>
-            <div className="tarot-gift-description">Quà được gắn với nickname đang nhập ở trên. Nếu người đó có ticket đang chờ, quà nâng cấp ticket cũ nhất; nếu không, xu được giữ cho comment tiếp theo.</div>
-            <label className="tarot-repeat-field">Số lần lặp<input type="number" min={1} max={100000} value={repeatCount} onChange={e => setRepeatCount(Math.max(1, Math.min(100000, Number(e.target.value) || 1)))} /></label>
-            <div className="tarot-gift-grid">
-              {GIFTS.map(gift => <button key={gift.coins} className={'tarot-gift-button gift-' + gift.tone} onClick={() => sendGift(gift.coins, gift.label)} disabled={!connected || busy}><strong>{gift.coins} xu</strong><span>{gift.label}</span><small>{gift.coins * repeatCount} xu tổng</small></button>)}
-            </div>
-            <p className="tarot-simulator-note">Đây là giá trị xu giả lập để kiểm thử ngưỡng 1–9 xu = PRIORITY và từ 10 xu = PREMIUM; không phải mapping quà TikTok thật.</p>
-          </section>
-
-          <section className="tarot-panel">
-            <header className="tarot-panel-heading"><div><span className="tarot-kicker">03 · READING CONTROL</span><h2>Điều khiển lượt bói</h2></div><span className="tarot-tag">{reading ? 'READING ACTIVE' : 'READY'}</span></header>
+            <header className="tarot-panel-heading"><div><span className="tarot-kicker">READING CONTROL</span><h2>Điều khiển lượt bói</h2></div><span className="tarot-tag">{reading ? 'READING ACTIVE' : 'READY'}</span></header>
             {reading ? (
               <div className="tarot-active-reading">
                 <div className="tarot-active-heading"><div><small>ĐANG XEM CHO</small><strong>{reading.displayName}</strong></div><span className={'tarot-tier tarot-tier-' + reading.tier.toLowerCase()}>{TIER_LABELS[reading.tier]} · {reading.cardCount} LÁ</span></div>
@@ -417,7 +348,7 @@ export default function TarotDashboard() {
           )}
         </aside>
       </section>
-      <footer className="tarot-footer"><span>TAROT LIVE · P4.5 SQLITE</span><span>{tiktokSnapshot.status.state === 'CONNECTED' ? 'TIKTOK LIVE CONNECTED' : 'SIMULATION AVAILABLE'}</span></footer>
+      <footer className="tarot-footer"><span>TAROT LIVE · P4.5 SQLITE</span><span>{tiktokSnapshot.status.state === 'CONNECTED' ? 'TIKTOK LIVE CONNECTED' : 'TIKTOK LIVE DISCONNECTED'}</span></footer>
     </main>
   );
 }

@@ -38,7 +38,7 @@ Read `docs/NEXT_STEPS.md`, `docs/PROJECT_STATUS.md`, `docs/AI_HANDOFF_PROMPT.md`
 - The server owns queue and reading state. Clients render server-authoritative snapshots.
 - Use stable platform IDs as strings and validate untrusted inputs.
 - Keep event ID deduplication and queue behavior deterministic and tested.
-- Simulation Mode first. Do not connect real TikTok LIVE until explicitly requested.
+- Tarot operator runtime is LIVE-only. Keep simulation as an internal automated-test fixture, not a dashboard input. Do not connect real TikTok LIVE until explicitly requested.
 - Never commit credentials or expose an unauthenticated local backend to the network.
 
 ## Required verification

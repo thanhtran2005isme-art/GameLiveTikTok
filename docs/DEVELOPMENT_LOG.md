@@ -252,3 +252,7 @@ Dashboard separates chat/gift/all feeds (80 each), labels session counters, coun
 ### P4.6 viewer count fallback
 
 When the latest viewer statistic is at least 20 seconds old, the adapter calls the pinned connector's documented fetchRoomInfo(roomId) method, at most once per interval with exponential failure backoff up to 120 seconds. It accepts only current-viewer fields (not cumulative visits), rejects a mismatched room, ignores late results after disconnect or a newer WebSocket statistic, and does not count HTTP refreshes as live chat events. Dashboard labels WebSocket vs room-statistics source and keeps the last known value with a warning when polling fails. No reconnect or gift logic changes. Actual provider freshness and agreement with TikTok web remain to be verified in a live room.
+
+## P4.6 — LIVE-only operator dashboard (2026-12-31)
+
+P4.6 operator change: Tarot Dashboard now accepts live TikTok input only. Removed the simulated comment form and gift buttons; kept manual reading controls, AUTO, real event feed, queue fairness and SQLite. Runtime rejects old simulated Tarot socket requests with SIMULATION_DISABLED (even while disconnected). Internal integration tests can explicitly opt in via createGameServer({ enableTarotSimulationForTests: true }); that test-only option is not exposed through the runtime, UI or environment and is blocked while the TikTok connection is not DISCONNECTED. Existing database entries are deliberately preserved; use a separate test database if needed. Boss Battle simulation and branch main remain unchanged.

@@ -359,8 +359,8 @@ test('P0 regression: 1v1, 3v3, 6v6 and overflow rosters resync on reconnect and 
 });
 
 
-test('Tarot Simulation Mode sends comments, gifts, queue and card reveals to the live overlay', async () => {
-  const server = createGameServer();
+test('Internal test fixture sends Tarot comments, gifts, queue and card reveals to the live overlay', async () => {
+  const server = createGameServer({ enableTarotSimulationForTests: true });
   await new Promise<void>((resolve) => server.httpServer.listen(0, '127.0.0.1', resolve));
   const address = server.httpServer.address() as AddressInfo;
   const url = 'http://127.0.0.1:' + address.port;
@@ -531,7 +531,7 @@ test('Tarot Dashboard receives real TikTok connection status, avatar, chat, gift
 
 
 test('P4.4 auto socket flow uses one ready overlay and rejects manual/stale commands', { timeout: 10000 }, async () => {
-  const server=createGameServer();
+  const server=createGameServer({ enableTarotSimulationForTests: true });
   await new Promise<void>(resolve=>server.httpServer.listen(0,'127.0.0.1',resolve));
   const address=server.httpServer.address() as AddressInfo;
   const url='http://127.0.0.1:'+address.port;
@@ -576,7 +576,7 @@ test('P4.5 server restart preserves queue and accepted gift; history endpoint is
   const path=join(dir,'test.sqlite');
   try {
     for(let run=0;run<2;run++){
-      const server=createGameServer({tarotDatabasePath:path});
+      const server=createGameServer({tarotDatabasePath:path,enableTarotSimulationForTests:true});
       await new Promise<void>(resolve=>server.httpServer.listen(0,'127.0.0.1',resolve));
       const url='http://127.0.0.1:'+(server.httpServer.address() as AddressInfo).port;
       const client=createClient(url,{forceNew:true,autoConnect:false,transports:['websocket']}) as ClientSocket;
@@ -596,4 +596,20 @@ test('P4.5 server restart preserves queue and accepted gift; history endpoint is
       } finally {client.disconnect();await new Promise<void>(resolve=>server.io.close(()=>resolve()));}
     }
   } finally {rmSync(dir,{recursive:true,force:true});}
+});
+
+test('P4.6 normal runtime refuses fake Tarot comments and gifts without touching the queue, even when disconnected', { timeout: 10000 }, async () => {
+  const server = createGameServer();
+  await new Promise<void>(resolve => server.httpServer.listen(0, '127.0.0.1', resolve));
+  const address = server.httpServer.address() as AddressInfo;
+  const client = createClient('http://127.0.0.1:' + address.port, { forceNew: true, autoConnect: false, transports: ['websocket'] }) as ClientSocket;
+  try {
+    const ready = nextConnect(client); client.connect(); await ready;
+    const before = server.tarotSession.getSnapshot();
+    const comment = await new Promise<import('../../shared/tarot-types.js').TarotSessionOperationResult>(resolve => client.emit('tarot:comment:send', { eventId: 'fake-comment', displayName: 'Viewer', topic: 'LOVE', question: 'Câu hỏi?' }, resolve));
+    const gift = await new Promise<import('../../shared/tarot-types.js').TarotSessionOperationResult>(resolve => client.emit('tarot:gift:send', { eventId: 'fake-gift', displayName: 'Viewer', giftName: 'Rose', coinValue: 10 }, resolve));
+    assert.equal(comment.accepted, false); assert.equal(comment.code, 'SIMULATION_DISABLED');
+    assert.equal(gift.accepted, false); assert.equal(gift.code, 'SIMULATION_DISABLED');
+    assert.deepEqual(server.tarotSession.getSnapshot(), before);
+  } finally { client.disconnect(); await new Promise<void>(resolve => server.io.close(() => resolve())); }
 });

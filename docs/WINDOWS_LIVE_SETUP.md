@@ -43,10 +43,14 @@ Keep HOST=127.0.0.1 and PORT=3001. Do not expose the unauthenticated dashboard p
 ## 4. P4.6 manual verification
 
 - Open Dashboard and a separate Chrome/Edge window for the overlay. Click Bật giọng Lu Na in the overlay.
-- Test FREE, PRIORITY and PREMIUM through Simulation Mode first. Enable AUTO and verify greeting, three/five cards, speech and next customer.
+- Run automated tests for FREE, PRIORITY and PREMIUM. For manual testing use a controlled LIVE with a separate test SQLite database; enable AUTO and verify greeting, three/five cards, speech and next customer.
 - In TikTok LIVE Studio, create a portrait 9:16 scene, e.g. 720x1280 if the machine supports it. Add a window capture source for the overlay only; crop browser chrome if needed. Keep the Dashboard and personal information off stream.
 - Add/verify audio capture for the browser or system output; avoid capturing the same audio twice. Disable microphone if not required. Verify preview, audio meters and performance before broadcasting. Source names and availability depend on the installed Studio version and account.
 - When authorized and ready, start a controlled LIVE and manually connect its username in the Dashboard. Verify real comments, gift payloads, viewer count, queue upgrade and AUTO. Stop the connection after testing.
 - Check reconnect and restart recovery without losing accepted tickets or gift credit.
 
 Do not mark P4.6 complete until actual Windows WebGL/voice, LIVE Studio capture and real TikTok room tests have passed. CI does not test the LIVE Studio desktop app or a real account.
+
+## P4.6 — LIVE-only operator dashboard (2026-12-31)
+
+P4.6 operator change: Tarot Dashboard now accepts live TikTok input only. Removed the simulated comment form and gift buttons; kept manual reading controls, AUTO, real event feed, queue fairness and SQLite. Runtime rejects old simulated Tarot socket requests with SIMULATION_DISABLED (even while disconnected). Internal integration tests can explicitly opt in via createGameServer({ enableTarotSimulationForTests: true }); that test-only option is not exposed through the runtime, UI or environment and is blocked while the TikTok connection is not DISCONNECTED. Existing database entries are deliberately preserved; use a separate test database if needed. Boss Battle simulation and branch main remain unchanged.

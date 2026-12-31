@@ -28,7 +28,7 @@
 | TarotSession | Done | Comment/gift intake, start, reveal, finish and snapshot |
 | Socket.IO | Done | Tarot request, gift, admin and snapshot events |
 | HTTP snapshot | Done | `GET /api/tarot/snapshot` |
-| Tarot Dashboard | Done | Comment form, gift simulator, two queues and admin controls |
+| Tarot Dashboard | Done | Real TikTok feed, two queues and admin controls |
 | 9:16 Live Overlay | Done | Full-height mobile scene with an enlarged host, separate card faces, synchronized captions and highlights |
 | Host stage | P3 | Grab3D Mrs. Claus adapted as Luna with plum velvet, crescent brooch and seven clips |
 | 3D card presentation | P3 | Card prop draws, travels and turns in WebGL; HTML card flips on the timed reveal cue |
@@ -129,3 +129,7 @@ Dashboard separates chat/gift/all feeds (80 each), labels session counters, coun
 ### P4.6 viewer count fallback
 
 When the latest viewer statistic is at least 20 seconds old, the adapter calls the pinned connector's documented fetchRoomInfo(roomId) method, at most once per interval with exponential failure backoff up to 120 seconds. It accepts only current-viewer fields (not cumulative visits), rejects a mismatched room, ignores late results after disconnect or a newer WebSocket statistic, and does not count HTTP refreshes as live chat events. Dashboard labels WebSocket vs room-statistics source and keeps the last known value with a warning when polling fails. No reconnect or gift logic changes. Actual provider freshness and agreement with TikTok web remain to be verified in a live room.
+
+## P4.6 — LIVE-only operator dashboard (2026-12-31)
+
+P4.6 operator change: Tarot Dashboard now accepts live TikTok input only. Removed the simulated comment form and gift buttons; kept manual reading controls, AUTO, real event feed, queue fairness and SQLite. Runtime rejects old simulated Tarot socket requests with SIMULATION_DISABLED (even while disconnected). Internal integration tests can explicitly opt in via createGameServer({ enableTarotSimulationForTests: true }); that test-only option is not exposed through the runtime, UI or environment and is blocked while the TikTok connection is not DISCONNECTED. Existing database entries are deliberately preserved; use a separate test database if needed. Boss Battle simulation and branch main remain unchanged.

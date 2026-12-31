@@ -1,6 +1,6 @@
 # Tarot LIVE
 
-TikTok LIVE Tarot experience. Viewers register through simulated comments, gifts improve queue priority and reading depth, and the live overlay reveals cards one by one.
+TikTok LIVE Tarot experience. Viewers register through real TikTok comments, gifts improve queue priority and reading depth, and the live overlay reveals cards one by one.
 
 **Repository:** https://github.com/thanhtran2005isme-art/GameLiveTikTok  
 **Active branch:** `tiktok-live-game-2`  
@@ -49,16 +49,9 @@ The capture area fills the portrait viewport. It places the current spoken sente
 - Gifts upgrade the oldest waiting ticket. If none waits, gift credit is held for the next request.
 - Gifts never mutate an active reading or bias card selection.
 
-## P2 Simulation Mode
+## Live operation
 
-1. Enter nickname, topic and question, then submit a simulated comment.
-2. Send simulated gifts worth 1, 5, 10, 20 or 50 coins; repeat count is configurable.
-3. Backend classifies the ticket through QueueManager.
-4. Dashboard shows FREE and paid queues, ticket details and the paid streak.
-5. Admin clicks Next to start a reading, Reveal Next to flip one card, and Finish to complete it.
-6. The 9:16 overlay receives server snapshots and only displays cards as the reveal count advances.
-
-Simulation maps a nickname to a stable synthetic viewer ID. Two viewers using the same nickname share one simulated identity. A future TikTok adapter must use the platform user ID.
+Connect a public TikTok LIVE room manually in the Dashboard. Valid comments register requests and gifts upgrade waiting tickets. Open the portrait overlay, enable Lu Na voice, and use AUTO or the manual reading controls. The old comment/gift simulator UI has been removed; fake inputs remain available only in internal automated test fixtures.
 
 ## Tarot deck and engine
 
@@ -77,7 +70,7 @@ Simulation maps a nickname to a stable synthetic viewer ID. Two viewers using th
 - `server/src/tarot/ReadingEngine.ts` — spread and interpretation generation.
 - `server/src/tarot/TarotSession.ts` — server-authoritative reading lifecycle.
 - `server/src/createGameServer.ts` — Socket.IO and HTTP integration.
-- `src/tarot/TarotDashboard.tsx` — simulation/admin screen.
+- `src/tarot/TarotDashboard.tsx` — live operator/admin screen.
 - `src/tarot/TarotLiveOverlay.tsx` — 9:16 live overlay.
 
 ## Verify
@@ -114,7 +107,7 @@ The Dashboard now connects to a public LIVE room using the pinned `tiktok-live-c
 - Handles gift streaks only on the final `repeatEnd` packet and deduplicates by message/group ID.
 - Maintains a bounded in-memory event feed and recent-viewer list; no user profile history is persisted.
 - Reconnects with bounded exponential backoff and stops on stream end or manual disconnect.
-- Simulation Mode remains available. P4.2 enables real comment registration; P4.3 upgrades queue tiers from validated real gifts.
+- Real comment registration and validated gift upgrades are active; simulation input is test-only.
 
 The connector is unofficial and relies on TikTok's reverse-engineered Webcast protocol. It is not a TikTok official API. Real-LIVE connectivity depends on TikTok and the connector's signing route and may change without notice.
 
@@ -161,3 +154,7 @@ Dashboard separates chat/gift/all feeds (80 each), labels session counters, coun
 ### P4.6 viewer count fallback
 
 When the latest viewer statistic is at least 20 seconds old, the adapter calls the pinned connector's documented fetchRoomInfo(roomId) method, at most once per interval with exponential failure backoff up to 120 seconds. It accepts only current-viewer fields (not cumulative visits), rejects a mismatched room, ignores late results after disconnect or a newer WebSocket statistic, and does not count HTTP refreshes as live chat events. Dashboard labels WebSocket vs room-statistics source and keeps the last known value with a warning when polling fails. No reconnect or gift logic changes. Actual provider freshness and agreement with TikTok web remain to be verified in a live room.
+
+## P4.6 — LIVE-only operator dashboard (2026-12-31)
+
+P4.6 operator change: Tarot Dashboard now accepts live TikTok input only. Removed the simulated comment form and gift buttons; kept manual reading controls, AUTO, real event feed, queue fairness and SQLite. Runtime rejects old simulated Tarot socket requests with SIMULATION_DISABLED (even while disconnected). Internal integration tests can explicitly opt in via createGameServer({ enableTarotSimulationForTests: true }); that test-only option is not exposed through the runtime, UI or environment and is blocked while the TikTok connection is not DISCONNECTED. Existing database entries are deliberately preserved; use a separate test database if needed. Boss Battle simulation and branch main remain unchanged.

@@ -19,7 +19,7 @@ import type { TikTokConnectionFactory } from './adapters/TikTokAdapter.js';
 
 const allowedOrigins = ['http://127.0.0.1:5173', 'http://localhost:5173'];
 
-export function createGameServer(options: { tiktokConnectionFactory?: TikTokConnectionFactory; tarotDatabasePath?: string } = {}) {
+export function createGameServer(options: { tiktokConnectionFactory?: TikTokConnectionFactory; tarotDatabasePath?: string; enableTarotSimulationForTests?: boolean } = {}) {
   let publishSnapshot: (snapshot: GameSnapshot) => void = () => undefined;
   const engine = new GameEngine((snapshot) => publishSnapshot(snapshot));
   const simulationAdapter = new SimulationAdapter(engine);
@@ -159,6 +159,11 @@ export function createGameServer(options: { tiktokConnectionFactory?: TikTokConn
     socket.on('disconnect', () => tarotAutoRunner.release(socket.id));
 
     socket.on('tarot:comment:send', (request, acknowledge) => {
+      if (typeof acknowledge !== 'function') return;
+      if (options.enableTarotSimulationForTests !== true || tarotTikTokAdapter.getSnapshot().status.state !== 'DISCONNECTED') {
+        acknowledge({ accepted: false, code: 'SIMULATION_DISABLED', message: 'Tarot chỉ nhận comment và quà từ TikTok LIVE. Giả lập đã tắt.' });
+        return;
+      }
       const result = tarotSession.addComment(request);
       io.emit('tarot:snapshot', tarotSession.getSnapshot());
       if (result.accepted) tarotAutoRunner.tick();
@@ -166,6 +171,11 @@ export function createGameServer(options: { tiktokConnectionFactory?: TikTokConn
     });
 
     socket.on('tarot:gift:send', (request, acknowledge) => {
+      if (typeof acknowledge !== 'function') return;
+      if (options.enableTarotSimulationForTests !== true || tarotTikTokAdapter.getSnapshot().status.state !== 'DISCONNECTED') {
+        acknowledge({ accepted: false, code: 'SIMULATION_DISABLED', message: 'Tarot chỉ nhận comment và quà từ TikTok LIVE. Giả lập đã tắt.' });
+        return;
+      }
       const result = tarotSession.applyGift(request);
       io.emit('tarot:snapshot', tarotSession.getSnapshot());
       if (result.accepted) tarotAutoRunner.tick();

@@ -120,6 +120,7 @@ export interface TarotSimulationGiftInput {
 
 export type TarotSessionOperationCode =
   | TarotQueueResultCode
+  | 'SIMULATION_DISABLED'
   | 'STORAGE_ERROR'
   | 'AUTO_ACTIVE'
   | 'READING_STARTED'
