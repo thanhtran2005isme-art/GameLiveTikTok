@@ -463,7 +463,7 @@ test('Tarot Dashboard receives real TikTok connection status, avatar, chat, gift
     await ready;
     assert.equal((await initial).status.viewerCount, 0);
 
-    const connectedSnapshot = nextTikTokSnapshot(dashboard, snapshot => snapshot.status.state === 'CONNECTED');
+    const connectedSnapshot = nextTikTokSnapshot(dashboard, snapshot => snapshot.status.state === 'CONNECTED' && snapshot.status.viewerCount === 23);
     const connectResult = await new Promise<import('../../shared/types.js').TarotTikTokControlResult>(resolve => {
       dashboard.emit('tarot:tiktok:connect', '@tarot.host', resolve);
     });
