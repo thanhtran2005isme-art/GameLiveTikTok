@@ -105,12 +105,21 @@
 - [x] Add runner, voice route and fake Socket.IO tests.
 - [ ] Verify real browser animation/audio and controlled TikTok LIVE.
 
-### P4.5 — Production readiness
+### P4.5 — Persistence and production readiness
 
-- Persist queue/history and pending gift credit.
-- Add operator authentication before exposing admin controls outside localhost.
-- Validate restart recovery, reconnect and stream-end behavior.
-- Confirm connector license/provider terms and operational reliability before public commercial deployment.
+- [x] Local SQLite checkpoint, accepted events, pending credits, viewer IDs/nicknames, gift journal and completed readings.
+- [x] Restore active reading and reveal count, fairness and ID counters after restart.
+- [x] Preserve mode preference with safe paused AUTO recovery.
+- [x] Transaction rollback and stale-writer tests; server restart integration test.
+- [x] Dashboard history and loopback-only runtime guard.
+- [ ] Remote operator authentication, retention/deletion and backup automation before exposing beyond localhost.
+- [ ] Long-running load and abrupt termination/power-loss validation.
+
+### P4.6 — Real LIVE Testing
+
+- [ ] Validate actual TikTok chat/gift payloads and counts.
+- [ ] Validate browser AUTO, WebGL, voice playback and OBS capture on Zorin OS.
+
 
 ## Zorin OS
 
@@ -133,3 +142,7 @@ P4.3 CI: [run 52974924530](https://github.com/thanhtran2005isme-art/GameLiveTikT
 P4.4 adds a server-owned TarotAutoRunner. Default MANUAL; enable AUTO from Dashboard only when no manual reading is active. Open /tarot-live and enable Luna voice to claim a single overlay lease; AUTO waits for that ready overlay and a queued ticket. Phases PREPARE (personalized greeting/question and shuffle), DEAL (one authorized card at a time), PRESENT (all revealed reading sentences), CLOSE (closing animation) require completion acknowledgement from the owner socket with exact reading ID, step ID, phase and authorized count. Duplicate, stale, wrong-socket and invalid acknowledgements cannot advance. PAUSE lets the current step finish but does not issue another step until RESUME. On voice failure, overlay loss or timeout (120s prepare, 45s deal/close, 600s narration), AUTO pauses with the active ticket preserved; switch MANUAL to recover explicitly. Manual Next/Reveal/Finish are server-blocked in AUTO, including paused mode. No timed fallback silently marks a reading complete. Queue order, gifts, fairness and random card selection stay unchanged. Narration requires enabled browser audio and local VAIS1000; actual browser/WebGL/audio and real LIVE verification are pending. The lease is coordination, not authentication; localhost only.
 
 P4.4 CI: [run 52976626948](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52976626948) on `58dbb82` passed 144/144 tests, TypeScript, production build, development startup smoke and Windows launcher smoke. Runner and fake socket acknowledgements verified; real browser/WebGL animation, audio playback, OBS and TikTok LIVE are not verified. Animation completion uses the existing stage cue-duration timers plus actual narration promise completion; no server time-based advancement on missing acknowledgements.
+
+## P4.5 — SQLite persistence (2026-12-31)
+
+P4.5 local persistence: Node 22.13+ (22.x) or 24+ built-in node:sqlite. Runtime opens data/tarot.sqlite by default (TAROT_DB_PATH override); createGameServer without a path stays in-memory for isolated tests. Single backend writer, WAL, synchronous FULL, versioned checkpoint and optimistic revision check. Each accepted request/gift and start/reveal/finish commits the checkpoint and relevant journal/history in one transaction before returning success. Failed writes roll back the in-memory mutation and return STORAGE_ERROR; restart the backend after storage errors or writer conflicts. Preserves both queues, pending balances, ticket sequences, fairness counter, accepted event IDs, active cards/orientations and authorized reveal count, last completed reading, completed count, accepted-gift journal, completed readings and participant IDs/nicknames. Normal chat, avatars and full viewer roster are not stored. The checkpoint contains growing accepted IDs and is rewritten per mutation; this is a single-process MVP, not a high-throughput multi-instance database. AUTO/MANUAL preference persists, but AUTO always restores paused with no overlay lease. If a reading was active, switch MANUAL and finish the preserved spread; otherwise explicitly resume after enabling overlay voice. Does not persist audio playback time or claim exact-once narration. Dashboard loads the last 20 readings and gifts and counts via /api/tarot/history. Database and WAL are ignored by Git; default directory private on Unix, no encryption, no automated retention or backup; stop backend before copying the SQLite database and any remaining WAL/SHM files, protect local backups. Backend refuses non-loopback HOST; Socket.IO checks origin; Vite denies database files. Remote authentication, retention/deletion controls, long-running load and crash/power-loss validation and real LIVE testing remain outstanding.

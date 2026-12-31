@@ -17,6 +17,18 @@ export interface QueueManagerOptions {
   now?: () => number;
 }
 
+export interface QueueCheckpoint {
+  freeQueue: TarotQueueTicket[];
+  paidQueue: TarotQueueTicket[];
+  activeTicket: TarotQueueTicket | null;
+  processedEventIds: string[];
+  pendingGiftBalances: [string, number][];
+  consecutivePaidReadings: number;
+  nextSequence: number;
+  nextQueueSequence: number;
+  nextTicketNumber: number;
+}
+
 interface PendingGiftBalance {
   coins: number;
 }
@@ -280,6 +292,25 @@ export class QueueManager {
       pendingGiftUsers: this.pendingGiftBalances.size,
       waitingCount: this.freeQueue.length + this.paidQueue.length,
     };
+  }
+
+  exportCheckpoint(): QueueCheckpoint {
+    return { freeQueue: this.freeQueue.map(cloneTicket), paidQueue: this.paidQueue.map(cloneTicket),
+      activeTicket: this.getActiveTicket(), processedEventIds: [...this.processedEventIds],
+      pendingGiftBalances: [...this.pendingGiftBalances].map(([id, balance]) => [id, balance.coins]),
+      consecutivePaidReadings: this.consecutivePaidReadings, nextSequence: this.nextSequence,
+      nextQueueSequence: this.nextQueueSequence, nextTicketNumber: this.nextTicketNumber };
+  }
+
+  restoreCheckpoint(state: QueueCheckpoint): void {
+    this.freeQueue.length = 0; for (const t of state.freeQueue) this.freeQueue.push(cloneTicket(t));
+    this.paidQueue.length = 0; for (const t of state.paidQueue) this.paidQueue.push(cloneTicket(t));
+    this.activeTicket = state.activeTicket ? cloneTicket(state.activeTicket) : null;
+    this.processedEventIds.clear(); for (const id of state.processedEventIds) this.processedEventIds.add(id);
+    this.pendingGiftBalances.clear(); for (const [id, coins] of state.pendingGiftBalances) this.pendingGiftBalances.set(id, { coins });
+    this.consecutivePaidReadings = state.consecutivePaidReadings;
+    this.nextSequence = state.nextSequence; this.nextQueueSequence = state.nextQueueSequence;
+    this.nextTicketNumber = state.nextTicketNumber;
   }
 
   getPendingGiftCoins(userId: string): number {

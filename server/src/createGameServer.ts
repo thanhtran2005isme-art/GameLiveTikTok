@@ -10,6 +10,7 @@ import { GameEngine } from './game/GameEngine.js';
 import { SimulationAdapter } from './adapters/SimulationAdapter.js';
 import { writeLog } from './observability/logger.js';
 import { TarotAutoRunner } from './tarot/TarotAutoRunner.js';
+import { TarotSqliteStore } from './tarot/TarotSqliteStore.js';
 import { TarotSession } from './tarot/TarotSession.js';
 import { createLunaVoiceRoute } from './tarot/LunaVoice.js';
 import { TarotTikTokAdapter } from './adapters/TarotTikTokAdapter.js';
@@ -18,11 +19,12 @@ import type { TikTokConnectionFactory } from './adapters/TikTokAdapter.js';
 
 const allowedOrigins = ['http://127.0.0.1:5173', 'http://localhost:5173'];
 
-export function createGameServer(options: { tiktokConnectionFactory?: TikTokConnectionFactory } = {}) {
+export function createGameServer(options: { tiktokConnectionFactory?: TikTokConnectionFactory; tarotDatabasePath?: string } = {}) {
   let publishSnapshot: (snapshot: GameSnapshot) => void = () => undefined;
   const engine = new GameEngine((snapshot) => publishSnapshot(snapshot));
   const simulationAdapter = new SimulationAdapter(engine);
-  const tarotSession = new TarotSession();
+  const tarotStore = options.tarotDatabasePath ? new TarotSqliteStore(options.tarotDatabasePath) : undefined;
+  const tarotSession = new TarotSession({ persistence: tarotStore });
   const lunaVoice = createLunaVoiceRoute(() => tarotSession.getSnapshot());
   const httpServer = createServer((request, response) => {
     response.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -38,6 +40,13 @@ export function createGameServer(options: { tiktokConnectionFactory?: TikTokConn
         clients: io.engine.clientsCount,
         simulation: simulationAdapter.getStatus(),
       }));
+      return;
+    }
+
+    if (request.method === 'GET' && request.url === '/api/tarot/history') {
+      if (!tarotStore) { response.writeHead(503).end(JSON.stringify({ error: 'SQLite chưa bật.' })); return; }
+      try { response.writeHead(200).end(JSON.stringify(tarotStore.getHistory())); }
+      catch { if (!response.headersSent) response.writeHead(500); response.end(); }
       return;
     }
 
@@ -65,12 +74,13 @@ export function createGameServer(options: { tiktokConnectionFactory?: TikTokConn
   const io = new Server<ClientToServerEvents, ServerToClientEvents>(httpServer, {
     serveClient: false,
     cors: { origin: allowedOrigins, methods: ['GET', 'POST'] },
+    allowRequest: (request, callback) => callback(null, !request.headers.origin || allowedOrigins.includes(request.headers.origin)),
     maxHttpBufferSize: 64 * 1024,
     pingInterval: 20_000,
     pingTimeout: 20_000,
   });
 
-  const tarotAutoRunner = new TarotAutoRunner(tarotSession, snapshot => io.emit('tarot:auto:snapshot', snapshot), snapshot => io.emit('tarot:snapshot', snapshot));
+  const tarotAutoRunner = new TarotAutoRunner(tarotSession, snapshot => io.emit('tarot:auto:snapshot', snapshot), snapshot => io.emit('tarot:snapshot', snapshot), Date.now, tarotStore);
 
   const tarotTikTokAdapter = new TarotTikTokAdapter(
     options.tiktokConnectionFactory ?? createTikTokLiveConnection,
@@ -225,5 +235,6 @@ export function createGameServer(options: { tiktokConnectionFactory?: TikTokConn
 
   });
 
-  return { httpServer, io, engine, simulationAdapter, tarotSession, tarotTikTokAdapter, tarotAutoRunner };
+  httpServer.once('close', () => tarotStore?.close());
+  return { httpServer, io, engine, simulationAdapter, tarotSession, tarotTikTokAdapter, tarotAutoRunner, tarotStore };
 }

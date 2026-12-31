@@ -127,6 +127,8 @@ function CardSlot({ card, revealed, index }: { card: TarotReadingCard; revealed:
 export default function TarotDashboard() {
   const socketRef = useRef<TarotSocket | null>(null);
   const [connected, setConnected] = useState(false);
+  const [history, setHistory] = useState<{ viewers: number; gifts: number; readings: number; acceptedEvents: number; recentReadings: { reading: NonNullable<TarotSessionSnapshot['activeReading']>; completedAt: number }[]; recentGifts: { event_id: string; gift_name: string; total: number; created_at: number }[] } | null>(null);
+  const [historyError, setHistoryError] = useState('');
   const [auto, setAuto] = useState<TarotAutoSnapshot>({ mode: 'MANUAL', paused: false, ownerId: null, step: null, acknowledged: false, deadlineAt: null, fault: null });
   const [snapshot, setSnapshot] = useState<TarotSessionSnapshot>(EMPTY_SNAPSHOT);
   const [tiktokSnapshot, setTiktokSnapshot] = useState<TarotTikTokSnapshot>(EMPTY_TIKTOK);
@@ -217,6 +219,14 @@ export default function TarotDashboard() {
       coinValue: coins,
       repeatCount,
     }, handleResult);
+  };
+
+  const refreshHistory = async () => {
+    try {
+      const response = await fetch('/api/tarot/history', { cache: 'no-store' });
+      if (!response.ok) throw Error('Không đọc được SQLite.');
+      setHistory(await response.json()); setHistoryError('');
+    } catch { setHistoryError('Không đọc được lịch sử SQLite. Kiểm tra backend.'); }
   };
 
   const controlAuto = (command: TarotAutoCommand) => {
@@ -319,6 +329,16 @@ export default function TarotDashboard() {
         <p className="tarot-simulator-note">Bình luận hợp lệ tự tạo ticket FREE hoặc dùng xu đã tặng trước đó. Sáu chủ đề: tình yêu, sự nghiệp, tài chính, gia đình, bản thân, tương lai. Chống spam 5 giây mỗi người; không giới hạn tổng số lượt. Quà thật nâng cấp ticket cũ nhất: 1–9 xu = PRIORITY (3 lá), từ 10 xu = PREMIUM (5 lá). Nếu chưa có câu hỏi, giữ xu chờ lượt sau.</p>
       </section>
 
+      <section className="tarot-panel tarot-tiktok-panel">
+        <header className="tarot-panel-heading"><div><span className="tarot-kicker">P4.5 · SQLITE</span><h2>Lịch sử đã lưu</h2></div><button className="tarot-button tarot-button-secondary" onClick={() => void refreshHistory()} disabled={!connected}>TẢI LỊCH SỬ</button></header>
+        {historyError && <p role="alert">{historyError}</p>}
+        {history && <>
+          <div className="tarot-tiktok-metrics"><div><small>NGƯỜI XEM</small><strong>{history.viewers}</strong></div><div><small>LƯỢT ĐÃ XONG</small><strong>{history.readings}</strong></div><div><small>QUÀ ĐÃ LƯU</small><strong>{history.gifts}</strong></div><div><small>SỰ KIỆN</small><strong>{history.acceptedEvents}</strong></div></div>
+          <details><summary>20 lượt bói gần nhất</summary>{history.recentReadings.map(({reading, completedAt}) => <article key={reading.id} className="tarot-ticket"><div className="tarot-ticket-main"><strong>{reading.displayName} · {reading.tier}</strong><p>{reading.question}</p><p>{reading.cards.map(c=>c.nameVi).join(' · ')}</p><small>{new Date(completedAt).toLocaleString('vi-VN')}</small></div></article>)}</details>
+          <details><summary>20 quà gần nhất</summary>{history.recentGifts.map(g => <article key={g.event_id} className="tarot-ticket"><div className="tarot-ticket-main"><strong>{g.gift_name} · {g.total} xu</strong><small>{new Date(g.created_at).toLocaleString('vi-VN')}</small></div></article>)}</details>
+        </>}
+        <p className="tarot-simulator-note">Hàng chờ, bài đã rút, quà và ID sự kiện được lưu cục bộ. Sau khởi động lại, AUTO sẽ tạm dừng; kiểm tra lượt đang diễn ra trước khi tiếp tục.</p>
+      </section>
       <section className="tarot-workspace">
         <div className="tarot-left-column">
           <section className="tarot-panel">
@@ -382,7 +402,7 @@ export default function TarotDashboard() {
           )}
         </aside>
       </section>
-      <footer className="tarot-footer"><span>TAROT LIVE · P4.4 AUTO</span><span>{tiktokSnapshot.status.state === 'CONNECTED' ? 'TIKTOK LIVE CONNECTED' : 'SIMULATION AVAILABLE'}</span></footer>
+      <footer className="tarot-footer"><span>TAROT LIVE · P4.5 SQLITE</span><span>{tiktokSnapshot.status.state === 'CONNECTED' ? 'TIKTOK LIVE CONNECTED' : 'SIMULATION AVAILABLE'}</span></footer>
     </main>
   );
 }

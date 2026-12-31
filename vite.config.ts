@@ -37,6 +37,7 @@ export default defineConfig({
   plugins: [react(), zoroSpineAssetsPlugin()],
   server: {
     host: '127.0.0.1', port: 5173, strictPort: true,
+    fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/data/**', '**/*.sqlite*', '**/*.db', '**/*.db-wal', '**/*.db-shm'] },
     proxy: {
       '/api': { target: 'http://127.0.0.1:3001', changeOrigin: true },
       '/socket.io': { target: 'http://127.0.0.1:3001', changeOrigin: true, ws: true },

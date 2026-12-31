@@ -17,7 +17,7 @@ if errorlevel 1 goto :missing_npm
 
 echo [INFO] Node.js:
 node -v
-node -e "const [major, minor] = process.versions.node.split('.').map(Number); process.exit((major === 20 && minor >= 19) || (major === 22 && minor >= 12) || major > 22 ? 0 : 1)"
+node -e "const [major, minor] = process.versions.node.split('.').map(Number); process.exit((major === 22 && minor >= 13) || major >= 24 ? 0 : 1)"
 if errorlevel 1 goto :unsupported_node
 
 if not exist "node_modules\.bin\vite.cmd" goto :install_dependencies
@@ -63,13 +63,13 @@ exit /b %APP_EXIT_CODE%
 echo [ERROR] package.json not found. Place run.bat in repository root.
 goto :failed
 :missing_node
-echo [ERROR] Node.js not found. Install Node.js 20.19+ or 22.12+.
+echo [ERROR] Node.js not found. Install Node.js 22.13+ (Node 22) or 24+.
 goto :failed
 :missing_npm
 echo [ERROR] npm not found. Check Node.js installation.
 goto :failed
 :unsupported_node
-echo [ERROR] Unsupported Node.js version. Requires 20.19+ or 22.12+.
+echo [ERROR] Unsupported Node.js version. Requires 22.13+ (Node 22) or 24+.
 goto :failed
 :failed
 echo.

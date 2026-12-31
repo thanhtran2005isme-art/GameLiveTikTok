@@ -10,8 +10,9 @@ try {
 }
 
 const HOST = process.env.HOST ?? '127.0.0.1';
+if (!['127.0.0.1', '::1', 'localhost'].includes(HOST)) throw Error('Tarot LIVE requires loopback HOST until operator authentication is implemented.');
 const PORT = Number.parseInt(process.env.PORT ?? '3001', 10);
-const { httpServer, io, engine, simulationAdapter, tarotTikTokAdapter, tarotAutoRunner } = createGameServer();
+const { httpServer, io, engine, simulationAdapter, tarotTikTokAdapter, tarotAutoRunner } = createGameServer({ tarotDatabasePath: process.env.TAROT_DB_PATH || 'data/tarot.sqlite' });
 
 const ticker = setInterval(() => { engine.tick(Date.now()); tarotAutoRunner.tick(); }, 250);
 

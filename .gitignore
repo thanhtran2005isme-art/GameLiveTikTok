@@ -11,3 +11,10 @@ dist/
 # Local diagnostic logs from run.bat (never commit user environment logs)
 logs/
 .luna-voice/
+
+# Local Tarot data; never commit database files or journals
+/data/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal

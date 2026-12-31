@@ -566,3 +566,34 @@ test('P4.4 auto socket flow uses one ready overlay and rejects manual/stale comm
     assert.equal(stale.accepted,false);
   } finally { dashboard.disconnect();overlay.disconnect();await new Promise<void>(resolve=>server.io.close(()=>resolve())); }
 });
+
+
+test('P4.5 server restart preserves queue and accepted gift; history endpoint is durable', {timeout:10000}, async()=>{
+  const {mkdtempSync,rmSync}=await import('node:fs');
+  const {tmpdir}=await import('node:os');
+  const {join}=await import('node:path');
+  const dir=mkdtempSync(join(tmpdir(),'tarot-realtime-'));
+  const path=join(dir,'test.sqlite');
+  try {
+    for(let run=0;run<2;run++){
+      const server=createGameServer({tarotDatabasePath:path});
+      await new Promise<void>(resolve=>server.httpServer.listen(0,'127.0.0.1',resolve));
+      const url='http://127.0.0.1:'+(server.httpServer.address() as AddressInfo).port;
+      const client=createClient(url,{forceNew:true,autoConnect:false,transports:['websocket']}) as ClientSocket;
+      try {
+        const ready=nextConnect(client);client.connect();await ready;
+        const input={eventId:'persistent-comment',displayName:'Viewer',topic:'LOVE' as const,question:'Câu hỏi?'};
+        const result=await new Promise<import('../../shared/tarot-types.js').TarotSessionOperationResult>(resolve=>client.emit('tarot:comment:send',input,resolve));
+        assert.equal(result.code,run===0?'QUEUED':'DUPLICATE_EVENT');
+        const gift={eventId:'persistent-gift',displayName:'Viewer',giftName:'Rose',coinValue:10};
+        const credited=await new Promise<import('../../shared/tarot-types.js').TarotSessionOperationResult>(resolve=>client.emit('tarot:gift:send',gift,resolve));
+        assert.equal(credited.code,run===0?'UPGRADED':'DUPLICATE_EVENT');
+        assert.equal(server.tarotSession.getSnapshot().queue.paidQueue[0]?.giftCoins,10);
+        const response=await fetch(url+'/api/tarot/history');
+        assert.equal(response.status,200);
+        const history=await response.json() as {gifts:number;acceptedEvents:number;viewers:number};
+        assert.equal(history.gifts,1);assert.equal(history.acceptedEvents,2);assert.equal(history.viewers,1);
+      } finally {client.disconnect();await new Promise<void>(resolve=>server.io.close(()=>resolve()));}
+    }
+  } finally {rmSync(dir,{recursive:true,force:true});}
+});

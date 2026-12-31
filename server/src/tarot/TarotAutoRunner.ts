@@ -13,7 +13,11 @@ export class TarotAutoRunner {
   constructor(private readonly session: TarotSession,
     private readonly publish: (snapshot: TarotAutoSnapshot) => void = () => undefined,
     private readonly publishSession: (snapshot: TarotSessionSnapshot) => void = () => undefined,
-    private readonly now: () => number = Date.now) {}
+    private readonly now: () => number = Date.now,
+    private readonly settings?: { getMode(): 'AUTO' | 'MANUAL'; setMode(mode: 'AUTO' | 'MANUAL'): void }) {
+    if (settings?.getMode() === 'AUTO') this.state = { ...this.state, mode: 'AUTO', paused: true,
+      fault: session.getSnapshot().activeReading ? 'Đã khôi phục lượt đang diễn ra. Chuyển MANUAL để tiếp tục đúng các lá đã lưu.' : null };
+  }
   getSnapshot(): TarotAutoSnapshot { return { ...this.state, step: this.state.step ? { ...this.state.step } : null }; }
   private emit(): void { this.publish(this.getSnapshot()); }
   private result(accepted: boolean, message: string): TarotAutoResult { return { accepted, message, snapshot: this.getSnapshot() }; }
@@ -21,10 +25,12 @@ export class TarotAutoRunner {
 
   control(command: TarotAutoCommand): TarotAutoResult {
     if (command === 'MANUAL') {
+      try { this.settings?.setMode('MANUAL'); } catch { return this.result(false, 'Không lưu được chế độ MANUAL.'); }
       this.state = { ...this.state, mode: 'MANUAL', paused: false, step: null, acknowledged: false, deadlineAt: null, fault: null };
     } else if (command === 'AUTO') {
       if (this.state.mode === 'AUTO') return this.result(false, 'AUTO đã bật; dùng tiếp tục nếu đang tạm dừng.');
       if (this.session.getSnapshot().activeReading) return this.result(false, 'Hãy hoàn tất lượt thủ công hiện tại trước khi bật AUTO.');
+      try { this.settings?.setMode('AUTO'); } catch { return this.result(false, 'Không lưu được chế độ AUTO.'); }
       this.state = { ...this.state, mode: 'AUTO', paused: false, fault: null };
     } else if (command === 'PAUSE') {
       if (this.state.mode !== 'AUTO') return this.result(false, 'Chưa bật AUTO.');
