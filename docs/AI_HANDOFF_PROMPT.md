@@ -60,13 +60,14 @@ Run `npm test`, `npm run typecheck` and `npm run build`. Report CI results separ
 - Manual browser, visual 9:16 composition and TikTok LIVE Studio capture are still to be checked by the project owner.
 
 
-## P3 current state
-- `src/tarot/TarotHostStage.tsx` adds the overlay host stage and card dealing.
-- Available `69/Hero_69.json` is Spine 3.8.75 2D, 35 bones, 33 slots, 14 animations; it is not a 3D model.
-- Temporary mapping: idle=`idling`, shuffle/start=`standby`, deal=`swipe`. These are placeholders, not dedicated Tarot clips.
-- Deck/table/cards use CSS 3D transforms and reveal only after the server's `revealedCardCount` advances.
-- A true 3D host is blocked until a rigged GLB/GLTF model is supplied. Expected path and animation contract: `public/assets/tarot/host/README.md`.
-- Do not claim P3 3D character complete until the actual rigged model is loaded and browser/WebGL validated.
+## P3 current state — Madame Luna V1
+- Original procedural Three.js host: `src/tarot/TarotReaderModel.js`.
+- React canvas wrapper: `src/tarot/TarotReaderCanvas.tsx`.
+- Overlay stage: `src/tarot/TarotHostStage.tsx`.
+- Preview route: `/tarot-host-test`; includes Idle, Shuffle, Draw/Deal/Reveal and GLB export.
+- Character uses original meshes, articulated arm/hand joints, silver curls, glasses, witch hat and velvet robe; scene includes deck/table/candles/crystal ball.
+- GLB export contains sampled transform clips, not a skinned armature. Face rig, finger rig and professional sculpting remain future refinements.
+- Browser visual quality and TikTok LIVE Studio capture have not yet been manually checked.
 
 
 P3 prototype CI: [run 52713823473](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52713823473) passed 96/96 tests, typecheck, production build, startup smoke and Windows launcher smoke. This does not validate browser visuals or actual 3D model rendering.

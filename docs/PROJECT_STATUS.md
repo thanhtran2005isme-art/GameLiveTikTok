@@ -31,7 +31,7 @@
 | Tarot Dashboard | Done | Comment form, gift simulator, two queues and admin controls |
 | 9:16 Live Overlay | Done | Receives snapshots and reveals cards one by one |
 | Host stage | V1 | Original Madame Luna procedural 3D host |
-| 3D card presentation | Prototype | CSS perspective deck, table, card travel and flip |
+| 3D card presentation | V1 | Procedural deck, table, hand joints and card animation |
 | Articulated 3D host | V1 | Mesh joints and GLB export; no skin weights |
 | Tests | Passed | 96/96 full suite; includes session and Socket.IO integration |
 
@@ -81,3 +81,11 @@ Verify Madame Luna in the browser, refine art and movement, and test 9:16 captur
 - Preview: `/tarot-host-test` (Idle, Shuffle, five target positions, Draw/Deal/Reveal, export GLB). Export uses sampled transform animation clips, not a skinned armature; the exported file can be edited in Blender.
 - The live overlay keeps server-authoritative reveal counts and CSS card faces; the 3D hand/card prop is visual only. WebGL failures retain the HTML card display.
 - This is a stylized V1; browser visual approval, finger articulation, lip sync and production-grade sculpting are not complete. CI and visual verification must be reported separately.
+
+
+## Madame Luna V1
+- Original Three.js mesh character with silver hair curls, round gold glasses, pointed purple hat, velvet robe, articulated arms/hands and deck anchor.
+- Tarot table, candles, crystal ball and ambient lights.
+- Preview route `/tarot-host-test`; controls: Idle, Shuffle, target card 1–5, Draw/Deal/Reveal and Export GLB.
+- Exported GLB includes sampled transform clips, not a skinned armature. Use Blender for further sculpting/rig refinement.
+- Tests for geometry and motion are added. Browser visual quality, WebGL compatibility and TikTok LIVE Studio capture still require manual review.
