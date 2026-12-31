@@ -10,7 +10,7 @@
 - Session: `server/src/tarot/TarotSession.ts`.
 - Dashboard: `src/tarot/TarotDashboard.tsx`.
 - Live overlay: `src/tarot/TarotLiveOverlay.tsx`.
-- Card art: `public/assets/tarot/cards/` (78 SVGs).
+- Card art: `public/assets/tarot/cards/` (78 local Pamela-A WebP images).
 - Runtime is local Simulation Mode only; TikTok event integration is disabled.
 
 ## P0 — Queue Manager complete
@@ -24,7 +24,7 @@
 
 - [x] 78 cards: 22 Major and 56 Minor Arcana (14 per suit).
 - [x] Vietnamese/English names and individual Rider–Waite–Smith keywords and meanings for both orientations of all 78 cards.
-- [x] 78 original local SVG card faces.
+- [x] 78 classic local Rider–Waite–Smith card faces.
 - [x] Secure no-repeat draw and independent orientation.
 - [x] FREE/PRIORITY 3-card and PREMIUM 5-card spreads.
 - [x] Topic-specific positions and interpretation for six topics.

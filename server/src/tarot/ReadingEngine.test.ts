@@ -69,6 +69,20 @@ test('love synthesis and advice distinguish reconnecting with an ex from meeting
  assert.match(ex.advice, /nguyên nhân từng khiến hai người xa nhau/);
  assert.match(next.summary, /^Về cơ hội mở lòng với người mới sắp tới/);
  assert.match(next.advice, /dịp làm quen/);
+ assert.match(ex.cards[0]!.topicInterpretation, /kết nối lại với người cũ/);
+ assert.match(next.cards[0]!.topicInterpretation, /mở lòng với người mới/);
+});
+
+test('different questions about work change the interpretation while keeping the same oriented card meanings', () => {
+ const reader = engine();
+ const job = ticket('FREE', 'CAREER');
+ const switchJob = reader.createReading({ ...job, question: 'Có nên chuyển việc?' });
+ const interview = reader.createReading({ ...job, question: 'Cần chuẩn bị gì cho buổi phỏng vấn?' });
+ assert.deepEqual(switchJob.cards.map(card => card.generalMeaning), interview.cards.map(card => card.generalMeaning));
+ assert.match(switchJob.cards[0]!.topicInterpretation, /quyết định chuyển việc/);
+ assert.match(interview.cards[0]!.topicInterpretation, /tìm việc và ứng tuyển/);
+ assert.match(switchJob.advice, /vai trò, điều kiện làm việc/);
+ assert.match(interview.advice, /mô tả công việc/);
 });
 
 test('upright and reversed draws use the matching meaning and orientation label',()=>{

@@ -224,9 +224,28 @@ body:has(.luna-preview) { background: #151a15; }
 .tarot-host-card-back {
   background: radial-gradient(ellipse at center, #455747, #202c24 71%);
 }
-.tarot-host-card-front img { object-fit: contain; background: #161d18; }
+.tarot-card-slot img { object-fit: contain; }
+.tarot-card-slot img.is-reversed { transform: rotate(180deg); }
+.tarot-card-caption p { font-size: 11px; }
+.tarot-card-caption b { color: #e6d6b0; }
+.tarot-host-card { aspect-ratio: .80; }
+.tarot-host-card-count-5 .tarot-host-card { aspect-ratio: .54; }
+.tarot-host-card-front img { height: calc(100% - 53px); object-fit: contain; background: #161d18; }
 .tarot-host-card-caption { background: #172018; }
-.tarot-host-card-caption p { font-size: 8px; }
+.tarot-host-card-caption span { white-space: normal; }
+.tarot-host-spoken-card {
+  margin-top: 9px;
+  padding: 9px 10px;
+  border-left: 2px solid #dfbd77;
+  background: #312a1e;
+  color: #f0e4ca;
+  font: 12px/1.4 system-ui, sans-serif;
+}
+.tarot-host-spoken-card strong { font-size: 14px; }
+.tarot-host-spoken-card small { display: block; color: #dccbad; }
+.tarot-host-spoken-card p { margin: 5px 0 0; }
+.tarot-host-spoken-card b,
+.tarot-host-reading-details b { color: #f1cf87; }
 .tarot-host-card.is-reading { z-index: 1; }
 .tarot-host-card.is-reading .tarot-host-card-front {
   border-color: #ffe5a0;

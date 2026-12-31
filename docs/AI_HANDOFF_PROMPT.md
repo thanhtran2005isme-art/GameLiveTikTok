@@ -21,7 +21,7 @@
 ## Current implementation
 
 - Queue: `server/src/tarot/QueueManager.ts`.
-- Deck: `server/src/tarot/TarotDeck.ts` (78 cards, 78 original SVG assets).
+- Deck: `server/src/tarot/TarotDeck.ts` (78 cards with local Rider–Waite–Smith Pamela-A faces).
 - Reading engine: `server/src/tarot/ReadingEngine.ts`.
 - Server session: `server/src/tarot/TarotSession.ts`.
 - Runtime and Socket.IO: `server/src/createGameServer.ts`.

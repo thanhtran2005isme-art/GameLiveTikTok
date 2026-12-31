@@ -67,7 +67,26 @@ export function mountTarotReader(canvas, onError, onReady) {
   let motion = 'IDLE', started = mounted, index = 0, count = 3, readingSlot = null;
   let readMouth = null;
   let spread = [], spreadSize = 3, tableCards = [];
+  let originalFace, cardFaces = [];
+  const faceLoader = new THREE.TextureLoader();
+  const faceMaterials = new Map();
   let transitionSeconds = .20;
+
+  function updateCardFace(prop, card) {
+    const face = prop.getObjectByName('Drawn_Card_Face');
+    const motif = prop.getObjectByName('Drawn_Card_Face_Motif');
+    const artwork = faceMaterials.get(card?.imagePath);
+    const printed = Boolean(artwork?.map);
+    face.material = printed ? artwork : originalFace;
+    face.rotation.y = printed && card.orientation === 'REVERSED' ? Math.PI : 0;
+    motif.visible = !printed;
+  }
+
+  function updatePrintedFaces() {
+    if (!model) return;
+    updateCardFace(model.drawn, motion === 'DEAL' ? cardFaces[index] : undefined);
+    tableCards.forEach((prop, slot) => updateCardFace(prop, cardFaces[slot]));
+  }
 
   function updateTableCards() {
     tableCards.forEach((card, slot) => {
@@ -91,9 +110,11 @@ export function mountTarotReader(canvas, onError, onReady) {
     castReaderShadows(model);
     animatedNodes = getAnimatedNodes(model);
     scene.add(model.root);
+    originalFace = model.drawn.getObjectByName('Drawn_Card_Face').material;
     tableCards = Array.from({ length: 5 }, () => model.drawn.clone());
     scene.add(...tableCards);
     updateTableCards();
+    updatePrintedFaces();
     onReady(variant);
   };
   loadMrsClausReader(assetRequest.signal).then(reader => mountModel(reader, 'mrs-claus')).catch(async error => {
@@ -163,6 +184,33 @@ export function mountTarotReader(canvas, onError, onReady) {
       spreadSize = total;
       updateTableCards();
     },
+    setCardFaces(cards) {
+      cardFaces = cards;
+      const paths = new Set(cards.map(card => card.imagePath));
+      for (const [path, material] of faceMaterials) {
+        if (paths.has(path)) continue;
+        material.map?.dispose();
+        material.dispose();
+        faceMaterials.delete(path);
+      }
+      for (const path of paths) {
+        if (faceMaterials.has(path)) continue;
+        const material = new THREE.MeshBasicMaterial({ color: 0xd9d2bd, toneMapped: false });
+        faceMaterials.set(path, material);
+        faceLoader.load(path, texture => {
+          if (disposed || faceMaterials.get(path) !== material) {
+            texture.dispose();
+            return;
+          }
+          texture.colorSpace = THREE.SRGBColorSpace;
+          texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+          material.map = texture;
+          material.needsUpdate = true;
+          updatePrintedFaces();
+        });
+      }
+      updatePrintedFaces();
+    },
     setMotion(next, nextIndex = 0, nextCount = 3, nextReadingSlot = null) {
       transition = animatedNodes.map(node => ({
         node, position: node.position.clone(), quaternion: node.quaternion.clone(), scale: node.scale.clone(),
@@ -175,6 +223,7 @@ export function mountTarotReader(canvas, onError, onReady) {
       readingSlot = nextReadingSlot;
       started = performance.now();
       updateTableCards();
+      updatePrintedFaces();
     },
     dispose() {
       disposed = true;
@@ -182,6 +231,13 @@ export function mountTarotReader(canvas, onError, onReady) {
       cancelAnimationFrame(frame);
       observer.disconnect();
       canvas.removeEventListener('webglcontextlost', contextLost);
+      cardFaces = [];
+      updatePrintedFaces();
+      for (const material of faceMaterials.values()) {
+        material.map?.dispose();
+        material.dispose();
+      }
+      faceMaterials.clear();
       disposeTree(scene);
       scene.traverse(node => { if (node.shadow) node.shadow.dispose(); });
     renderer.dispose();

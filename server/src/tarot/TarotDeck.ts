@@ -62,7 +62,7 @@ function defineCard(
     ...metadata,
     id,
     slug: id,
-    imagePath: '/assets/tarot/cards/' + id + '.svg',
+    imagePath: '/assets/tarot/cards/' + id + '.webp',
     keywords: { UPRIGHT: uprightKeywords.split(';'), REVERSED: reversedKeywords.split(';') },
     meanings: { UPRIGHT: uprightMeaning, REVERSED: reversedMeaning },
   };

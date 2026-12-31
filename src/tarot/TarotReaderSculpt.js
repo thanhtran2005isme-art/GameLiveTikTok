@@ -624,6 +624,12 @@ function makePacket(body, name, p, thickness, layered) {
   const printGap = layered ? .00025 : .001;
   mesh(packet, name + '_Back', print, p.card, 0, thickness + printGap, 0);
   const face = new THREE.ShapeGeometry(shape, 5);
+  const vertices = face.getAttribute('position');
+  const uv = face.getAttribute('uv');
+  for (let i = 0; i < vertices.count; i++) {
+    // After the prop turns, the heading is on the edge facing away from the camera.
+    uv.setXY(i, .5 - vertices.getX(i) / (2 * CARD_SIZE.halfWidth), .5 - vertices.getY(i) / (2 * CARD_SIZE.halfLength));
+  }
   face.rotateX(Math.PI / 2);
   mesh(packet, name + '_Face', face, p.paper, 0, -printGap, 0);
   const detailGap = layered ? .001 : .003;

@@ -23,7 +23,7 @@
 |---|---|---|
 | QueueManager | Done | FREE FIFO, paid order, 2:1 fairness |
 | Tarot deck | Done | 78 cards, 22 Major + 56 Minor, with 156 individual Vietnamese Rider–Waite–Smith interpretations |
-| Card artwork | Done | 78 original local SVG faces |
+| Card artwork | Done | 78 Rider–Waite–Smith Pamela-A faces in the dashboard, overlay and live 3D table |
 | ReadingEngine | Done | 3/5 cards, orientation and topic interpretation |
 | TarotSession | Done | Comment/gift intake, start, reveal, finish and snapshot |
 | Socket.IO | Done | Tarot request, gift, admin and snapshot events |

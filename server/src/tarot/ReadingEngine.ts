@@ -24,32 +24,64 @@ const LOVE_OUTLOOK = {
  five: ['Tình cảm hiện tại', 'Nhu cầu chưa nói ra', 'Thử thách tình cảm', 'Xu hướng tình cảm sắp tới', 'Bước nên làm trong tình cảm'],
 };
 
+const QUESTION_INTENTS = {
+ LOVE: [
+  [/\b(nguoi cu|tinh cu|quay lai|tai hop|noi lai)\b/, 'khả năng kết nối lại với người cũ',
+   'Hãy nhìn xem nguyên nhân từng khiến hai người xa nhau đã thực sự thay đổi chưa.'],
+  [/\b(doc than|nguoi moi|gap ai|moi quen|lam quen|mo long|chua co nguoi yeu|chua yeu)\b/, 'cơ hội mở lòng với người mới',
+   'Khi có dịp làm quen, hãy quan sát xem người mới có đáp lại sự chủ động và tôn trọng nhịp của mình.'],
+  [/\b(that long|chan thanh|co yeu|co thich|co tinh cam|nghi gi ve)\b/, 'mức độ chân thành trong mối quan hệ',
+   'Hãy nhìn vào những gì người ấy tự nguyện chia sẻ và việc họ làm đều đặn. Một cuộc trò chuyện thẳng thắn sẽ cho mình thêm dữ kiện.'],
+  [/\b(gian nhau|cai nhau|mau thuan|bat dong|lam hoa|gian doi)\b/, 'cách hàn gắn sau bất đồng',
+   'Chọn lúc cả hai bình tĩnh và nói về một chuyện cụ thể, rồi nghe xem bên kia cần gì.'],
+ ],
+ CAREER: [
+  [/\b(phong van|ung tuyen|xin viec|tim viec)\b/, 'việc tìm việc và ứng tuyển',
+   'Chọn một yêu cầu trong mô tả công việc và chuẩn bị ví dụ cụ thể cho thấy mình đã làm được.'],
+  [/\b(doi viec|doi cong viec|chuyen viec|nghi viec|chuyen nganh)\b/, 'quyết định chuyển việc',
+   'So sánh vai trò, điều kiện làm việc và điều mình muốn học ở chỗ hiện tại và lựa chọn mới.'],
+  [/\b(thang chuc|thang tien|tang luong|de bat)\b/, 'cơ hội thăng tiến',
+   'Hỏi rõ tiêu chí được ghi nhận và chọn một kết quả mình có thể trình bày bằng ví dụ cụ thể.'],
+ ],
+ MONEY: [
+  [/\b(tra no|khoan no|vay tien|vay no|vay von)\b/, 'việc vay hoặc trả nợ',
+   'Đối chiếu kỳ hạn, chi phí và mức có thể trả dựa trên các khoản thu chi thực tế.'],
+  [/\b(tiet kiem|tich luy|chi tieu|ngan sach)\b/, 'việc chi tiêu và tích lũy',
+   'Ghi lại một khoản chi có thể điều chỉnh và thử để riêng khoản tiết kiệm trong khả năng.'],
+ ],
+ FAMILY: [
+  [/\b(mau thuan|cai nhau|bat dong|gian nhau|xung dot|gan ket|gan gui)\b/, 'cách cải thiện kết nối trong nhà',
+   'Nói về một tình huống cụ thể và hỏi người thân muốn mình thay đổi điều gì trước.'],
+ ],
+ SELF: [
+  [/\b(thoi quen|ky luat|dong luc|tri hoan|tap trung)\b/, 'việc xây lại nhịp sinh hoạt và động lực',
+   'Thử một thay đổi nhỏ trong vài ngày và xem khi nào mình dễ duy trì nhất.'],
+ ],
+ FUTURE: [],
+} satisfies Record<TarotTopic, readonly (readonly [RegExp, string, string])[]>;
+
 function questionFocus(topic: TarotTopic, question: string) {
  const normalized = question.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/đ/g, 'd')
   .replace(/[^a-z0-9]+/g, ' ').trim();
  const upcoming = /\b(sap toi|sap den|thoi gian toi|thoi gian sap|tuong lai|tuan toi|thang toi|nam toi|toi day|\d+ (ngay|tuan|thang|nam) toi)\b/.test(normalized);
- if (topic !== 'LOVE') return { upcoming, subject: null, reflection: TOPIC_REFLECTION[topic] };
- if (/\b(nguoi cu|tinh cu|quay lai|tai hop|noi lai)\b/.test(normalized)) {
-  return { upcoming, subject: 'khả năng kết nối lại với người cũ',
-   reflection: 'Nếu đang cân nhắc kết nối lại, hãy nhìn xem nguyên nhân từng khiến hai người xa nhau đã thực sự thay đổi chưa.' };
- }
- if (/\b(doc than|nguoi moi|gap ai|moi quen|lam quen|mo long|chua co nguoi yeu|chua yeu)\b/.test(normalized)) {
-  return { upcoming, subject: 'cơ hội mở lòng với người mới',
-   reflection: 'Khi có dịp làm quen, hãy quan sát xem người mới có đáp lại sự chủ động và tôn trọng nhịp của mình.' };
- }
- return { upcoming, subject: 'tình cảm', reflection: TOPIC_REFLECTION.LOVE };
+ const intent = QUESTION_INTENTS[topic].find(([pattern]) => pattern.test(normalized));
+ return {
+  upcoming,
+  subject: intent?.[1] ?? (topic === 'LOVE' ? 'tình cảm' : SPREADS[topic].label.toLowerCase()),
+  reflection: intent?.[2] ?? TOPIC_REFLECTION[topic],
+ };
 }
 
 function interpretCard(
   [signal, action]: ReturnType<typeof topicLens>,
   index: number,
   count: 3 | 5,
-  upcoming: boolean,
+  focus: ReturnType<typeof questionFocus>,
 ): string {
  if (index === count - 1) return `Lá này nhấn mạnh ${signal}. Một bước thiết thực là ${action}.`;
- const outlook = index === count - 2 && (upcoming || count === 5);
- const lead = outlook ? 'Ở chặng tới, điều có thể nổi lên là'
-  : index === 0 ? 'Ở hiện tại, điều đáng chú ý là'
+ const outlook = index === count - 2 && (focus.upcoming || count === 5);
+ const lead = outlook ? `Ở chặng tới, khi nhìn về ${focus.subject}, điều có thể nổi lên là`
+  : index === 0 ? `Với câu hỏi về ${focus.subject}, điều đáng chú ý lúc này là`
   : count === 5 && index === 2 ? 'Khi nhìn vào trở ngại, hãy để ý đến' : 'Một ảnh hưởng cần để ý là';
  return `${lead} ${signal}.` + (count === 5 ? ` Có thể nhìn rõ hơn khi mình ${action}.` : '');
 }
@@ -77,15 +109,14 @@ export class ReadingEngine {
   const draws = this.deck.draw(cardCount);
   const lenses = draws.map(draw => topicLens(draw, ticket.topic));
   const cards = draws.map((draw, index) => this.toReadingCard(draw, index, positions[index]!,
-    interpretCard(lenses[index]!, index, cardCount, focus.upcoming)));
+    interpretCard(lenses[index]!, index, cardCount, focus)));
   const current = lenses[0]![0];
   const outlook = lenses[cardCount - 2]![0];
-  const topicTitle = focus.subject ?? spread.label.toLowerCase();
   const time = focus.upcoming && ticket.topic !== 'FUTURE' ? ' sắp tới' : '';
   const transition = outlook === current
     ? 'Điều này xuất hiện ở cả hiện tại lẫn hướng đi tiếp theo.'
     : `Khi nhìn về chặng tới, hãy để ý thêm ${outlook}.`;
-  const summary = `Về ${topicTitle}${time}, trải bài gợi ${current}. ${transition}` +
+  const summary = `Về ${focus.subject}${time}, trải bài gợi ${current}. ${transition}` +
     (cardCount === 5 && lenses[2]![0] !== current && lenses[2]![0] !== outlook
       ? ` Trước khi tiến xa hơn, cần nhìn kỹ ${lenses[2]![0]}.` : '');
   return {

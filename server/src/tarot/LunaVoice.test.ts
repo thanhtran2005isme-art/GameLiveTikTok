@@ -39,7 +39,7 @@ test('Lu Na serves fixed speech cues and reads only revealed, server-authorized 
   assert.equal(selectLunaScript(voiceUrl('reading?id=other'), session.getSnapshot()), undefined);
 });
 
-test('Lu Na reads the topic interpretation in card order and keeps the original oriented meanings', () => {
+test('Lu Na reads the oriented meaning and question interpretation in the same card cue', () => {
   const cards = ['three-of-swords', 'eight-of-cups', 'four-of-wands', 'eight-of-pentacles', 'the-sun']
     .map(id => getTarotCardById(id)!);
   for (const count of [3, 5]) {
@@ -51,7 +51,7 @@ test('Lu Na reads the topic interpretation in card order and keeps the original 
     });
     const session = new TarotSession({ readingEngine: new ReadingEngine({ deck }) });
     const displayName = 'Khách thử Lu Na';
-    session.addComment({ eventId: 'voice-cards', displayName, topic: 'CAREER', question: 'Mình nên chú ý điều gì?' });
+    session.addComment({ eventId: 'voice-cards', displayName, topic: 'CAREER', question: 'Có nên chuyển việc sắp tới không?' });
     if (count === 5) session.applyGift({ eventId: 'voice-premium', displayName, giftName: 'Mẫu', coinValue: 10 });
 
     const reading = session.startNext().reading!;
@@ -75,13 +75,14 @@ test('Lu Na reads the topic interpretation in card order and keeps the original 
       assert.equal(card.orientation, orientation);
       assert.equal(card.generalMeaning, definition.meanings[orientation]);
       assert.deepEqual(card.keywords, definition.keywords[orientation]);
-      const spokenCard = `lá ${definition.nameVi}, ${reversed ? 'ngược' : 'xuôi'}. ${card.topicInterpretation}`;
+      const spokenCard = `lá ${definition.nameVi}, ${reversed ? 'ngược' : 'xuôi'}. ${definition.meanings[orientation]} ${card.topicInterpretation}`;
       const cardNarration = parts.filter(part => part.cardIndex === index).map(part => part.text).join(' ');
       assert.ok(cardNarration.includes(spokenCard), spokenCard);
-      assert.ok(!cardNarration.includes(definition.meanings[orientation]));
       const nextPosition = narration.indexOf(spokenCard);
       assert.ok(nextPosition > spokenPosition, spokenCard);
       spokenPosition = nextPosition;
     }
+    assert.match(narration, /quyết định chuyển việc/);
+    assert.ok(!narration.includes(reading.question));
   }
 });

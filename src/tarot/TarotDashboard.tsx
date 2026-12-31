@@ -73,12 +73,13 @@ function CardSlot({ card, revealed, index }: { card: TarotReadingCard; revealed:
     <article className={'tarot-card-slot' + (revealed ? ' is-revealed' : ' is-hidden')}>
       {revealed ? (
         <>
-          <img src={card.imagePath} alt={card.nameVi} />
+          <img src={card.imagePath} alt={card.nameVi} className={card.orientation === 'REVERSED' ? 'is-reversed' : undefined} />
           <div className="tarot-card-caption">
             <span>VỊ TRÍ {index + 1} · {card.orientationLabel.toUpperCase()}</span>
             <strong>{card.nameVi}</strong>
             <small>{card.keywords.slice(0, 3).join(' · ')}</small>
-            <p>{card.topicInterpretation}</p>
+            <p><b>Ý nghĩa</b> {card.generalMeaning}</p>
+            <p><b>Lý giải</b> {card.topicInterpretation}</p>
           </div>
         </>
       ) : (

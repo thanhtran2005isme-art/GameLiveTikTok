@@ -30,13 +30,12 @@ Simulation Mode (current)     TikTok LIVE (future, disabled)
 - `server/src/tarot/TarotDeck.ts`: 78-card catalogue, local image paths, secure no-repeat draw and orientation. `RiderWaiteSmith.ts` supplies one Vietnamese reading and keyword set per card ID and orientation.
 - `server/src/tarot/ReadingEngine.ts`: tier validation, topic-specific 3/5-card spreads, per-card interpretation and synthesis.
 - `server/src/tarot/TarotReadingTopics.ts`: maps each card and orientation to a focused observation and action for the selected topic. The engine uses the question to recognize relationship outlook, reconnecting with an ex or meeting someone new.
-- `public/assets/tarot/cards/`: 78 original symbolic SVG card fronts.
+- `public/assets/tarot/cards/`: 78 Rider–Waite–Smith 1910 Pamela-A faces served as local WebP images.
 
 ## Deck and reading rules
 
 - 22 Major Arcana + 56 Minor Arcana, 14 cards per suit.
-- Each card has stable ID, VI/EN names, suit, upright/reversed keywords and meanings, and local SVG artwork.
-- SVGs are original symbolic art, not copied commercial deck scans.
+- Each card has stable ID, VI/EN names, suit, upright/reversed keywords and meanings, and local historical artwork.
 - Node.js `crypto.randomInt` + partial Fisher–Yates prevents repeats in a spread.
 - Orientation is independent of card selection and gift tier.
 - FREE/PRIORITY: 3 cards; PREMIUM: 5 cards.
@@ -83,3 +82,4 @@ The Tarot runtime is now wired for local Simulation Mode. It remains in-memory a
 - The active sequence greets, shuffles and deals each card authorized by the server. The HTML card flips during the prop turn and remains usable through the WebGL fallback.
 - The adapted host uses weighted finger joints and a felt-supported turn. Local VAIS1000 narration plays after an operator enables audio, with lip movement driven by the playback clock. The voice route reads a spread after the server authorizes all its cards. TikTok LIVE Studio capture remains open.
 - The shared narration script assigns a card index to each spoken sentence about a card. The overlay uses the index of the audio segment that starts playing to position the hand and highlight that card. The summary and advice carry no card index.
+- The spoken script presents the oriented meaning before the question interpretation for each card. The overlay and the 3D table resolve the same artwork from the server-authorized cards.

@@ -14,7 +14,7 @@ function sentences(text: string): string[] {
 
 export function lunaReadingParts(reading: TarotReadingResult) {
   const cards = reading.cards.flatMap((card, cardIndex) =>
-    sentences(`${card.positionLabel}, lá ${card.nameVi}, ${card.orientationLabel.toLowerCase()}. ${card.topicInterpretation}`)
+    sentences(`${card.positionLabel}, lá ${card.nameVi}, ${card.orientationLabel.toLowerCase()}. ${card.generalMeaning} ${card.topicInterpretation}`)
       .map(text => ({ text, cardIndex })));
   const summary = reading.summary.includes('→') ? reading.summary.split(/(?<=[.!?])\s+/u).slice(1).join(' ') : reading.summary;
   const lastCard = reading.cards.at(-1);

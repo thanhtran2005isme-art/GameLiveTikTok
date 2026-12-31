@@ -14,7 +14,7 @@ test('catalogue contains all 78 cards: 22 Major and 56 Minor Arcana',()=>{
   assert.ok(card.nameEn);assert.ok(card.nameVi);
   assert.ok(card.keywords.UPRIGHT.length>=3);assert.ok(card.keywords.REVERSED.length>=3);
   assert.ok(card.meanings.UPRIGHT.length>20);assert.ok(card.meanings.REVERSED.length>20);
-  assert.ok(card.imagePath.endsWith(card.id+'.svg'));
+  assert.equal(card.imagePath, '/assets/tarot/cards/' + card.id + '.webp');
  }
 });
 
@@ -50,11 +50,12 @@ test('Rider–Waite–Smith reference cards retain their own meanings, including
   }
 });
 
-test('every catalogue card has a local SVG image asset',async()=>{
+test('every catalogue card has a local classic WebP face',async()=>{
  for(const card of TAROT_DECK){
-  const svg=await readFile(new URL('../../../public'+card.imagePath,import.meta.url),'utf8');
-  assert.ok(svg.includes('<svg '),card.id+' should have an SVG root');
-  assert.ok(svg.includes(card.nameEn),card.id+' should label its artwork');
+  const image=await readFile(new URL('../../../public'+card.imagePath,import.meta.url));
+  assert.equal(image.toString('ascii', 0, 4), 'RIFF', card.id);
+  assert.equal(image.toString('ascii', 8, 12), 'WEBP', card.id);
+  assert.equal(image.readUInt32LE(4) + 8, image.length, card.id);
  }
 });
 

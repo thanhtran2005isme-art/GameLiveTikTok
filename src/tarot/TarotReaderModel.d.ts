@@ -1,3 +1,5 @@
+import type { TarotReadingCard } from '../../shared/tarot-types.js';
+
 export type ReaderMotion = 'IDLE' | 'GREET' | 'SHUFFLE' | 'DRAW' | 'DEAL' | 'PRESENT' | 'CLOSE';
 export const READER_MOTIONS: Readonly<Record<ReaderMotion, { label: string; clip: string; duration: number }>>;
 export const DEAL_REVEAL_MS: number;
@@ -15,6 +17,7 @@ export function mountTarotReader(canvas: HTMLCanvasElement, onError: (message: s
  setMotion(motion: ReaderMotion, index?: number, count?: number, readingSlot?: number | null): void;
  setVoice(readMouth: (() => LunaMouthPose) | null): void;
  setSpread(slots: readonly number[], count: number): void;
+ setCardFaces(cards: ReadonlyArray<Pick<TarotReadingCard, 'imagePath' | 'orientation'>>): void;
  setPortraitCamera(enabled: boolean): void;
  dispose(): void;
 };

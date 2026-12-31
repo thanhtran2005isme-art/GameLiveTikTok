@@ -54,7 +54,7 @@ Simulation maps a nickname to a stable synthetic viewer ID. Two viewers using th
 
 - 78 cards: 22 Major Arcana + 56 Minor Arcana.
 - Vietnamese/English names and 156 individually written Vietnamese readings and keyword sets. They follow the Rider–Waite–Smith tradition using [A. E. Waite's *The Pictorial Key to the Tarot*, Part III](https://en.wikisource.org/wiki/The_Pictorial_Key_to_the_Tarot/Part_3).
-- 78 original local SVG card faces in `public/assets/tarot/cards/`.
+- 78 locally bundled card faces from the 1910 Rider–Waite–Smith Pamela-A edition. The original scans and their credits are listed in [card artwork sources](public/assets/tarot/cards/README.md).
 - Secure no-repeat draw using Node.js crypto `randomInt` and partial Fisher–Yates.
 - FREE/PRIORITY: 3 cards; PREMIUM: 5 cards.
 - LOVE, CAREER, MONEY, FAMILY, SELF and FUTURE readings use card-specific cues for the selected topic. An upcoming-love question uses relationship positions, an outlook and a practical next step.
@@ -90,5 +90,5 @@ CI validation: [run 52700683366](https://github.com/thanhtran2005isme-art/GameLi
 - The held deck follows the shaped palm. The shuffle puts the deck on the felt and interleaves two packets three times before picking it up. Dealt cards stay in the 3D spread until the next reading starts.
 - **Thử lời chào** and **Đọc thử trải bài** play Lu Na's local Vietnamese voice. In **LIVE**, click **Bật giọng Lu Na** once per page so the browser can play sound. Lu Na points at each card as she reads it, and the corresponding card lights up below the scene. The highlight clears when the summary begins.
 - The overlay greets and shuffles at the start of a reading. It begins one deal for each server-authorized reveal and flips the HTML card during the prop turn. PREMIUM lays out five cards in one row for 9:16 capture.
-- Open **Xem lời giải từng lá** in the overlay to read the full interpretation of each revealed card.
+- Lu Na reads the oriented card meaning followed by its interpretation for the viewer's question. Both are displayed while she reads and remain available under **Xem lời giải từng lá**.
 - The voice runs locally with Sherpa-ONNX and VAIS1000. It uses the revealed interpretation and skips viewer names and questions in voice synthesis. TikTok LIVE Studio capture remains open.

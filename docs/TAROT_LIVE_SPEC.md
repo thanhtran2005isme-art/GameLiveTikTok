@@ -113,7 +113,7 @@ For each card show:
 - Card artwork and name.
 - Upright / reversed orientation.
 - A short keyword.
-- Meaning in the selected topic.
+- The meaning for the drawn orientation, followed by the interpretation for the viewer's question and the card's position.
 
 FREE and PRIORITY:
 - Explain all three cards briefly.
@@ -200,9 +200,9 @@ A future TikTok adapter should normalize real comments and gift events into the 
 ## 13. Tarot deck and ReadingEngine
 
 - Canonical deck: 78 cards, 22 Major Arcana and 56 Minor Arcana (14 per suit).
-- Every card has a stable ID/slug, Vietnamese and English name, suit/arcana, upright/reversed keywords and meanings, and a local original SVG at `/assets/tarot/cards/<slug>.svg`.
+- Every card has a stable ID/slug, Vietnamese and English name, suit/arcana, upright/reversed keywords and meanings, and a local image at `/assets/tarot/cards/<slug>.webp`.
 - Each orientation has its own Vietnamese meaning and keywords. The readings adapt the Rider–Waite–Smith imagery and [Waite's *The Pictorial Key to the Tarot*, Part III](https://en.wikisource.org/wiki/The_Pictorial_Key_to_the_Tarot/Part_3), mainly sections 2 and 3. The Two of Cups reversal uses section 4. The text adapts the historical interpretations for a reflective live reading.
-- SVGs are original symbolic illustrations, not scans or copies of a proprietary deck.
+- Artwork comes from public-domain scans of the 1910 Rider–Waite–Smith Pamela-A edition. [Artwork sources](../public/assets/tarot/cards/README.md)
 - Draw uses Node.js cryptographic `randomInt` and partial Fisher–Yates selection; no duplicate cards occur within a spread. Orientation is selected independently.
 - FREE and PRIORITY use three cards; PREMIUM uses five. The engine validates tier/card-count/interpretation-depth consistency.
 - Topic-specific spread positions and interpretation lenses support LOVE, CAREER, MONEY, FAMILY, SELF and FUTURE.

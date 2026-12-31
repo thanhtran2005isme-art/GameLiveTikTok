@@ -169,3 +169,11 @@
 - Recognized upcoming relationship questions, reconnecting with an ex and meeting someone new. The outlook and advice address the selected relationship topic and the question's focus.
 - Passed 119 tests, TypeScript typecheck and the production build. Tests compare love and financial readings using the same cards and verify the relationship outlook and narration in both spread sizes.
 - In Chrome Simulation Mode, submitted an upcoming-love question in the dashboard and completed three- and five-card readings. The overlay showed the relationship outlook and highlighted each card in sequence. Web Audio played the complete narration for both spreads, and the highlight cleared during the summary.
+
+## Classic Rider–Waite–Smith artwork and spoken explanations
+
+- Bundled all 78 faces from the public-domain 1910 Pamela-A edition as WebP files. The dashboard, overlay and the 3D card turn use the same card ID, artwork and orientation. [Individual artwork sources](../public/assets/tarot/cards/README.md)
+- Lu Na reads the card's oriented meaning before the interpretation for the question. The overlay shows both while pointing to the card. The full text stays available after the reading.
+- Expanded question-specific wording for relationship trust and conflict, career decisions, budgeting and debt, family connections, and personal habits.
+- Passed 120 tests, typecheck and the production build. Chrome decoded all 78 local artwork files.
+- On the production preview in Chrome Simulation Mode, completed a 3-card relationship reading and a 5-card career reading. Verified classic upright and reversed artwork in WebGL and on-screen cards, both explanation fields, complete voice playback, and synchronized highlighting through card five and the summary.

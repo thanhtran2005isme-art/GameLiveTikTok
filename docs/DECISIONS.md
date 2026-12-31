@@ -48,7 +48,7 @@
 - **Date:** 2026-12-30
 - **Decision:** Use one original local symbolic SVG illustration per card, keyed by stable card ID.
 - **Reason:** Keep the deck self-contained and avoid unlicensed scans or external image hosts.
-- **Status:** Accepted.
+- **Status:** Superseded by the user's choice of the public-domain 1910 Rider–Waite–Smith Pamela-A edition. The local WebP files preserve the card IDs. [Artwork sources](../public/assets/tarot/cards/README.md)
 
 ## ADR-TAROT-009 — Cryptographic no-repeat draw
 - **Date:** 2026-12-30
