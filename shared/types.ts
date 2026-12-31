@@ -289,6 +289,8 @@ export interface TarotTikTokStatus {
   username: string | null;
   roomId: string | null;
   viewerCount: number;
+  viewerUpdatedAt: number | null;
+  viewerCountSource: 'INITIAL' | 'ROOM_USER' | null;
   connectedAt: number | null;
   lastEventAt: number | null;
   lastEventType: TarotTikTokEventKind | null;
@@ -299,6 +301,8 @@ export interface TarotTikTokStatus {
   commentsIgnored: number;
   requestsRejected: number;
   giftsReceived: number;
+  giftItemsReceived: number;
+  giftDiamondsReceived: number;
   giftsApplied: number;
   giftsRejected: number;
   membersJoined: number;
@@ -313,6 +317,8 @@ export interface TarotTikTokStatus {
 export interface TarotTikTokSnapshot {
   status: TarotTikTokStatus;
   recentEvents: TarotTikTokEvent[];
+  recentChats: TarotTikTokEvent[];
+  recentGifts: TarotTikTokEvent[];
   recentViewers: TarotTikTokViewer[];
 }
 

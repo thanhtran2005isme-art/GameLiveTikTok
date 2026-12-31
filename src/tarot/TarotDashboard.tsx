@@ -14,12 +14,12 @@ const EMPTY_SNAPSHOT: TarotSessionSnapshot = {
 
 const EMPTY_TIKTOK: TarotTikTokSnapshot = {
   status: {
-    state: 'DISCONNECTED', username: null, roomId: null, viewerCount: 0, connectedAt: null,
+    state: 'DISCONNECTED', username: null, roomId: null, viewerCount: 0, viewerUpdatedAt: null, viewerCountSource: null, connectedAt: null,
     lastEventAt: null, lastEventType: null, lastError: null, eventsReceived: 0,
-    commentsReceived: 0, requestsQueued: 0, commentsIgnored: 0, requestsRejected: 0, giftsReceived: 0, giftsApplied: 0, giftsRejected: 0, membersJoined: 0, likesReceived: 0,
+    commentsReceived: 0, requestsQueued: 0, commentsIgnored: 0, requestsRejected: 0, giftsReceived: 0, giftItemsReceived: 0, giftDiamondsReceived: 0, giftsApplied: 0, giftsRejected: 0, membersJoined: 0, likesReceived: 0,
     followsReceived: 0, sharesReceived: 0, duplicateEvents: 0, reconnectAttempt: 0, nextReconnectAt: null,
   },
-  recentEvents: [], recentViewers: [],
+  recentEvents: [], recentChats: [], recentGifts: [], recentViewers: [],
 };
 
 const TIKTOK_EVENT_LABELS = {
@@ -134,6 +134,15 @@ export default function TarotDashboard() {
   const [tiktokSnapshot, setTiktokSnapshot] = useState<TarotTikTokSnapshot>(EMPTY_TIKTOK);
   const [tiktokUsername, setTiktokUsername] = useState('');
   const [tiktokBusy, setTiktokBusy] = useState(false);
+  const [feedFilter, setFeedFilter] = useState<'CHAT' | 'GIFT' | 'ALL'>('CHAT');
+  const [clock, setClock] = useState(Date.now);
+  const feedRef = useRef<HTMLDivElement>(null);
+  const feedEvents = feedFilter === 'CHAT' ? tiktokSnapshot.recentChats : feedFilter === 'GIFT' ? tiktokSnapshot.recentGifts : tiktokSnapshot.recentEvents;
+  const viewerAge = tiktokSnapshot.status.viewerUpdatedAt === null ? null : Math.max(0, Math.floor((clock - tiktokSnapshot.status.viewerUpdatedAt) / 1000));
+  const eventAge = tiktokSnapshot.status.lastEventAt === null ? null : Math.max(0, Math.floor((clock - tiktokSnapshot.status.lastEventAt) / 1000));
+  const viewerFresh = connected && tiktokSnapshot.status.state === 'CONNECTED' && viewerAge !== null && viewerAge <= 30;
+  useEffect(() => { const timer = window.setInterval(() => setClock(Date.now()), 1000); return () => window.clearInterval(timer); }, []);
+  useEffect(() => { if (feedRef.current) feedRef.current.scrollTop = 0; }, [feedFilter]);
   const [displayName, setDisplayName] = useState('Viewer_01');
   const [topic, setTopic] = useState<TarotTopic>('LOVE');
   const [question, setQuestion] = useState('');
@@ -311,19 +320,24 @@ export default function TarotDashboard() {
         </div>
         {tiktokSnapshot.status.lastError && <p className="tarot-tiktok-error">{tiktokSnapshot.status.lastError}</p>}
         <div className="tarot-tiktok-metrics">
-          <div><small>NGƯỜI XEM</small><strong>{tiktokSnapshot.status.viewerCount.toLocaleString('vi-VN')}</strong></div>
-          <div><small>COMMENT</small><strong>{tiktokSnapshot.status.commentsReceived.toLocaleString('vi-VN')}</strong></div>
-          <div><small>QUÀ TẶNG</small><strong>{tiktokSnapshot.status.giftsReceived.toLocaleString('vi-VN')}</strong></div>
-          <div><small>NGƯỜI VÀO LIVE</small><strong>{tiktokSnapshot.status.membersJoined.toLocaleString('vi-VN')}</strong></div>
+          <div><small>ĐANG XEM · TIKTOK</small><strong>{tiktokSnapshot.status.viewerUpdatedAt === null ? '—' : tiktokSnapshot.status.viewerCount.toLocaleString('vi-VN')}</strong><small>{viewerAge === null ? 'Chưa nhận thống kê' : (viewerFresh ? '' : 'Số liệu cũ · ') + viewerAge + ' giây trước · ' + (tiktokSnapshot.status.viewerCountSource === 'ROOM_USER' ? 'LIVE' : 'Khi kết nối')}</small></div>
+          <div><small>COMMENT TỪ KHI KẾT NỐI</small><strong>{tiktokSnapshot.status.commentsReceived.toLocaleString('vi-VN')}</strong></div>
+          <div><small>MÓN QUÀ ĐÃ CHỐT</small><strong>{tiktokSnapshot.status.giftItemsReceived.toLocaleString('vi-VN')}</strong><small>{tiktokSnapshot.status.giftsReceived} sự kiện · {tiktokSnapshot.status.giftDiamondsReceived} đơn vị quà</small></div>
+          <div><small>LƯỢT VÀO LIVE</small><strong>{tiktokSnapshot.status.membersJoined.toLocaleString('vi-VN')}</strong></div>
         </div>
         <div className="tarot-tiktok-feed-heading">
           <strong>Sự kiện LIVE gần đây</strong>
           <small>{tiktokSnapshot.status.roomId ? 'Room ID: ' + tiktokSnapshot.status.roomId : 'Chưa có phòng LIVE'}</small>
         </div>
-        <div className="tarot-tiktok-feed">
-          {tiktokSnapshot.recentEvents.length === 0
-            ? <div className="tarot-empty">Kết nối một tài khoản đang LIVE để nhận nickname, avatar, comment, gift và viewer count. Simulation Mode vẫn hoạt động riêng.</div>
-            : tiktokSnapshot.recentEvents.slice(0, 12).map(item => <TikTokActivityRow key={item.id} item={item} />)}
+        <div className="tarot-tiktok-filter" role="group" aria-label="Lọc sự kiện TikTok">
+          {(['CHAT', 'GIFT', 'ALL'] as const).map(filter => <button key={filter} type="button" aria-pressed={feedFilter === filter} className="tarot-button tarot-button-secondary" onClick={() => setFeedFilter(filter)}>{filter === 'CHAT' ? 'COMMENT' : filter === 'GIFT' ? 'QUÀ TẶNG' : 'TẤT CẢ'}</button>)}
+          <small>{!connected ? 'Mất kết nối backend' : eventAge === null ? 'Chưa nhận sự kiện' : 'Sự kiện cuối: ' + eventAge + ' giây trước'}</small>
+          <button type="button" className="tarot-button tarot-button-secondary" onClick={() => { if (feedRef.current) feedRef.current.scrollTop = 0; }}>MỚI NHẤT</button>
+        </div>
+        <div className="tarot-tiktok-feed" ref={feedRef}>
+          {feedEvents.length === 0
+            ? <div className="tarot-empty">Chưa có sự kiện trong bộ lọc này. Chọn TẤT CẢ để xem JOIN, LIKE và các tương tác khác.</div>
+            : feedEvents.map(item => <TikTokActivityRow key={item.id} item={item} />)}
         </div>
         <div className="tarot-comment-examples"><strong>Đã xếp hàng: {tiktokSnapshot.status.requestsQueued} · Chat thường: {tiktokSnapshot.status.commentsIgnored} · Không hợp lệ / từ chối: {tiktokSnapshot.status.requestsRejected} · Quà đã cộng: {tiktokSnapshot.status.giftsApplied} · Quà lỗi: {tiktokSnapshot.status.giftsRejected}</strong><code>bói tình yêu: Người ấy có thật lòng?</code><code>CAREER | Có nên đổi công việc?</code><code>bói tài chính: Tháng tới thế nào?</code></div>
         <p className="tarot-simulator-note">Bình luận hợp lệ tự tạo ticket FREE hoặc dùng xu đã tặng trước đó. Sáu chủ đề: tình yêu, sự nghiệp, tài chính, gia đình, bản thân, tương lai. Chống spam 5 giây mỗi người; không giới hạn tổng số lượt. Quà thật nâng cấp ticket cũ nhất: 1–9 xu = PRIORITY (3 lá), từ 10 xu = PREMIUM (5 lá). Nếu chưa có câu hỏi, giữ xu chờ lượt sau.</p>

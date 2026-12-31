@@ -271,3 +271,44 @@ test('P4.3 accepts legacy gift payload and rejects non-streak without message ID
     assert.equal(x.session.getSnapshot().queue.paidQueue[0]?.giftCoins,10);
   } finally { await x.adapter.disconnect(); }
 });
+
+test('realtime feeds keep chat and gifts visible through join bursts; combo metrics count items not packets', async () => {
+  let now = 1000;
+  const connection = new FakeConnection();
+  const adapter = new TarotTikTokAdapter(() => connection, undefined, { now: () => now });
+  await adapter.connect('tarot.host');
+  try {
+    connection.emit('chat', { common: { msgId: 'chat-a' }, user: { id: '123' }, content: 'hello' });
+    const gift = { common: { msgId: 'gift-a' }, groupId: 'combo-a', giftId: 5655, giftDetails: { giftType: 1, diamondCount: 1 }, repeatCount: 3, user: { id: '123' } };
+    connection.emit('gift', { ...gift, repeatEnd: false });
+    assert.equal(adapter.getSnapshot().status.giftItemsReceived, 0);
+    connection.emit('gift', { ...gift, repeatEnd: true });
+    connection.emit('gift', { ...gift, repeatEnd: true });
+    for (let i=0;i<100;i++) connection.emit('member', { common: { msgId: 'join-'+i }, user: { id: String(1000+i) } });
+    now += 5000;
+    connection.emit('roomUser', { viewerCount: 14 });
+    const s = adapter.getSnapshot();
+    assert.equal(s.status.viewerCount,14);
+    assert.equal(s.status.viewerCountSource,'ROOM_USER');
+    assert.equal(s.status.viewerUpdatedAt,6000);
+    assert.equal(s.status.giftsReceived,1);
+    assert.equal(s.status.giftItemsReceived,3);
+    assert.equal(s.status.giftDiamondsReceived,3);
+    assert.equal(s.recentChats[0]?.text,'hello');
+    assert.equal(s.recentGifts[0]?.gift?.repeatCount,3);
+    assert.equal(s.recentEvents.length,80);
+    assert.equal(s.status.membersJoined,100);
+  } finally { await adapter.disconnect(); }
+});
+
+test('initial room info never overwrites a newer push during connect', async () => {
+  class PushFirst extends FakeConnection {
+    async connect() { this.emit('roomUser', { viewerCount: 14 }); return super.connect(); }
+  }
+  const adapter = new TarotTikTokAdapter(() => new PushFirst());
+  try {
+    const result = await adapter.connect('tarot.host');
+    assert.equal(result.snapshot.status.viewerCount,14);
+    assert.equal(result.snapshot.status.viewerCountSource,'ROOM_USER');
+  } finally { await adapter.disconnect(); }
+});

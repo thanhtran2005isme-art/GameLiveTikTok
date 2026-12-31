@@ -102,9 +102,9 @@ function eventId(kind: TarotTikTokEventKind, payload: RecordValue, user: TarotTi
 }
 function initialStatus(): TarotTikTokStatus {
   return {
-    state: 'DISCONNECTED', username: null, roomId: null, viewerCount: 0, connectedAt: null,
+    state: 'DISCONNECTED', username: null, roomId: null, viewerCount: 0, viewerUpdatedAt: null, viewerCountSource: null, connectedAt: null,
     lastEventAt: null, lastEventType: null, lastError: null, eventsReceived: 0,
-    commentsReceived: 0, requestsQueued: 0, commentsIgnored: 0, requestsRejected: 0, giftsReceived: 0, giftsApplied: 0, giftsRejected: 0, membersJoined: 0, likesReceived: 0,
+    commentsReceived: 0, requestsQueued: 0, commentsIgnored: 0, requestsRejected: 0, giftsReceived: 0, giftItemsReceived: 0, giftDiamondsReceived: 0, giftsApplied: 0, giftsRejected: 0, membersJoined: 0, likesReceived: 0,
     followsReceived: 0, sharesReceived: 0, duplicateEvents: 0,
     reconnectAttempt: 0, nextReconnectAt: null,
   };
@@ -145,6 +145,8 @@ export class TarotTikTokAdapter {
   private readonly seen = new Map<string, number>();
   private readonly lastAcceptedComment = new Map<string, number>();
   private readonly events: TarotTikTokEvent[] = [];
+  private readonly chats: TarotTikTokEvent[] = [];
+  private readonly gifts: TarotTikTokEvent[] = [];
   private readonly viewers = new Map<string, TarotTikTokViewer>();
   private readonly now: () => number;
 
@@ -160,6 +162,8 @@ export class TarotTikTokAdapter {
     return {
       status: { ...this.status },
       recentEvents: this.events.map(item => ({ ...item, user: item.user ? { ...item.user } : null, gift: item.gift ? { ...item.gift } : undefined, giftOutcome: item.giftOutcome ? { ...item.giftOutcome } : undefined, commentOutcome: item.commentOutcome ? { ...item.commentOutcome } : undefined })),
+      recentChats: this.chats.map(item => ({ ...item, user: item.user ? { ...item.user } : null, gift: item.gift ? { ...item.gift } : undefined, giftOutcome: item.giftOutcome ? { ...item.giftOutcome } : undefined, commentOutcome: item.commentOutcome ? { ...item.commentOutcome } : undefined })),
+      recentGifts: this.gifts.map(item => ({ ...item, user: item.user ? { ...item.user } : null, gift: item.gift ? { ...item.gift } : undefined, giftOutcome: item.giftOutcome ? { ...item.giftOutcome } : undefined, commentOutcome: item.commentOutcome ? { ...item.commentOutcome } : undefined })),
       recentViewers: [...this.viewers.values()].map(item => ({ ...item })),
     };
   }
@@ -179,6 +183,8 @@ export class TarotTikTokAdapter {
     const generation = this.generation;
     this.status = { ...initialStatus(), state: 'CONNECTING', username };
     this.events.length = 0;
+    this.chats.length = 0;
+    this.gifts.length = 0;
     this.viewers.clear();
     this.seen.clear();
     this.emitSnapshot();
@@ -222,12 +228,18 @@ export class TarotTikTokAdapter {
         return;
       }
       this.connection = connection;
+      // Initial room metadata must not overwrite a fresher pushed statistic.
+      this.status = { ...this.status, viewerUpdatedAt: null, viewerCountSource: null };
       this.attach(connection, generation);
       const state = await connection.connect();
       if (!this.isCurrent(connection, generation)) return;
+      const initialCount = initialViewerCount(state);
+      if (this.status.viewerCountSource !== 'ROOM_USER' && initialCount !== null) {
+        this.status = { ...this.status, viewerCount: initialCount, viewerUpdatedAt: this.now(), viewerCountSource: 'INITIAL' };
+      }
       this.status = {
         ...this.status, state: 'CONNECTED', roomId: identifier(record(state).roomId, connection.roomId, this.status.roomId),
-        viewerCount: initialViewerCount(state) ?? this.status.viewerCount, connectedAt: this.status.connectedAt ?? this.now(),
+        connectedAt: this.status.connectedAt ?? this.now(),
         reconnectAttempt: 0, nextReconnectAt: null, lastError: null,
       };
       this.emitSnapshot();
@@ -379,9 +391,12 @@ export class TarotTikTokAdapter {
       if (giftOutcome.status === 'REJECTED') this.seen.delete(id);
     }
     const credited = ['UPGRADED', 'APPLIED', 'PENDING'].includes(giftOutcome.status);
+    const uniqueValid = valid && giftOutcome.status !== 'DUPLICATE';
     if (giftOutcome.status !== 'DUPLICATE') this.addViewerActivity(user, 'GIFT', valid ? gift.totalDiamonds ?? 0 : 0);
     this.status = {
-      ...this.status, giftsReceived: this.status.giftsReceived + 1,
+      ...this.status, giftsReceived: this.status.giftsReceived + (giftOutcome.status === 'DUPLICATE' ? 0 : 1),
+      giftItemsReceived: this.status.giftItemsReceived + (uniqueValid ? gift.repeatCount ?? 0 : 0),
+      giftDiamondsReceived: this.status.giftDiamondsReceived + (uniqueValid ? gift.totalDiamonds ?? 0 : 0),
       giftsApplied: this.status.giftsApplied + (credited ? 1 : 0),
       giftsRejected: this.status.giftsRejected + (giftOutcome.status === 'REJECTED' ? 1 : 0),
       duplicateEvents: this.status.duplicateEvents + (giftOutcome.status === 'DUPLICATE' ? 1 : 0),
@@ -402,7 +417,7 @@ export class TarotTikTokAdapter {
   private handleRoomUser(value: unknown): void {
     const payload = record(value), viewerCount = count(payload.viewerCount ?? payload.viewer_count ?? payload.viewers);
     if (viewerCount === null) return;
-    this.status = { ...this.status, viewerCount, lastEventAt: this.now(), lastEventType: 'VIEWERS', eventsReceived: this.status.eventsReceived + 1 };
+    this.status = { ...this.status, viewerCount, viewerUpdatedAt: this.now(), viewerCountSource: 'ROOM_USER', lastEventAt: this.now(), lastEventType: 'VIEWERS', eventsReceived: this.status.eventsReceived + 1 };
     this.emitSnapshot();
   }
 
@@ -459,10 +474,15 @@ export class TarotTikTokAdapter {
 
   private record(event: TarotTikTokEvent): void {
     // A replay after the transport cache expires must not duplicate React feed keys.
-    const existing = this.events.findIndex(item => item.id === event.id);
-    if (existing >= 0) this.events.splice(existing, 1);
-    this.events.unshift(event);
-    if (this.events.length > MAX_EVENTS) this.events.length = MAX_EVENTS;
+    const insert = (feed: TarotTikTokEvent[]) => {
+      const existing = feed.findIndex(item => item.id === event.id);
+      if (existing >= 0) feed.splice(existing, 1);
+      feed.unshift(event);
+      if (feed.length > MAX_EVENTS) feed.length = MAX_EVENTS;
+    };
+    insert(this.events);
+    if (event.kind === 'CHAT') insert(this.chats);
+    if (event.kind === 'GIFT') insert(this.gifts);
     this.status = {
       ...this.status, eventsReceived: this.status.eventsReceived + 1,
       lastEventAt: event.createdAt, lastEventType: event.kind,

@@ -153,3 +153,7 @@ P4.5 CI: [run 52978750832](https://github.com/thanhtran2005isme-art/GameLiveTikT
 ### Windows VAIS1000 installer fix
 
 Use Git for Windows tar and bzip2 when available. Pass archive basename and relative output directory to tar with the temporary directory as the native working directory, avoiding Windows drive-letter/backslash interpretation. Ignore inherited TAR_OPTIONS. SHA-256 verification and cleanup remain unchanged. Added an actual small tar.bz2 extraction test to Linux tests and Windows launcher smoke; full VAIS1000 installation on the operator machine remains to be verified.
+
+### P4.6 realtime diagnostics
+
+Dashboard separates chat/gift/all feeds (80 each), labels session counters, counts completed valid gift items and reported diamond units separately from event count, and shows freshness/source of viewer statistics and last event age. Initial room data cannot overwrite a pushed viewer count received during connect. Viewer count follows TikTok roomUser packets, not join counts; a 30s stale label is a diagnostic threshold, not a guarantee of delivery. Combo credit still occurs only on final packets. Screenshots from a public room establish connectivity but not exact count parity or latency. No change to queue, database or connector version.
