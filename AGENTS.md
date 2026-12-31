@@ -8,6 +8,11 @@
 - Inspect branch HEAD and working tree at session start. Preserve uncommitted work.
 - Never force-push, rewrite history, reset a dirty tree or run destructive cleanup.
 
+## Runtime environment
+
+- Primary operator environment: native Windows + TikTok LIVE Studio; supported Node.js 22.13+ (22.x) or 24+.
+- Keep Linux compatibility and CI. Use Windows commands in current operator instructions, and keep `run.bat` functional.
+
 ## Required reading
 
 Read `docs/NEXT_STEPS.md`, `docs/PROJECT_STATUS.md`, `docs/AI_HANDOFF_PROMPT.md`, `docs/ARCHITECTURE.md`, `docs/DECISIONS.md`, `docs/DEVELOPMENT_LOG.md` and `docs/TAROT_LIVE_SPEC.md` before changing code.

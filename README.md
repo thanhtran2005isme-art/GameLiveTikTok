@@ -4,16 +4,24 @@ TikTok LIVE Tarot experience. Viewers register through simulated comments, gifts
 
 **Repository:** https://github.com/thanhtran2005isme-art/GameLiveTikTok  
 **Active branch:** `tiktok-live-game-2`  
-**Development:** Zorin OS / Linux · Node.js 22  
+**Development & broadcasting:** Windows · Node.js 22.13+ (22.x) or 24+ · TikTok LIVE Studio  
 **Current phase:** P4.5 local SQLite persistence implemented; browser AUTO and real-LIVE validation pending.
 
-## Run
+## Run on Windows
 
-```bash
-cd ~/GameLiveTikTok
-npm install
-npm run dev
+Install Git for Windows and native Windows Node.js 24 LTS (or supported Node 22). Open PowerShell in the folder where you want the project:
+
+```powershell
+git clone -b tiktok-live-game-2 --single-branch https://github.com/thanhtran2005isme-art/GameLiveTikTok.git
+cd GameLiveTikTok
+npm.cmd install
+npm.cmd run setup:luna-voice
+.\run.bat
 ```
+
+If already cloned on Windows, open the repository, check the branch and run `git pull --ff-only origin tiktok-live-game-2` followed by `npm.cmd install`. Double-click `run.bat` for subsequent launches. The alternative is `npm.cmd run dev`. PowerShell uses `npm.cmd` to avoid execution-policy issues with npm.ps1.
+
+See [Windows setup and P4.6 LIVE Studio checklist](docs/WINDOWS_LIVE_SETUP.md). Linux remains supported for development; Windows is the broadcast target.
 
 - Run `npm run setup:luna-voice` once to install the local Vietnamese voice. The setup downloads about 64 MB and requires `tar`.
 - Tarot Dashboard: http://127.0.0.1:5173/

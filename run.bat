@@ -1,11 +1,11 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0"
-title Boss Battle LIVE - Simulation Mode
+title Tarot LIVE - Windows
 
 echo.
 echo ======================================================
-echo       BOSS BATTLE LIVE - SIMULATION MODE
+echo       TAROT LIVE - WINDOWS CONTROL ROOM
 echo ======================================================
 echo.
 
@@ -22,6 +22,7 @@ if errorlevel 1 goto :unsupported_node
 
 if not exist "node_modules\.bin\vite.cmd" goto :install_dependencies
 if not exist "node_modules\.bin\tsx.cmd" goto :install_dependencies
+if not exist "node_modules\tiktok-live-connector\package.json" goto :install_dependencies
 goto :start_services
 
 :install_dependencies
@@ -33,9 +34,13 @@ if errorlevel 1 goto :failed
 echo.
 echo [INFO] Starting Backend directly before Frontend...
 echo [INFO] Dashboard: http://127.0.0.1:5173/
-echo [INFO] Game:      http://127.0.0.1:5173/game
+echo [INFO] LIVE:      http://127.0.0.1:5173/tarot-live
+echo [INFO] 3D Preview: http://127.0.0.1:5173/tarot-host-test
 echo [INFO] Health:    http://127.0.0.1:3001/api/health
-echo [INFO] Mode:      SIMULATION ONLY
+echo [INFO] Mode:      Simulation / manual TikTok LIVE connection
+echo [INFO] Database: data\tarot.sqlite (default)
+echo [TIP] Voice setup (once): npm run setup:luna-voice
+echo [TIP] Capture the LIVE overlay window in TikTok LIVE Studio.
 echo.
 echo Press Ctrl+C to stop both services.
 echo ------------------------------------------------------

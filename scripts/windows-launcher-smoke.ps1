@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 
-$stdout = Join-Path $env:RUNNER_TEMP 'boss-battle-run-stdout.log'
-$stderr = Join-Path $env:RUNNER_TEMP 'boss-battle-run-stderr.log'
+$stdout = Join-Path $env:RUNNER_TEMP 'tarot-run-stdout.log'
+$stderr = Join-Path $env:RUNNER_TEMP 'tarot-run-stderr.log'
 $launcher = Start-Process -FilePath $env:ComSpec -ArgumentList '/d', '/c', 'run.bat' -WorkingDirectory (Get-Location).Path -RedirectStandardOutput $stdout -RedirectStandardError $stderr -PassThru -WindowStyle Hidden
 
 $success = $false
@@ -26,6 +26,19 @@ try {
     Start-Sleep -Milliseconds 350
   }
   if (-not $success) { throw 'run.bat failed to start Backend and Frontend within 55 seconds.' }
+
+  # Validate the Tarot route and the real SQLite-backed history endpoint.
+  $overlay = Invoke-WebRequest -UseBasicParsing -Uri 'http://127.0.0.1:5173/tarot-live' -TimeoutSec 5
+  $history = Invoke-RestMethod -Uri 'http://127.0.0.1:3001/api/tarot/history' -TimeoutSec 5
+  if ($overlay.StatusCode -ne 200 -or $null -eq $history.acceptedEvents -or $null -eq $history.readings) {
+    $success = $false
+    throw 'Tarot overlay route or SQLite history endpoint is unavailable.'
+  }
+  if (-not (Test-Path 'data/tarot.sqlite')) {
+    $success = $false
+    throw 'Default Tarot SQLite file was not created.'
+  }
+  Write-Host '[smoke-windows] Tarot overlay and SQLite history endpoint available.'
 
   # The supervisor must save diagnostics locally, even when running through CMD.
   $sessionLog = Join-Path (Get-Location).Path 'logs/dev-session.log'
