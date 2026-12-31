@@ -1,6 +1,6 @@
-# TikTok LIVE Integration — P4.2 implemented
+# TikTok LIVE Integration — P4.3 implemented
 
-**Current scope:** P4.1 connects to a TikTok LIVE room and displays user, avatar, chat, gift, member-join and viewer-count telemetry in the Tarot Dashboard. P4.2 parses explicit comments into Tarot tickets. Real gifts do not apply to QueueManager yet.
+**Current scope:** P4.1 connects to a TikTok LIVE room and displays user, avatar, chat, gift, member-join and viewer-count telemetry in the Tarot Dashboard. P4.2 parses explicit comments into Tarot tickets. P4.3 applies validated gifts to QueueManager.
 
 ## Provider and license
 
@@ -27,8 +27,8 @@ No TikTok password, browser cookie, session ID or OAuth credential is requested 
 
 | Connector event | P4.1 data | Current behavior |
 |---|---|---|
-| `chat` | user ID, uniqueId, nickname, avatar, comment, msgId | Add to live activity feed only |
-| `gift` | user, gift ID/name, diamondCount, repeatCount, repeatEnd, groupId | Add completed gift to feed; no queue upgrade |
+| `chat` | user ID, uniqueId, nickname, avatar, comment, msgId | Add to feed; queue explicit valid requests |
+| `gift` | user, gift ID/name, diamondCount, repeatCount, repeatEnd, groupId | Add completed gift to feed and apply validated credit to queue |
 | `member` | joining user, nickname/avatar, memberCount | Add join activity |
 | `roomUser` | viewerCount | Update viewer-count metric |
 | `like` | user and like count | Update telemetry |
@@ -61,9 +61,9 @@ The existing `TarotSession`, `QueueManager` and `ReadingEngine` are unchanged. S
 
 ## Important P4.2/P4.3 boundary
 
-P4.2 accepts explicit Vietnamese commands (`bói tình yêu: câu hỏi`, `bói sự nghiệp: câu hỏi`, `bói tài chính: câu hỏi`, `bói gia đình: câu hỏi`, `bói bản thân: câu hỏi`, `bói tương lai: câu hỏi`) with or without accents, plus documented topic aliases such as `LOVE | câu hỏi`. Normal chat remains in the feed. Questions must contain a letter or digit, be nonempty and at most 500 characters. The adapter requires a stable platform user ID, message ID and room ID; nickname and username are not queue identities. Valid requests enter the existing server-authoritative queue as `tiktok:<platform ID>`. The adapter enforces a 5-second per-user interval between accepted live requests, not a lifetime or session quota; users may submit again after the interval. QueueManager still deduplicates accepted event IDs for the server lifetime, including after adapter dedupe expiry/reconnect. Gifts remain telemetry-only until P4.3. Real-room validation is pending.
+P4.2 accepts explicit Vietnamese commands (`bói tình yêu: câu hỏi`, `bói sự nghiệp: câu hỏi`, `bói tài chính: câu hỏi`, `bói gia đình: câu hỏi`, `bói bản thân: câu hỏi`, `bói tương lai: câu hỏi`) with or without accents, plus documented topic aliases such as `LOVE | câu hỏi`. Normal chat remains in the feed. Questions must contain a letter or digit, be nonempty and at most 500 characters. The adapter requires a stable platform user ID, message ID and room ID; nickname and username are not queue identities. Valid requests enter the existing server-authoritative queue as `tiktok:<platform ID>`. The adapter enforces a 5-second per-user interval between accepted live requests, not a lifetime or session quota; users may submit again after the interval. QueueManager still deduplicates accepted event IDs for the server lifetime, including after adapter dedupe expiry/reconnect. P4.3 now applies validated real gifts to the queue. Real-room validation is pending.
 
-P4.1 does **not** upgrade a queue ticket from a real gift. P4.3 will map the final gift payload to PRIORITY/PREMIUM after the actual payload has been verified on a controlled LIVE.
+P4.3 maps completed live gifts to the same `tiktok:<platform ID>` identity as live comments via the server-only `TarotSession.applyLiveGift()`. `TikTokGiftNormalizer.ts` validates gift type, ID, repeat count (1–100000), positive integer diamondCount and a safe integer product. The internal tier unit uses diamondCount × repeatCount as reported by the connector; it is not a payout or verified purchase price. Streakable gifts require repeatEnd and a nonzero group ID; non-streak gifts use their own message ID. Keys are scoped by room, sender and gift ID. Missing or invalid data is rejected visibly, never credited with a guessed amount. QueueManager deduplicates accepted gifts for the server lifetime even after reconnect and adapter cache expiry. Gifts apply to the oldest waiting ticket or become pending credit for a later explicit comment. 1–9 units = PRIORITY (3 cards), 10+ = PREMIUM (5 cards); FREE remains available, two paid then one FREE, no active-reading mutation or draw bias. Pending credit and event history remain in RAM. No real room test has been performed.
 
 ## Install and verify on Zorin OS
 
@@ -91,3 +91,8 @@ Fake-connection tests validate payload normalization, deduplication, gift streak
 ## P4.1 CI evidence
 
 [Run 52944405545](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52944405545) passed 126/126 tests, typecheck, production build, startup smoke and Windows launcher smoke. The connection tests use fake event payloads; a controlled real LIVE room test is still required.
+
+
+## P4.3 gift intake
+
+P4.3 maps completed live gifts to the same `tiktok:<platform ID>` identity as live comments via the server-only `TarotSession.applyLiveGift()`. `TikTokGiftNormalizer.ts` validates gift type, ID, repeat count (1–100000), positive integer diamondCount and a safe integer product. The internal tier unit uses diamondCount × repeatCount as reported by the connector; it is not a payout or verified purchase price. Streakable gifts require repeatEnd and a nonzero group ID; non-streak gifts use their own message ID. Keys are scoped by room, sender and gift ID. Missing or invalid data is rejected visibly, never credited with a guessed amount. QueueManager deduplicates accepted gifts for the server lifetime even after reconnect and adapter cache expiry. Gifts apply to the oldest waiting ticket or become pending credit for a later explicit comment. 1–9 units = PRIORITY (3 cards), 10+ = PREMIUM (5 cards); FREE remains available, two paid then one FREE, no active-reading mutation or draw bias. Pending credit and event history remain in RAM. No real room test has been performed.

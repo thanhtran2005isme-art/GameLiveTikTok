@@ -1,6 +1,7 @@
 import type {
   TarotReadingResult,
   TarotRequestInput,
+  TarotGiftInput,
   TarotSessionOperationResult,
   TarotSessionSnapshot,
   TarotSimulationCommentInput,
@@ -71,6 +72,11 @@ export class TarotSession {
       coinValue: input?.coinValue,
       repeatCount: input?.repeatCount,
     });
+  }
+
+  // Server-only: real gifts share the same stable identity as live comments.
+  applyLiveGift(input: TarotGiftInput): TarotSessionOperationResult {
+    return this.queue.applyGift(input);
   }
 
   startNext(): TarotSessionOperationResult {

@@ -73,6 +73,11 @@ export function createGameServer(options: { tiktokConnectionFactory?: TikTokConn
     options.tiktokConnectionFactory ?? createTikTokLiveConnection,
     (snapshot) => io.emit('tarot:tiktok:snapshot', snapshot),
     {
+      onGiftRequest: input => {
+        const result = tarotSession.applyLiveGift(input);
+        if (result.accepted) io.emit('tarot:snapshot', tarotSession.getSnapshot());
+        return result;
+      },
       onCommentRequest: input => {
         const result = tarotSession.addLiveComment(input);
         if (result.accepted) io.emit('tarot:snapshot', tarotSession.getSnapshot());

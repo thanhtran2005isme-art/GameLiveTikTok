@@ -5,7 +5,7 @@ TikTok LIVE Tarot experience. Viewers register through simulated comments, gifts
 **Repository:** https://github.com/thanhtran2005isme-art/GameLiveTikTok  
 **Active branch:** `tiktok-live-game-2`  
 **Development:** Zorin OS / Linux · Node.js 22  
-**Current phase:** P4.2 TikTok comment registration implemented; controlled real-LIVE validation pending.
+**Current phase:** P4.3 live gift mapping implemented; real-LIVE validation pending.
 
 ## Run
 
@@ -106,7 +106,7 @@ The Dashboard now connects to a public LIVE room using the pinned `tiktok-live-c
 - Handles gift streaks only on the final `repeatEnd` packet and deduplicates by message/group ID.
 - Maintains a bounded in-memory event feed and recent-viewer list; no user profile history is persisted.
 - Reconnects with bounded exponential backoff and stops on stream end or manual disconnect.
-- Simulation Mode remains available. P4.2 enables real comment registration; real gifts do not yet upgrade queue tiers.
+- Simulation Mode remains available. P4.2 enables real comment registration; P4.3 upgrades queue tiers from validated real gifts.
 
 The connector is unofficial and relies on TikTok's reverse-engineered Webcast protocol. It is not a TikTok official API. Real-LIVE connectivity depends on TikTok and the connector's signing route and may change without notice.
 
@@ -117,6 +117,11 @@ P4.1 CI: [run 52944405545](https://github.com/thanhtran2005isme-art/GameLiveTikT
 
 ## P4.2 — Comment registration
 
-P4.2 accepts explicit Vietnamese commands (`bói tình yêu: câu hỏi`, `bói sự nghiệp: câu hỏi`, `bói tài chính: câu hỏi`, `bói gia đình: câu hỏi`, `bói bản thân: câu hỏi`, `bói tương lai: câu hỏi`) with or without accents, plus documented topic aliases such as `LOVE | câu hỏi`. Normal chat remains in the feed. Questions must contain a letter or digit, be nonempty and at most 500 characters. The adapter requires a stable platform user ID, message ID and room ID; nickname and username are not queue identities. Valid requests enter the existing server-authoritative queue as `tiktok:<platform ID>`. The adapter enforces a 5-second per-user interval between accepted live requests, not a lifetime or session quota; users may submit again after the interval. QueueManager still deduplicates accepted event IDs for the server lifetime, including after adapter dedupe expiry/reconnect. Gifts remain telemetry-only until P4.3. Real-room validation is pending.
+P4.2 accepts explicit Vietnamese commands (`bói tình yêu: câu hỏi`, `bói sự nghiệp: câu hỏi`, `bói tài chính: câu hỏi`, `bói gia đình: câu hỏi`, `bói bản thân: câu hỏi`, `bói tương lai: câu hỏi`) with or without accents, plus documented topic aliases such as `LOVE | câu hỏi`. Normal chat remains in the feed. Questions must contain a letter or digit, be nonempty and at most 500 characters. The adapter requires a stable platform user ID, message ID and room ID; nickname and username are not queue identities. Valid requests enter the existing server-authoritative queue as `tiktok:<platform ID>`. The adapter enforces a 5-second per-user interval between accepted live requests, not a lifetime or session quota; users may submit again after the interval. QueueManager still deduplicates accepted event IDs for the server lifetime, including after adapter dedupe expiry/reconnect. P4.3 now applies validated real gifts to the queue. Real-room validation is pending.
 
 P4.2 CI: [run 52973174376](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52973174376) on `d4e36dc` passed 131/131 tests, TypeScript, production build, development startup smoke and Windows launcher smoke. Fake connector payloads only; real TikTok LIVE and browser UI validation remain pending.
+
+
+## P4.3 — Live gift mapping
+
+P4.3 maps completed live gifts to the same `tiktok:<platform ID>` identity as live comments via the server-only `TarotSession.applyLiveGift()`. `TikTokGiftNormalizer.ts` validates gift type, ID, repeat count (1–100000), positive integer diamondCount and a safe integer product. The internal tier unit uses diamondCount × repeatCount as reported by the connector; it is not a payout or verified purchase price. Streakable gifts require repeatEnd and a nonzero group ID; non-streak gifts use their own message ID. Keys are scoped by room, sender and gift ID. Missing or invalid data is rejected visibly, never credited with a guessed amount. QueueManager deduplicates accepted gifts for the server lifetime even after reconnect and adapter cache expiry. Gifts apply to the oldest waiting ticket or become pending credit for a later explicit comment. 1–9 units = PRIORITY (3 cards), 10+ = PREMIUM (5 cards); FREE remains available, two paid then one FREE, no active-reading mutation or draw bias. Pending credit and event history remain in RAM. No real room test has been performed.

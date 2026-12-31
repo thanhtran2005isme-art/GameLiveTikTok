@@ -89,11 +89,11 @@
 
 ### P4.3 — Gift mapping
 
-- Resolve gift ID/name and diamondCount from the final combo event.
-- Map 1–9 coins to PRIORITY and 10+ to PREMIUM.
-- Apply gifts to the viewer's oldest waiting ticket or retain pending credit.
-- Keep gifts during an active reading from mutating that reading.
-- Add tests for missing diamondCount, repeatEnd, duplicate group IDs and multi-gift streaks.
+- [x] Normalize final gift packets, validate ID/type/amount/repeat count and use stable room/sender/gift-scoped dedupe keys.
+- [x] Map real gifts via TarotSession and existing QueueManager; apply pending credit when no request waits.
+- [x] Display applied, pending, upgraded and rejected gift outcomes and counters.
+- [x] Add fake connector tests for 1/9/10 thresholds, active-reading immutability, pending credit, duplicate combo, reconnect, invalid payloads and fairness.
+- [ ] Verify real TikTok gift payloads and internal unit mapping in a controlled LIVE before production use.
 
 ### P4.4 — Automatic reading runner
 

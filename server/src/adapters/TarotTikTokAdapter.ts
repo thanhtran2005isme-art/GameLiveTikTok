@@ -4,14 +4,15 @@ import type {
   TarotTikTokCommentOutcome,
   TarotTikTokEvent,
   TarotTikTokEventKind,
-  TarotTikTokGift,
+  TarotTikTokGiftOutcome,
   TarotTikTokSnapshot,
   TarotTikTokStatus,
   TarotTikTokUser,
   TarotTikTokViewer,
 } from '../../../shared/types.js';
 import { normalizeTikTokUsername, type TikTokConnectionFactory, type TikTokLiveConnection } from './TikTokAdapter.js';
-import type { TarotRequestInput, TarotSessionOperationResult } from '../../../shared/tarot-types.js';
+import type { TarotGiftInput, TarotRequestInput, TarotSessionOperationResult } from '../../../shared/tarot-types.js';
+import { normalizeTikTokGift } from './TikTokGiftNormalizer.js';
 import { parseTarotComment } from '../tarot/TarotCommentParser.js';
 import { writeLog } from '../observability/logger.js';
 
@@ -103,7 +104,7 @@ function initialStatus(): TarotTikTokStatus {
   return {
     state: 'DISCONNECTED', username: null, roomId: null, viewerCount: 0, connectedAt: null,
     lastEventAt: null, lastEventType: null, lastError: null, eventsReceived: 0,
-    commentsReceived: 0, requestsQueued: 0, commentsIgnored: 0, requestsRejected: 0, giftsReceived: 0, membersJoined: 0, likesReceived: 0,
+    commentsReceived: 0, requestsQueued: 0, commentsIgnored: 0, requestsRejected: 0, giftsReceived: 0, giftsApplied: 0, giftsRejected: 0, membersJoined: 0, likesReceived: 0,
     followsReceived: 0, sharesReceived: 0, duplicateEvents: 0,
     reconnectAttempt: 0, nextReconnectAt: null,
   };
@@ -129,6 +130,7 @@ function initialViewerCount(state: unknown): number | null {
 export interface TarotTikTokAdapterOptions {
   now?: () => number;
   onCommentRequest?: (input: TarotRequestInput) => TarotSessionOperationResult;
+  onGiftRequest?: (input: TarotGiftInput) => TarotSessionOperationResult;
   baseReconnectDelayMs?: number;
   maxReconnectDelayMs?: number;
   maxReconnectAttempts?: number;
@@ -157,7 +159,7 @@ export class TarotTikTokAdapter {
   getSnapshot(): TarotTikTokSnapshot {
     return {
       status: { ...this.status },
-      recentEvents: this.events.map(item => ({ ...item, user: item.user ? { ...item.user } : null, gift: item.gift ? { ...item.gift } : undefined, commentOutcome: item.commentOutcome ? { ...item.commentOutcome } : undefined })),
+      recentEvents: this.events.map(item => ({ ...item, user: item.user ? { ...item.user } : null, gift: item.gift ? { ...item.gift } : undefined, giftOutcome: item.giftOutcome ? { ...item.giftOutcome } : undefined, commentOutcome: item.commentOutcome ? { ...item.commentOutcome } : undefined })),
       recentViewers: [...this.viewers.values()].map(item => ({ ...item })),
     };
   }
@@ -337,22 +339,55 @@ export class TarotTikTokAdapter {
   }
 
   private handleGift(value: unknown): void {
-    const payload = record(value), details = record(payload.giftDetails), extended = record(payload.extendedGiftInfo);
-    const user = userFrom(payload);
-    const giftType = count(details.giftType ?? details.gift_type ?? record(payload.gift).type);
-    const repeatEnd = payload.repeatEnd === true || payload.repeatEnd === 1 || payload.repeatEnd === '1';
-    if (giftType === 1 && !repeatEnd) return;
-    const giftId = identifier(payload.giftId, payload.gift_id, details.giftId, details.gift_id);
-    const giftName = stringValue(details.giftName, details.gift_name, extended.name, record(payload.gift).name) ?? (giftId ? 'Quà ' + giftId : 'Quà TikTok');
-    const repeatCount = count(payload.repeatCount ?? payload.repeat_count) ?? 1;
-    const diamondCount = count(details.diamondCount ?? details.diamond_count ?? extended.diamondCount ?? record(payload.gift).diamondCount);
-    const totalDiamonds = diamondCount === null || !Number.isSafeInteger(diamondCount * repeatCount) ? null : diamondCount * repeatCount;
-    const gift: TarotTikTokGift = { giftId, name: giftName, diamondCount, repeatCount, totalDiamonds };
-    const id = this.getEventId('GIFT', payload, user, [giftName, repeatCount, String(totalDiamonds)].join('|'));
-    if (!this.markSeen(id)) return this.duplicate();
-    this.addViewerActivity(user, 'GIFT', totalDiamonds ?? 0);
-    this.status = { ...this.status, giftsReceived: this.status.giftsReceived + 1 };
-    this.record({ id, kind: 'GIFT', user, gift, text: giftName + ' ×' + repeatCount + (totalDiamonds === null ? '' : ' · ' + totalDiamonds + ' xu'), createdAt: this.now() });
+    const payload = record(value), user = userFrom(payload);
+    const normalized = normalizeTikTokGift(payload);
+    if (normalized.incomplete) return;
+    const { gift, stableKey, invalidReason } = normalized;
+    const rawUser = record(payload.user);
+    const platformId = identifier(rawUser.id, rawUser.userId, rawUser.user_id, rawUser.uid);
+    const roomId = roomIdOf(payload, this.status.roomId);
+    const stable = platformId && /^\d{1,100}$/.test(platformId) && !/^0+$/.test(platformId) && roomId && !/^0+$/.test(roomId) && stableKey && gift.giftId;
+    // Namespace streaks by room, sender and gift. A non-streak gift is identified
+    // by its own message ID, even if the connector reports groupId=0/shared.
+    const id = stableKey && roomId
+      ? 'tiktok:gift:' + createHash('sha256').update(JSON.stringify([roomId, platformId ?? user?.id, gift.giftId, stableKey])).digest('hex').slice(0, 36)
+      : this.getEventId('GIFT', payload, user, [gift.name, gift.repeatCount, gift.totalDiamonds].join('|'));
+    // Invalid/incomplete metadata must not reserve a valid payment's dedupe key.
+    const valid = Boolean(stable) && invalidReason === null;
+    if (valid && !this.markSeen(id)) return this.duplicate();
+    let giftOutcome: TarotTikTokGiftOutcome;
+    if (!valid) {
+      giftOutcome = { status: 'REJECTED', message: invalidReason ?? 'Thiếu user ID hoặc room ID ổn định.' };
+    } else if (!this.options.onGiftRequest) {
+      giftOutcome = { status: 'TELEMETRY', message: 'Chỉ ghi nhận sự kiện quà.' };
+    } else {
+      try {
+        const result = this.options.onGiftRequest({
+          eventId: id, userId: 'tiktok:' + platformId, displayName: user?.nickname ?? 'TikTok viewer',
+          giftName: gift.name, coinValue: gift.diamondCount!, repeatCount: gift.repeatCount!,
+        });
+        giftOutcome = {
+          status: result.accepted
+            ? result.code === 'GIFT_PENDING' ? 'PENDING' : result.code === 'UPGRADED' ? 'UPGRADED' : 'APPLIED'
+            : result.code === 'DUPLICATE_EVENT' ? 'DUPLICATE' : 'REJECTED',
+          message: result.message, ticketId: result.ticket?.id, tier: result.ticket?.tier, giftCoins: result.ticket?.giftCoins,
+        };
+      } catch {
+        writeLog('error', 'tarot.tiktok.gift_request_failed', {});
+        giftOutcome = { status: 'REJECTED', message: 'Không xử lý được quà Tarot.' };
+      }
+      if (giftOutcome.status === 'REJECTED') this.seen.delete(id);
+    }
+    const credited = ['UPGRADED', 'APPLIED', 'PENDING'].includes(giftOutcome.status);
+    if (giftOutcome.status !== 'DUPLICATE') this.addViewerActivity(user, 'GIFT', valid ? gift.totalDiamonds ?? 0 : 0);
+    this.status = {
+      ...this.status, giftsReceived: this.status.giftsReceived + 1,
+      giftsApplied: this.status.giftsApplied + (credited ? 1 : 0),
+      giftsRejected: this.status.giftsRejected + (giftOutcome.status === 'REJECTED' ? 1 : 0),
+      duplicateEvents: this.status.duplicateEvents + (giftOutcome.status === 'DUPLICATE' ? 1 : 0),
+    };
+    this.record({ id: valid ? id : id + ':invalid:' + this.status.giftsReceived, kind: 'GIFT', user, gift, giftOutcome,
+      text: gift.name + (gift.repeatCount === null ? '' : ' ×' + gift.repeatCount) + (gift.totalDiamonds === null ? '' : ' · ' + gift.totalDiamonds + ' xu'), createdAt: this.now() });
   }
 
   private handleMember(value: unknown): void {

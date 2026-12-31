@@ -491,6 +491,7 @@ test('Tarot Dashboard receives real TikTok connection status, avatar, chat, gift
     connection.emit('chat', { common: { msgId: 'normal-chat', roomId: 'tarot-room-integration' }, user: { userId: '90071992547409931' }, comment: 'hello mọi người' });
     assert.equal((await ordinary).recentEvents[0]?.commentOutcome?.status, 'IGNORED');
 
+    const upgradedSnapshot = nextTarotSnapshot(dashboard);
     const giftSnapshot = nextTikTokSnapshot(dashboard, snapshot => snapshot.status.giftsReceived === 1);
     connection.emit('gift', {
       common: { msgId: 'integration-gift-1', roomId: 'tarot-room-integration' },
@@ -503,6 +504,12 @@ test('Tarot Dashboard receives real TikTok connection status, avatar, chat, gift
     });
     const gift = await giftSnapshot;
     assert.equal(gift.recentEvents[0]?.gift?.totalDiamonds, 10);
+    assert.equal(gift.recentEvents[0]?.giftOutcome?.status, 'UPGRADED');
+    assert.equal(gift.status.giftsApplied, 1);
+    const upgraded = await upgradedSnapshot;
+    assert.equal(upgraded.queue.freeQueue.length, 0);
+    assert.equal(upgraded.queue.paidQueue[0]?.tier, 'PREMIUM');
+    assert.equal(upgraded.queue.paidQueue[0]?.cardCount, 5);
 
     const viewerSnapshot = nextTikTokSnapshot(dashboard, snapshot => snapshot.status.viewerCount === 456);
     connection.emit('roomUser', { viewerCount: 456 });
@@ -515,7 +522,7 @@ test('Tarot Dashboard receives real TikTok connection status, avatar, chat, gift
     assert.equal(disconnectResult.accepted, true);
     assert.equal((await disconnectedSnapshot).status.username, null);
     assert.equal(server.tarotSession.getSnapshot().queue.waitingCount, 1);
-    assert.equal(server.tarotSession.getSnapshot().queue.freeQueue[0]?.giftCoins, 0, 'P4.3 real gifts remain telemetry only');
+    assert.equal(server.tarotSession.getSnapshot().queue.paidQueue[0]?.giftCoins, 10);
   } finally {
     dashboard.disconnect();
     await new Promise<void>(resolve => server.io.close(() => resolve()));
