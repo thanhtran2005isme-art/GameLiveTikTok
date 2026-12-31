@@ -150,3 +150,22 @@
 - Replaced the single-packet shuffle with three tabletop riffles. Twelve individually posed papers preserve the interleaved order between passes. Their tracks are included in the Shuffle GLB clip.
 - Kept the placed props on the felt after the deal, including both three- and five-card spreads.
 - Passed 113 tests, TypeScript typecheck and the production build. Chrome checked the shuffle, draw grip and fifth slot, played all seven motions, and completed both live overlay spread sizes in a 9:16 viewport. The GLB export contained 54 bones and seven clips, with 12 animated papers in the shuffle clip. TikTok LIVE Studio capture remains pending.
+
+## Rider–Waite–Smith readings in Vietnamese
+
+- Wrote 156 card-specific interpretations and keyword sets for the 78-card deck, following [Waite's *The Pictorial Key to the Tarot*](https://en.wikisource.org/wiki/The_Pictorial_Key_to_the_Tarot/Part_3). The Minor Arcana now reads directly from the card catalogue.
+- Added an expandable explanation for each revealed card in the portrait overlay. The full interpretation remains accessible when the caption is shortened to fit the card.
+- Passed 116 tests, TypeScript typecheck and the production build. Tests cover all 156 distinct entries, representative reversals, and the exact card text and orientation used by Lu Na on both spread sizes.
+
+## Pointing and card highlights during narration
+
+- Tied the pointing gesture and highlighted card to the audio segment as it begins playback. Each card stays highlighted throughout its explanation. The highlight clears when the spoken summary starts.
+- Used the existing arm rig and index finger joints to aim above the settled cards. Verified the pointing ray and arm lengths at all eight slot positions across the three- and five-card spreads.
+- Passed 117 tests, TypeScript typecheck and the production build.
+
+## Topic-focused spread narration
+
+- Kept the complete Rider–Waite–Smith meanings in the reading result and used card-specific topic cues for the on-screen and spoken explanations.
+- Recognized upcoming relationship questions, reconnecting with an ex and meeting someone new. The outlook and advice address the selected relationship topic and the question's focus.
+- Passed 119 tests, TypeScript typecheck and the production build. Tests compare love and financial readings using the same cards and verify the relationship outlook and narration in both spread sizes.
+- In Chrome Simulation Mode, submitted an upcoming-love question in the dashboard and completed three- and five-card readings. The overlay showed the relationship outlook and highlighted each card in sequence. Web Audio played the complete narration for both spreads, and the highlight cleared during the summary.

@@ -142,7 +142,7 @@ function makeArm(avatar, side, upper, lower, hand, fingers) {
 
   return {
     bones: [upper, lower, hand],
-    pose(wrist, gripOrientation, twist, grip, fan, pinch, reach = 0, palmDown = 0) {
+    pose(wrist, gripOrientation, twist, grip, fan, pinch, reach = 0, palmDown = 0, pointing = false) {
       avatar.getWorldQuaternion(avatarOrientation);
       avatar.worldToLocal(upper.getWorldPosition(shoulder)).multiplyScalar(MODEL_SCALE).add(avatar.position);
       pole.y = -.65 + .44 * reach;
@@ -154,7 +154,7 @@ function makeArm(avatar, side, upper, lower, hand, fingers) {
       hand.parent.getWorldQuaternion(parentOrientation).invert().multiply(avatarOrientation);
       basis.copy(supportedBasis).slerp(HAND_BASIS, palmDown);
       hand.quaternion.copy(parentOrientation).multiply(gripOrientation).multiply(basis);
-      fingers.pose(grip, fan, pinch);
+      fingers.pose(grip, fan, pinch, pointing);
     },
   };
 }

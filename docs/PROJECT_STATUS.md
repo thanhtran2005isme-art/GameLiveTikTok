@@ -22,7 +22,7 @@
 | Module | Status | Notes |
 |---|---|---|
 | QueueManager | Done | FREE FIFO, paid order, 2:1 fairness |
-| Tarot deck | Done | 78 cards, 22 Major + 56 Minor |
+| Tarot deck | Done | 78 cards, 22 Major + 56 Minor, with 156 individual Vietnamese Rider–Waite–Smith interpretations |
 | Card artwork | Done | 78 original local SVG faces |
 | ReadingEngine | Done | 3/5 cards, orientation and topic interpretation |
 | TarotSession | Done | Comment/gift intake, start, reveal, finish and snapshot |
@@ -33,7 +33,7 @@
 | Host stage | P3 | Grab3D Mrs. Claus adapted as Luna with plum velvet, crescent brooch and seven clips |
 | 3D card presentation | P3 | Card prop draws, travels and turns in WebGL; HTML card flips on the timed reveal cue |
 | Articulated 3D host | P3 | Palm-supported deck, three tabletop riffles, persistent dealt cards, a hand-led flip on the felt and audio-driven mouth shapes |
-| Vietnamese narration | P3 | Local VAIS1000 greeting and revealed readings with mouth motion driven by Web Audio |
+| Vietnamese narration | P3 | Local VAIS1000 greeting and revealed readings, with Web Audio driving the mouth, pointing gesture and current card highlight |
 | Tests | Passed locally | Queue and Socket.IO integration, local GLB retargeting, motion cues and fallback portrait |
 
 ## P2 behavior

@@ -23,7 +23,7 @@
 ## P1 — Tarot deck and ReadingEngine complete
 
 - [x] 78 cards: 22 Major and 56 Minor Arcana (14 per suit).
-- [x] Vietnamese/English names, upright/reversed keywords and meanings.
+- [x] Vietnamese/English names and individual Rider–Waite–Smith keywords and meanings for both orientations of all 78 cards.
 - [x] 78 original local SVG card faces.
 - [x] Secure no-repeat draw and independent orientation.
 - [x] FREE/PRIORITY 3-card and PREMIUM 5-card spreads.

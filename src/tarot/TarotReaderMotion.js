@@ -60,7 +60,7 @@ export function solveElbow(shoulder, wrist, side, { upper, lower } = ARM_LENGTHS
     .addScaledVector(pole, Math.sqrt(upper ** 2 - along ** 2));
 }
 
-function poseArm(arm, side, shoulder, wrist, wristRotation, grip, fan, pinch = 0, thickness = 0, twist = 0) {
+function poseArm(arm, side, shoulder, wrist, wristRotation, grip, fan, pinch = 0, thickness = 0, twist = 0, pointing = false) {
   const elbow = solveElbow(shoulder, wrist, side);
   arm.joints.forEach((joint, i) => {
     const t = i / (arm.joints.length - 1);
@@ -73,10 +73,10 @@ function poseArm(arm, side, shoulder, wrist, wristRotation, grip, fan, pinch = 0
   arm.wrist.position.copy(wrist);
   arm.wrist.quaternion.copy(wristRotation);
   arm.fingers.forEach(({ base, tip, spread }, i) => {
-    const curl = -.08 - grip * (.17 + i * .03);
+    const curl = pointing ? (i === 0 ? .035 : -.65 - i * .06) : -.08 - grip * (.17 + i * .03);
     const pinchCurl = .12 + .015 * Math.abs(i - 1);
     base.rotation.set(curl + (pinchCurl - curl) * pinch, spread * (1 + fan * (1 - pinch)), 0, 'YXZ');
-    tip.rotation.x = -.09 - grip * .17 + (.07 + .09 + grip * .17) * pinch;
+    tip.rotation.x = pointing ? curl * .75 : -.09 - grip * .17 + (.07 + .09 + grip * .17) * pinch;
   });
   // Index and middle fingers bear down on the corner. The thumb meets the underside.
   const { base, tip, spread } = arm.thumb;
@@ -105,6 +105,12 @@ function tableTarget(index, count) {
   return vector((index - 3.5) * .50, TABLE_SURFACE, 1.43);
 }
 
+export function fallbackCardPose(index, count) {
+  const center = tableTarget(index, count);
+  center.y += CARD_SIZE.drawn + .003;
+  return { center, rotation: rotation(0, -.07 * (index - (count - 1) / 2), 0).multiply(TURN) };
+}
+
 function aboveTable(center, orientation) {
   // Keep the lower edge of the rotating card above the felt, including during the flip.
   const side = vector(1, 0, 0).applyQuaternion(orientation);
@@ -116,10 +122,10 @@ function aboveTable(center, orientation) {
   return center;
 }
 
-export function poseReader(model, motion, seconds, index = 0, count = 3, idleSeconds = seconds, speech) {
+export function poseReader(model, motion, seconds, index = 0, count = 3, idleSeconds = seconds, speech, readingSlot = null) {
   const t = clamp(seconds * 1000 / READER_MOTIONS[motion].duration);
   if (model.skin) {
-    poseMrsClaus(model, motion, t, index, count, idleSeconds, DEAL_REVEAL_MS / DEAL_MS, speech);
+    poseMrsClaus(model, motion, t, index, count, idleSeconds, DEAL_REVEAL_MS / DEAL_MS, speech, readingSlot);
     return;
   }
   const { body, bust, head, photoFace, eyes, expressions, locks, left, right, deck, packet, drawn } = model;
@@ -141,6 +147,7 @@ export function poseReader(model, motion, seconds, index = 0, count = 3, idleSec
   const drawing = motion === 'DRAW' || dealing;
   const care = drawing ? beat(t, .03, .43, .99) : 0;
   const reachOverTable = dealing ? at(t, .31, .54) * (1 - at(t, .73, .99)) : 0;
+  const pointTarget = motion === 'PRESENT' && readingSlot !== null ? tableTarget(readingSlot, count) : null;
 
   packet.visible = false;
   drawn.visible = false;
@@ -159,6 +166,10 @@ export function poseReader(model, motion, seconds, index = 0, count = 3, idleSec
       tilt -= .059 * acknowledge;
       smile += .74 * beat(t, .04, .43, .97);
       browRaise += .020 * acknowledge;
+    } else if (pointTarget) {
+      lean += pointTarget.z > 1.2 ? .15 : .08;
+      nod += .22;
+      gaze += .80 * pointTarget.x;
     } else if (motion === 'PRESENT') {
       rightWrist.lerp(vector(.57, 1.51, 1.03), lift);
       rightAngle[2] -= lift * 1.23;
@@ -214,6 +225,15 @@ export function poseReader(model, motion, seconds, index = 0, count = 3, idleSec
   deck.quaternion.copy(leftRotation);
 
   let rightRotation = rotation(...rightAngle);
+  if (pointTarget) {
+    const yaw = Math.atan2(pointTarget.x - shoulder.x, pointTarget.z - shoulder.z);
+    const aiming = new Quaternion().setFromEuler(new Euler(.63, yaw, 0, 'YXZ'));
+    const direction = vector(0, 0, 1).applyQuaternion(aiming);
+    const wrist = pointTarget.addScaledVector(direction, .09 / direction.y)
+      .sub(vector(-.035, 0, .22).applyQuaternion(aiming));
+    rightWrist.copy(bust.worldToLocal(wrist));
+    rightRotation.copy(body.quaternion.clone().invert()).multiply(aiming);
+  }
   let pinch = 0, thickness = 0, carried = false, heldCard = null, propCenter = null, propRotation = null;
   if (motion === 'SHUFFLE' || drawing) {
     const shuffling = motion === 'SHUFFLE';
@@ -294,7 +314,7 @@ export function poseReader(model, motion, seconds, index = 0, count = 3, idleSec
     }
   }
 
-  poseArm(right, 1, shoulder, rightWrist, rightRotation, rightGrip, fan, pinch, thickness, forearmTwist);
+  poseArm(right, 1, shoulder, rightWrist, rightRotation, rightGrip, fan, pinch, thickness, forearmTwist, Boolean(pointTarget));
   if (heldCard?.visible) {
     heldCard.position.copy(carried ? gripOffset(thickness, grip).applyQuaternion(rightRotation).add(rightWrist) : propCenter);
     heldCard.quaternion.copy(carried ? rightRotation : propRotation);

@@ -8,6 +8,7 @@ const TABLE = 1.142;
 const CARD_HINGE = new Vector3(0, 0, 1);
 const FINGERTIP = new Vector3(-.026, -.037, .326);
 const TURN_PAD = new Vector3(-.036, -.022, .357);
+const POINT_TIP = new Vector3(-.043, .008, .385);
 const q = (pitch, yaw, roll) => new Quaternion().setFromEuler(new Euler(pitch, yaw, roll));
 const v = (x, y, z) => new Vector3(x, y, z);
 const ease = (t, a, b) => MathUtils.smootherstep(t, a, b);
@@ -49,7 +50,7 @@ export function settledCardPose(index, count) {
   return hingedCard(pivot, yaw, Math.PI);
 }
 
-export function poseMrsClaus(model, motion, t, index, count, elapsed, revealAt, speech) {
+export function poseMrsClaus(model, motion, t, index, count, elapsed, revealAt, speech, readingSlot) {
   const { body, bust, left, right, deck, packet, drawn } = model;
   const phase = elapsed * (2 * Math.PI / 4.8);
   const breath = Math.sin(phase);
@@ -58,15 +59,20 @@ export function poseMrsClaus(model, motion, t, index, count, elapsed, revealAt, 
   const handling = dealing || drawing;
   const work = handling ? lift(t, .015, .24, .64, .99) : 0;
   const reach = dealing ? lift(t, .34, .58, .89, .995) : 0;
-  const slot = tableSlot(index, count === 5 ? 5 : 3);
+  const pointing = motion === 'PRESENT' && readingSlot != null;
+  const spreadSize = count === 5 ? 5 : 3;
+  const slot = tableSlot(pointing ? readingSlot : index, spreadSize);
+  const farPoint = pointing ? MathUtils.smoothstep(slot.z, 1.07, 1.43) : 0;
+  const pointLean = pointing ? .075 + farPoint * .10 : 0;
   const tableShuffle = shuffling ? lift(t, .025, .18, .83, .99) : 0;
-  const lean = .025 * work + .25 * reach + .10 * tableShuffle;
+  const lean = .025 * work + .25 * reach + .10 * tableShuffle + pointLean;
   const crossReach = reach * ease(t, .72, .86) * (1 - MathUtils.smoothstep(slot.x, .04, .34));
 
-  body.rotation.set(lean - .015 + .009 * breath, -.04 * work + slot.x * .22 * reach - .21 * crossReach,
+  body.rotation.set(lean - .015 + .009 * breath, -.04 * work + slot.x * (.22 * reach + (pointing ? .14 : 0)) - .21 * crossReach,
     .014 * work - slot.x * .12 * reach);
-  body.position.set(slot.x * .31 * reach - .16 * crossReach, 1.32 + .010 * breath - .135 * reach - .04 * tableShuffle,
-    .125 * reach + .04 * tableShuffle);
+  body.position.set(slot.x * (.31 * reach + (pointing ? .22 : 0)) - .16 * crossReach,
+    1.32 + .010 * breath - .135 * reach - .04 * tableShuffle - .30 * pointLean,
+    .125 * reach + .04 * tableShuffle + .31 * pointLean);
   bust.updateWorldMatrix(true, false);
   const inverse = body.getWorldQuaternion(new Quaternion()).invert();
   if (shuffling) {
@@ -109,6 +115,17 @@ export function poseMrsClaus(model, motion, t, index, count, elapsed, revealAt, 
     opened = gesture;
     nod += .05 * gesture;
     smile += .60 * gesture;
+  } else if (pointing) {
+    const center = settledCardPose(readingSlot, spreadSize).center;
+    const shoulder = right.bones[0].getWorldPosition(v(0, 0, 0));
+    const yaw = Math.atan2(center.x - shoulder.x, center.z - shoulder.z);
+    handTurn.setFromEuler(new Euler(.72, yaw, .015, 'YXZ'));
+    const along = v(0, 0, 1).applyQuaternion(handTurn);
+    const clearance = .088 + .006 * breath;
+    wrist.copy(center).addScaledVector(along, clearance / along.y)
+      .sub(POINT_TIP.clone().applyQuaternion(handTurn));
+    nod += .20 + .025 * farPoint;
+    glance += slot.x * .49;
   } else if (motion === 'PRESENT') {
     wrist.lerp(v(.53, 1.48, 1.00), gesture);
     handTurn.slerp(q(-.22, .56, -1.48), gesture);
@@ -206,10 +223,17 @@ export function poseMrsClaus(model, motion, t, index, count, elapsed, revealAt, 
   }
 
   bust.worldToLocal(wrist);
+  if (pointing) {
+    // Aim across the near row from the outside edge of the costume.
+    const across = (1 - MathUtils.smoothstep(slot.x, .02, .32)) *
+      (1 - MathUtils.smoothstep(slot.z, 1.12, 1.34));
+    wrist.addScaledVector(v(.10, .02, .04), across);
+  }
   const requestedWrist = wrist.clone();
   const nearTable = 1 - MathUtils.smoothstep(slot.z, 1.07, 1.40);
-  wrist.z = Math.max(wrist.z, .695 - (.105 - .045 * nearTable) * reach);
-  right.pose(wrist, inverse.clone().multiply(handTurn), twist, .33, opened, pinch, reach * (1 + shoulderRoom * .62));
+  wrist.z = Math.max(wrist.z, pointing ? .60 : .695 - (.105 - .045 * nearTable) * reach);
+  const pole = pointing ? .68 + farPoint * .23 + shoulderRoom * .50 : reach * (1 + shoulderRoom * .62);
+  right.pose(wrist, inverse.clone().multiply(handTurn), twist, .33, opened, pinch, pole, 0, pointing);
   if (heldPiece) {
     // Account for the actual solved wrist during the carry. Once down, the felt supports the pivot edge.
     heldPiece.position.addScaledVector(wrist.sub(requestedWrist), attachment);

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { TarotQueueTicket, TarotTier, TarotTopic } from '../../../shared/tarot-types.js';
 import { ReadingEngine } from './ReadingEngine.js';
-import { TarotDeck } from './TarotDeck.js';
+import { getTarotCardById, TarotDeck } from './TarotDeck.js';
 
 function ticket(tier:TarotTier,topic:TarotTopic='LOVE',cardCount:3|5=tier==='PREMIUM'?5:3):TarotQueueTicket {
  return {id:'ticket-'+tier.toLowerCase(),eventId:'event-'+tier.toLowerCase(),sequence:1,queueSequence:1,userId:'viewer-1',displayName:'Người xem',topic,question:'Tôi nên chú ý điều gì trong thời gian tới?',tier,giftCoins:tier==='FREE'?0:tier==='PRIORITY'?1:10,cardCount,interpretationDepth:tier==='PREMIUM'?'DETAILED':'STANDARD',createdAt:100,updatedAt:100,queueEnteredAt:100};
@@ -14,7 +14,7 @@ test('FREE readings draw three unique cards with topic-specific spread positions
  assert.equal(result.cardCount,3);assert.equal(result.cards.length,3);
  assert.equal(new Set(result.cards.map(card=>card.cardId)).size,3);
  assert.equal(result.spreadName,'Trải bài 3 lá — Tình yêu');
- assert.deepEqual(result.cards.map(card=>card.positionLabel),['Hiện trạng kết nối','Nhu cầu hoặc trở ngại cảm xúc','Lời khuyên cho mối quan hệ']);
+ assert.deepEqual(result.cards.map(card=>card.positionLabel),['Tình cảm hiện tại','Xu hướng tình cảm sắp tới','Bước nên làm trong tình cảm']);
 });
 
 test('PRIORITY readings also draw three cards',()=>{
@@ -27,7 +27,7 @@ test('PREMIUM readings draw five cards with detailed interpretation',()=>{
  assert.equal(result.tier,'PREMIUM');assert.equal(result.cardCount,5);assert.equal(result.cards.length,5);
  assert.equal(result.spreadName,'Trải bài 5 lá — Tài chính');
  assert.equal(result.cards[4]?.positionLabel,'Bước quản lý tiếp theo');
- assert.ok(result.cards.every(card=>card.topicInterpretation.length>card.generalMeaning.length));
+ assert.ok(result.cards.slice(0, 4).every(card=>card.topicInterpretation.includes('Có thể nhìn rõ hơn khi mình')));
 });
 
 test('all supported topics produce distinct spread labels and contextual guidance',()=>{
@@ -35,6 +35,40 @@ test('all supported topics produce distinct spread labels and contextual guidanc
  const results=topics.map(topic=>engine().createReading(ticket('FREE',topic)));
  assert.equal(new Set(results.map(result=>result.spreadName)).size,topics.length);
  assert.equal(new Set(results.map(result=>result.cards[0]?.topicInterpretation)).size,topics.length);
+});
+
+test('a question about upcoming love reads both the outlook and the advice in a relationship context', () => {
+ const ids = ['three-of-swords', 'two-of-cups', 'three-of-pentacles', 'the-sun', 'the-emperor'];
+ const cards = ids.map(id => getTarotCardById(id)!);
+ const reader = new ReadingEngine({ deck: new TarotDeck({ cards, randomInt: () => 0 }) });
+ const question = 'Mình muốn xem về tình cảm sắp tới';
+ const reading = reader.createReading({ ...ticket('FREE'), question });
+ assert.deepEqual(reading.cards.map(card => card.cardId), ids.slice(0, 3));
+ assert.match(reading.cards[0]!.topicInterpretation, /nỗi buồn.*xa cách/);
+ assert.match(reading.cards[1]!.topicInterpretation, /Ở chặng tới.*hai bên cùng đáp lại/);
+ assert.match(reading.cards[2]!.topicInterpretation, /cùng giữ/);
+ assert.match(reading.summary, /^Về tình cảm sắp tới/);
+ assert.match(reading.summary, /hai bên cùng đáp lại/);
+ assert.match(reading.advice, /lắng nghe và đáp lại nhau/);
+ assert.doesNotMatch(reading.cards[2]!.topicInterpretation, /tay nghề|thu nhập|giao thương/);
+ assert.equal(reading.cards[2]!.generalMeaning, cards[2]!.meanings.UPRIGHT);
+ const premium = reader.createReading({ ...ticket('PREMIUM'), question });
+ assert.equal(premium.cards[3]?.positionLabel, 'Xu hướng tình cảm sắp tới');
+ assert.match(premium.cards[3]!.topicInterpretation, /niềm vui.*người kia/);
+ const financial = reader.createReading({ ...ticket('FREE', 'MONEY'), question: 'Tài chính tháng tới ra sao?' });
+ assert.deepEqual(financial.cards.map(card => card.cardId), reading.cards.map(card => card.cardId));
+ assert.match(financial.cards[2]!.topicInterpretation, /thu chi/);
+ assert.match(financial.summary, /^Về tài chính sắp tới/);
+});
+
+test('love synthesis and advice distinguish reconnecting with an ex from meeting someone new', () => {
+ const reader = engine();
+ const ex = reader.createReading({ ...ticket('FREE'), question: 'Có nên quay lại với người cũ không?' });
+ const next = reader.createReading({ ...ticket('FREE'), question: 'Độc thân, sắp tới có cơ hội gặp người mới không?' });
+ assert.match(ex.summary, /^Về khả năng kết nối lại với người cũ/);
+ assert.match(ex.advice, /nguyên nhân từng khiến hai người xa nhau/);
+ assert.match(next.summary, /^Về cơ hội mở lòng với người mới sắp tới/);
+ assert.match(next.advice, /dịp làm quen/);
 });
 
 test('upright and reversed draws use the matching meaning and orientation label',()=>{
@@ -80,5 +114,5 @@ test('PREMIUM adds a detailed interpretation layer beyond standard readings',()=
  assert.equal(standard.interpretationDepth,'STANDARD');
  assert.equal(premium.interpretationDepth,'DETAILED');
  assert.ok(premium.cards[0]!.topicInterpretation.length>standard.cards[0]!.topicInterpretation.length);
- assert.ok(premium.advice.length>standard.advice.length);
+ assert.ok(premium.cards.some(card => /Có thể nhìn rõ hơn/.test(card.topicInterpretation)));
 });

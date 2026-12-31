@@ -4,10 +4,11 @@ import { mountTarotReader, type LunaMouthPose, type ReaderMotion } from './Tarot
 const EMPTY_SPREAD: readonly number[] = [];
 
 export default function TarotReaderCanvas({motion, index=0, count=3, replay=0, portraitCamera=false, readMouth,
-  placedSlots=EMPTY_SPREAD}: {
+  placedSlots=EMPTY_SPREAD, readingSlot=null}: {
  motion: ReaderMotion; index?: number; count?: number; replay?: number | string; portraitCamera?: boolean;
  readMouth?: (() => LunaMouthPose) | null;
  placedSlots?: readonly number[];
+ readingSlot?: number | null;
 }) {
  const canvasRef=useRef<HTMLCanvasElement>(null);
  const controller=useRef<ReturnType<typeof mountTarotReader>|null>(null);
@@ -19,7 +20,7 @@ export default function TarotReaderCanvas({motion, index=0, count=3, replay=0, p
    catch(e){setError(e instanceof Error?e.message:String(e));}
    return ()=>{controller.current?.dispose();controller.current=null;};
  },[]);
- useEffect(()=>{controller.current?.setMotion(motion,index,count);},[motion,index,count,replay]);
+ useEffect(()=>{controller.current?.setMotion(motion,index,count,readingSlot);},[motion,index,count,replay,readingSlot]);
  useEffect(()=>{controller.current?.setVoice(readMouth ?? null);},[readMouth]);
  useEffect(()=>{controller.current?.setSpread(placedSlots,count);},[placedSlots,count]);
  useEffect(()=>{controller.current?.setPortraitCamera(portraitCamera);},[portraitCamera]);

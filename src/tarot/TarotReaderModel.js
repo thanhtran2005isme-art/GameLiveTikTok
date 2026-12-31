@@ -4,7 +4,7 @@ import { sculptReader } from './TarotReaderSculpt.js';
 import { loadReaderPortrait } from './TarotReaderPortrait.js';
 import { loadMrsClausReader } from './TarotReaderMrsClaus.js';
 import { addReaderRoom, animateFlames, castReaderShadows, lightReader } from './TarotReaderSet.js';
-import { poseReader, READER_MOTIONS } from './TarotReaderMotion.js';
+import { fallbackCardPose, poseReader, READER_MOTIONS } from './TarotReaderMotion.js';
 import { settledCardPose } from './TarotReaderChoreography.js';
 
 export { DEAL_MS, DEAL_REVEAL_MS, READER_MOTIONS, poseReader } from './TarotReaderMotion.js';
@@ -64,15 +64,17 @@ export function mountTarotReader(canvas, onError, onReady) {
   let model = null, animatedNodes = [];
   const assetRequest = new AbortController();
   const mounted = performance.now();
-  let motion = 'IDLE', started = mounted, index = 0, count = 3;
+  let motion = 'IDLE', started = mounted, index = 0, count = 3, readingSlot = null;
   let readMouth = null;
   let spread = [], spreadSize = 3, tableCards = [];
+  let transitionSeconds = .20;
 
   function updateTableCards() {
     tableCards.forEach((card, slot) => {
       card.visible = spread.includes(slot) && !(motion === 'DEAL' && slot === index);
       if (card.visible) {
-        const { center, rotation } = settledCardPose(slot, spreadSize);
+        const pose = model.skin ? settledCardPose : fallbackCardPose;
+        const { center, rotation } = pose(slot, spreadSize);
         card.position.copy(center);
         if (spreadSize === 5 && slot >= 3) card.position.y += .003;
         card.quaternion.copy(rotation);
@@ -89,11 +91,9 @@ export function mountTarotReader(canvas, onError, onReady) {
     castReaderShadows(model);
     animatedNodes = getAnimatedNodes(model);
     scene.add(model.root);
-    if (model.shufflePapers) {
-      tableCards = Array.from({ length: 5 }, () => model.drawn.clone());
-      scene.add(...tableCards);
-      updateTableCards();
-    }
+    tableCards = Array.from({ length: 5 }, () => model.drawn.clone());
+    scene.add(...tableCards);
+    updateTableCards();
     onReady(variant);
   };
   loadMrsClausReader(assetRequest.signal).then(reader => mountModel(reader, 'mrs-claus')).catch(async error => {
@@ -117,14 +117,14 @@ export function mountTarotReader(canvas, onError, onReady) {
     if (disposed) return;
     const duration = (now - started) / 1000;
     const elapsed = (now - mounted) / 1000;
-    if (model) poseReader(model, motion, duration, index, count, elapsed, readMouth?.());
+    if (model) poseReader(model, motion, duration, index, count, elapsed, readMouth?.(), readingSlot);
     const viewPosition = portraitCamera ? closeEye : wideEye;
     const viewTarget = portraitCamera ? closeTarget : wideTarget;
     camera.position.lerp(viewPosition, .13);
     target.lerp(viewTarget, .13);
     camera.lookAt(target);
     if (transition) {
-      const mix = THREE.MathUtils.smootherstep(duration, 0, .20);
+      const mix = THREE.MathUtils.smootherstep(duration, 0, transitionSeconds);
       transition.forEach(({ node, position, quaternion, scale, weights }) => {
         node.position.lerp(position, 1 - mix);
         node.quaternion.slerp(quaternion, 1 - mix);
@@ -163,14 +163,16 @@ export function mountTarotReader(canvas, onError, onReady) {
       spreadSize = total;
       updateTableCards();
     },
-    setMotion(next, nextIndex = 0, nextCount = 3) {
+    setMotion(next, nextIndex = 0, nextCount = 3, nextReadingSlot = null) {
       transition = animatedNodes.map(node => ({
         node, position: node.position.clone(), quaternion: node.quaternion.clone(), scale: node.scale.clone(),
         weights: node.morphTargetInfluences?.slice(),
       }));
+      transitionSeconds = nextReadingSlot !== readingSlot ? .42 : .20;
       motion = next;
       index = nextIndex;
       count = nextCount;
+      readingSlot = nextReadingSlot;
       started = performance.now();
       updateTableCards();
     },

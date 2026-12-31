@@ -8,12 +8,20 @@ export const LUNA_SAMPLE_LINES = [
   'Lá cuối cùng là Sức Mạnh. Hãy chọn một việc vừa sức và kiên trì thực hiện.',
 ];
 
-export function lunaReadingLines(reading: TarotReadingResult): string[] {
-  const cards = reading.cards.map(card =>
-    `${card.positionLabel}, lá ${card.nameVi}, ${card.orientationLabel.toLowerCase()}. ${card.topicInterpretation}`);
+function sentences(text: string): string[] {
+  return (text.match(/[^.!?…]+[.!?…]*/gu) ?? []).map(sentence => sentence.trim()).filter(Boolean);
+}
+
+export function lunaReadingParts(reading: TarotReadingResult) {
+  const cards = reading.cards.flatMap((card, cardIndex) =>
+    sentences(`${card.positionLabel}, lá ${card.nameVi}, ${card.orientationLabel.toLowerCase()}. ${card.topicInterpretation}`)
+      .map(text => ({ text, cardIndex })));
   const summary = reading.summary.includes('→') ? reading.summary.split(/(?<=[.!?])\s+/u).slice(1).join(' ') : reading.summary;
   const lastCard = reading.cards.at(-1);
   const advice = lastCard ? reading.advice.replace(lastCard.topicInterpretation, '').trim() : reading.advice;
-  return [...cards, summary, advice].flatMap(part => part.match(/[^.!?…]+[.!?…]*/gu) ?? [])
-    .map(sentence => sentence.trim()).filter(Boolean);
+  return [...cards, ...[summary, advice].flatMap(sentences).map(text => ({ text, cardIndex: null }))];
+}
+
+export function lunaReadingLines(reading: TarotReadingResult): string[] {
+  return lunaReadingParts(reading).map(part => part.text);
 }

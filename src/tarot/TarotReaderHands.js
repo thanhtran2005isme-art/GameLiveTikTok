@@ -88,17 +88,19 @@ export function rigReaderHands(skin, hands) {
 
   return rigs.map(({ digits, sign }) => ({
     bones: digits.flatMap(digit => digit.joints.map(({ joint }) => joint)),
-    pose(grip, fan, pinch) {
+    pose(grip, fan, pinch, pointing) {
       const [thumb, ...fingers] = digits;
       for (const [i, { joints }] of fingers.entries()) {
-        const curl = grip * (.21 + i * .025) - pinch * (i < 2 ? .055 : .22);
+        const restingCurl = grip * (.21 + i * .025) - pinch * (i < 2 ? .055 : .22);
+        const curl = pointing ? (i === 0 ? -.035 : .82 + i * .065) : restingCurl;
         const spread = (i - 1) * fan * .035 + Math.max(0, i - 1) * pinch * .11;
         joints[0].joint.rotation.set(-curl + fan * .10, 0, sign * spread);
         joints[1].joint.rotation.x = -curl * .70;
         joints[2].joint.rotation.x = -curl * .44;
       }
-      thumb.joints[0].joint.rotation.set(-.45 * pinch - .10 * grip, sign * .21 * pinch, sign * .14 * pinch);
-      thumb.joints[1].joint.rotation.x = -.39 * pinch;
+      thumb.joints[0].joint.rotation.set(pointing ? -.29 : -.45 * pinch - .10 * grip,
+        sign * (pointing ? .24 : .21 * pinch), sign * .14 * pinch);
+      thumb.joints[1].joint.rotation.x = pointing ? -.34 : -.39 * pinch;
       thumb.joints[2].joint.rotation.x = -.17 * pinch;
     },
   }));

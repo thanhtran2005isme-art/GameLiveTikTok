@@ -1,5 +1,6 @@
-import type { TarotCardOrientation, TarotQueueTicket, TarotReadingCard, TarotReadingResult, TarotTopic } from '../../../shared/tarot-types.js';
+import type { TarotQueueTicket, TarotReadingCard, TarotReadingResult, TarotTopic } from '../../../shared/tarot-types.js';
 import { TarotDeck, type TarotDraw } from './TarotDeck.js';
+import { topicLens } from './TarotReadingTopics.js';
 
 interface TopicSpread { label:string; three:[string,string,string]; five:[string,string,string,string,string]; }
 const SPREADS:Record<TarotTopic,TopicSpread>={
@@ -10,14 +11,49 @@ const SPREADS:Record<TarotTopic,TopicSpread>={
  SELF:{label:'Bản thân',three:['Trạng thái nội tâm','Mẫu hình đang ảnh hưởng','Bước phát triển tiếp theo'],five:['Năng lượng hiện tại','Điểm mạnh chưa nhận ra','Mẫu hình cản trở','Cơ hội trưởng thành','Thực hành nên bắt đầu']},
  FUTURE:{label:'Định hướng tương lai',three:['Xu hướng hiện tại','Yếu tố cần quan sát','Lời khuyên cho chặng tới'],five:['Dòng chảy hiện tại','Yếu tố chưa rõ','Thử thách có thể gặp','Cơ hội có thể mở ra','Lời khuyên cho chặng tới']},
 };
-const TOPIC_GUIDANCE:Record<TarotTopic,Record<TarotCardOrientation,string>>={
- LOVE:{UPRIGHT:'Trong tình cảm, hãy chú ý sự chân thành, giao tiếp hai chiều và ranh giới được tôn trọng.',REVERSED:'Trong tình cảm, nên kiểm tra kỳ vọng, nỗi sợ hoặc cách giao tiếp chưa cân bằng trước khi kết luận về người khác.'},
- CAREER:{UPRIGHT:'Trong công việc, hãy chuyển gợi ý này thành mục tiêu, kỹ năng hoặc bước hợp tác có thể kiểm chứng.',REVERSED:'Trong công việc, hãy rà soát kế hoạch, tải công việc và những quyết định vội trước khi thay đổi lớn.'},
- MONEY:{UPRIGHT:'Về tài chính, hãy liên hệ thông điệp với ngân sách, dòng tiền và tính bền vững của lựa chọn.',REVERSED:'Về tài chính, tránh quyết định vội; kiểm tra chi phí, nghĩa vụ và rủi ro bằng dữ kiện thực tế.'},
- FAMILY:{UPRIGHT:'Trong gia đình, ưu tiên lắng nghe, chia sẻ trách nhiệm và tôn trọng ranh giới của mỗi người.',REVERSED:'Trong gia đình, hãy quan sát hiểu lầm, kỳ vọng chưa nói rõ và cách phân chia trách nhiệm.'},
- SELF:{UPRIGHT:'Với bản thân, hãy nhận diện điểm mạnh và chọn một hành động nhỏ, thực tế để phát triển.',REVERSED:'Với bản thân, hãy quan sát thói quen cũ, sự tự phê bình và nhu cầu nghỉ ngơi hoặc tìm hỗ trợ.'},
- FUTURE:{UPRIGHT:'Với định hướng sắp tới, hãy xem đây là một khả năng để chuẩn bị, không phải kết quả chắc chắn.',REVERSED:'Với định hướng sắp tới, hãy giữ linh hoạt và kiểm chứng thông tin trước khi cam kết.'},
+const TOPIC_REFLECTION: Record<TarotTopic, string> = {
+ LOVE: 'Hãy dựa vào cách hai bên dành thời gian, lắng nghe và đáp lại nhau trong thực tế.',
+ CAREER: 'Hãy đối chiếu hướng đi với vai trò, nguồn lực và điều kiện công việc thực tế của mình.',
+ MONEY: 'Hãy kiểm lại ngân sách, khoản cần trả và các con số thực tế trước khi quyết định.',
+ FAMILY: 'Hãy chọn cách ứng xử phù hợp với ranh giới và nhu cầu thực tế của mọi người trong nhà.',
+ SELF: 'Hãy bắt đầu với một việc nhỏ và quan sát xem nó thay đổi cảm giác của mình ra sao.',
+ FUTURE: 'Hãy chọn bước mình có thể làm trước, rồi điều chỉnh khi hoàn cảnh thay đổi.',
 };
+const LOVE_OUTLOOK = {
+ three: ['Tình cảm hiện tại', 'Xu hướng tình cảm sắp tới', 'Bước nên làm trong tình cảm'],
+ five: ['Tình cảm hiện tại', 'Nhu cầu chưa nói ra', 'Thử thách tình cảm', 'Xu hướng tình cảm sắp tới', 'Bước nên làm trong tình cảm'],
+};
+
+function questionFocus(topic: TarotTopic, question: string) {
+ const normalized = question.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/đ/g, 'd')
+  .replace(/[^a-z0-9]+/g, ' ').trim();
+ const upcoming = /\b(sap toi|sap den|thoi gian toi|thoi gian sap|tuong lai|tuan toi|thang toi|nam toi|toi day|\d+ (ngay|tuan|thang|nam) toi)\b/.test(normalized);
+ if (topic !== 'LOVE') return { upcoming, subject: null, reflection: TOPIC_REFLECTION[topic] };
+ if (/\b(nguoi cu|tinh cu|quay lai|tai hop|noi lai)\b/.test(normalized)) {
+  return { upcoming, subject: 'khả năng kết nối lại với người cũ',
+   reflection: 'Nếu đang cân nhắc kết nối lại, hãy nhìn xem nguyên nhân từng khiến hai người xa nhau đã thực sự thay đổi chưa.' };
+ }
+ if (/\b(doc than|nguoi moi|gap ai|moi quen|lam quen|mo long|chua co nguoi yeu|chua yeu)\b/.test(normalized)) {
+  return { upcoming, subject: 'cơ hội mở lòng với người mới',
+   reflection: 'Khi có dịp làm quen, hãy quan sát xem người mới có đáp lại sự chủ động và tôn trọng nhịp của mình.' };
+ }
+ return { upcoming, subject: 'tình cảm', reflection: TOPIC_REFLECTION.LOVE };
+}
+
+function interpretCard(
+  [signal, action]: ReturnType<typeof topicLens>,
+  index: number,
+  count: 3 | 5,
+  upcoming: boolean,
+): string {
+ if (index === count - 1) return `Lá này nhấn mạnh ${signal}. Một bước thiết thực là ${action}.`;
+ const outlook = index === count - 2 && (upcoming || count === 5);
+ const lead = outlook ? 'Ở chặng tới, điều có thể nổi lên là'
+  : index === 0 ? 'Ở hiện tại, điều đáng chú ý là'
+  : count === 5 && index === 2 ? 'Khi nhìn vào trở ngại, hãy để ý đến' : 'Một ảnh hưởng cần để ý là';
+ return `${lead} ${signal}.` + (count === 5 ? ` Có thể nhìn rõ hơn khi mình ${action}.` : '');
+}
+
 export interface ReadingEngineOptions { deck?:TarotDeck; now?:()=>number; }
 function expectedCardCount(tier:TarotQueueTicket['tier']):3|5{return tier==='PREMIUM'?5:3;}
 function isTopic(value:string):value is TarotTopic{return Object.prototype.hasOwnProperty.call(SPREADS,value);}
@@ -35,31 +71,40 @@ export class ReadingEngine {
   const expectedDepth=ticket.tier==='PREMIUM'?'DETAILED':'STANDARD';
   if(ticket.cardCount!==cardCount||ticket.interpretationDepth!==expectedDepth)throw new Error('Queue ticket tier policy does not match its reading tier.');
   const spread=SPREADS[ticket.topic];
-  const positions=cardCount===5?spread.five:spread.three;
-  const detailed=ticket.interpretationDepth==='DETAILED';
-  const cards=this.deck.draw(cardCount).map((draw,index)=>this.toReadingCard(draw,index,positions[index]!,ticket.topic,detailed));
-  const flow=cards.map(card=>card.positionLabel+': '+card.nameVi).join(' → ');
-  const summary=cardCount===3
-   ?'Bức tranh tổng quan của chủ đề '+spread.label.toLowerCase()+': '+flow+'. Các lá bài là gợi ý để bạn xem lại bối cảnh, ảnh hưởng và lựa chọn tiếp theo.'
-   :'Bức tranh chuyên sâu của chủ đề '+spread.label.toLowerCase()+': '+flow+'. Hãy đối chiếu mối liên hệ giữa các lá bài với hoàn cảnh thực tế, không xem chúng như kết luận cố định.';
-  const final=cards[cards.length-1]!;
+  const focus = questionFocus(ticket.topic, ticket.question);
+  const labels = ticket.topic === 'LOVE' && focus.upcoming ? LOVE_OUTLOOK : spread;
+  const positions = cardCount === 5 ? labels.five : labels.three;
+  const draws = this.deck.draw(cardCount);
+  const lenses = draws.map(draw => topicLens(draw, ticket.topic));
+  const cards = draws.map((draw, index) => this.toReadingCard(draw, index, positions[index]!,
+    interpretCard(lenses[index]!, index, cardCount, focus.upcoming)));
+  const current = lenses[0]![0];
+  const outlook = lenses[cardCount - 2]![0];
+  const topicTitle = focus.subject ?? spread.label.toLowerCase();
+  const time = focus.upcoming && ticket.topic !== 'FUTURE' ? ' sắp tới' : '';
+  const transition = outlook === current
+    ? 'Điều này xuất hiện ở cả hiện tại lẫn hướng đi tiếp theo.'
+    : `Khi nhìn về chặng tới, hãy để ý thêm ${outlook}.`;
+  const summary = `Về ${topicTitle}${time}, trải bài gợi ${current}. ${transition}` +
+    (cardCount === 5 && lenses[2]![0] !== current && lenses[2]![0] !== outlook
+      ? ` Trước khi tiến xa hơn, cần nhìn kỹ ${lenses[2]![0]}.` : '');
   return {
    id:'reading:'+ticket.id,ticketId:ticket.id,userId:ticket.userId,displayName:ticket.displayName,
    topic:ticket.topic,question:ticket.question,tier:ticket.tier,interpretationDepth:ticket.interpretationDepth,spreadName:'Trải bài '+cardCount+' lá — '+spread.label,
    cardCount,cards,summary,
-   advice:final.topicInterpretation+' Hãy chọn điều phù hợp với hoàn cảnh thực tế của bạn.'+(detailed?' Có thể ghi lại một việc bạn kiểm soát được, thông tin còn thiếu và một bước nhỏ có thể kiểm chứng.':''),
+   advice:focus.reflection,
    disclaimer:'Tarot là công cụ giải trí và tự suy ngẫm; nội dung không phải dự đoán chắc chắn hay tư vấn chuyên môn.',
    createdAt:this.now(),
   };
  }
 
- private toReadingCard(draw:TarotDraw,index:number,positionLabel:string,topic:TarotTopic,detailed:boolean):TarotReadingCard {
+ private toReadingCard(draw:TarotDraw,index:number,positionLabel:string,topicInterpretation:string):TarotReadingCard {
   const {card,orientation}=draw,meaning=card.meanings[orientation];
   return {
    position:index+1,positionLabel,cardId:card.id,nameEn:card.nameEn,nameVi:card.nameVi,imagePath:card.imagePath,
    orientation,orientationLabel:orientation==='UPRIGHT'?'Xuôi':'Ngược',
    keywords:card.keywords[orientation],generalMeaning:meaning,
-   topicInterpretation:meaning+' '+TOPIC_GUIDANCE[topic][orientation]+(detailed?' Ở vị trí “'+positionLabel.toLowerCase()+'”, hãy đối chiếu lá này với các lá trước và sau để nhận ra điểm nhất quán, khác biệt và điều cần tìm hiểu thêm.':''),
+   topicInterpretation,
   };
  }
 }

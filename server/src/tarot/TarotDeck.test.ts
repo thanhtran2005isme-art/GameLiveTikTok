@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { TAROT_DECK, TarotDeck } from './TarotDeck.js';
+import { RWS_MEANINGS } from './RiderWaiteSmith.js';
+import { TAROT_DECK, TarotDeck, getTarotCardById } from './TarotDeck.js';
 
 test('catalogue contains all 78 cards: 22 Major and 56 Minor Arcana',()=>{
  assert.equal(TAROT_DECK.length,78);
@@ -15,6 +16,38 @@ test('catalogue contains all 78 cards: 22 Major and 56 Minor Arcana',()=>{
   assert.ok(card.meanings.UPRIGHT.length>20);assert.ok(card.meanings.REVERSED.length>20);
   assert.ok(card.imagePath.endsWith(card.id+'.svg'));
  }
+});
+
+test('all 78 cards have distinct Vietnamese readings and keywords for both orientations', () => {
+  assert.deepEqual(Object.keys(RWS_MEANINGS).sort(), TAROT_DECK.map(card => card.id).sort());
+  const readings = new Set<string>();
+  for (const card of TAROT_DECK) {
+    for (const orientation of ['UPRIGHT', 'REVERSED'] as const) {
+      const meaning = card.meanings[orientation];
+      const keywords = card.keywords[orientation];
+      assert.equal(readings.has(meaning), false, card.id + ' ' + orientation);
+      assert.equal(new Set(keywords).size, keywords.length);
+      assert.ok(keywords.every(keyword => keyword.length > 0 && keyword === keyword.trim()));
+      readings.add(meaning);
+    }
+  }
+  assert.equal(readings.size, 156);
+});
+
+test('Rider–Waite–Smith reference cards retain their own meanings, including favorable reversals', () => {
+  const examples = [
+    ['three-of-swords', /chia ly/, /rối bời/],
+    ['three-of-cups', /kết thúc thuận lợi/, /hưởng thụ/],
+    ['eight-of-cups', /rời đi/, /ăn mừng/],
+    ['eight-of-pentacles', /trau dồi qua thực hành/, /mánh khóe/],
+    ['four-of-wands', /hòa thuận/, /thịnh vượng/],
+    ['the-sun', /mãn nguyện/, /mức nhẹ hơn/],
+  ] as const;
+  for (const [id, upright, reversed] of examples) {
+    const card = getTarotCardById(id)!;
+    assert.match(card.meanings.UPRIGHT, upright, id);
+    assert.match(card.meanings.REVERSED, reversed, id);
+  }
 });
 
 test('every catalogue card has a local SVG image asset',async()=>{

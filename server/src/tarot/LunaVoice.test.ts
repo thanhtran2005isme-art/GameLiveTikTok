@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { LUNA_GREETING_LINES } from '../../../shared/luna-voice.js';
+import { LUNA_GREETING_LINES, lunaReadingParts } from '../../../shared/luna-voice.js';
 import { selectLunaScript } from './LunaVoice.js';
+import { ReadingEngine } from './ReadingEngine.js';
+import { TarotDeck, getTarotCardById } from './TarotDeck.js';
 import { TarotSession } from './TarotSession.js';
 
 const voiceUrl = (path: string) => new URL('/api/tarot/voice/' + path, 'http://localhost');
@@ -35,4 +37,51 @@ test('Lu Na serves fixed speech cues and reads only revealed, server-authorized 
   session.finishActive();
   assert.deepEqual(selectLunaScript(url, session.getSnapshot()), spoken);
   assert.equal(selectLunaScript(voiceUrl('reading?id=other'), session.getSnapshot()), undefined);
+});
+
+test('Lu Na reads the topic interpretation in card order and keeps the original oriented meanings', () => {
+  const cards = ['three-of-swords', 'eight-of-cups', 'four-of-wands', 'eight-of-pentacles', 'the-sun']
+    .map(id => getTarotCardById(id)!);
+  for (const count of [3, 5]) {
+    // Each pair selects the next card in order, then alternates its orientation.
+    const randomValues = [0, 0, 0, 1, 0, 0, 0, 1, 0, 0].values();
+    const deck = new TarotDeck({
+      cards,
+      randomInt: () => randomValues.next().value!,
+    });
+    const session = new TarotSession({ readingEngine: new ReadingEngine({ deck }) });
+    const displayName = 'Khách thử Lu Na';
+    session.addComment({ eventId: 'voice-cards', displayName, topic: 'CAREER', question: 'Mình nên chú ý điều gì?' });
+    if (count === 5) session.applyGift({ eventId: 'voice-premium', displayName, giftName: 'Mẫu', coinValue: 10 });
+
+    const reading = session.startNext().reading!;
+    assert.equal(reading.cardCount, count);
+    for (let index = 0; index < count; index++) session.revealNextCard();
+    const spoken = selectLunaScript(voiceUrl('reading?id=' + encodeURIComponent(reading.id)), session.getSnapshot())!;
+    const parts = lunaReadingParts(reading);
+    assert.deepEqual(parts.map(part => part.text), spoken.lines);
+    const summaryStart = parts.findIndex(part => part.cardIndex === null);
+    assert.ok(summaryStart > 0);
+    assert.deepEqual([...new Set(parts.slice(0, summaryStart).map(part => part.cardIndex))],
+      Array.from({ length: count }, (_, index) => index));
+    assert.ok(parts.slice(summaryStart).every(part => part.cardIndex === null));
+    const narration = spoken.lines.join(' ');
+    let spokenPosition = -1;
+    for (const [index, definition] of cards.slice(0, count).entries()) {
+      const reversed = index % 2 === 1;
+      const orientation = reversed ? 'REVERSED' : 'UPRIGHT';
+      const card = reading.cards[index]!;
+      assert.equal(card.cardId, definition.id);
+      assert.equal(card.orientation, orientation);
+      assert.equal(card.generalMeaning, definition.meanings[orientation]);
+      assert.deepEqual(card.keywords, definition.keywords[orientation]);
+      const spokenCard = `lá ${definition.nameVi}, ${reversed ? 'ngược' : 'xuôi'}. ${card.topicInterpretation}`;
+      const cardNarration = parts.filter(part => part.cardIndex === index).map(part => part.text).join(' ');
+      assert.ok(cardNarration.includes(spokenCard), spokenCard);
+      assert.ok(!cardNarration.includes(definition.meanings[orientation]));
+      const nextPosition = narration.indexOf(spokenCard);
+      assert.ok(nextPosition > spokenPosition, spokenCard);
+      spokenPosition = nextPosition;
+    }
+  }
 });

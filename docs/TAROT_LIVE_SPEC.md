@@ -201,10 +201,12 @@ A future TikTok adapter should normalize real comments and gift events into the 
 
 - Canonical deck: 78 cards, 22 Major Arcana and 56 Minor Arcana (14 per suit).
 - Every card has a stable ID/slug, Vietnamese and English name, suit/arcana, upright/reversed keywords and meanings, and a local original SVG at `/assets/tarot/cards/<slug>.svg`.
+- Each orientation has its own Vietnamese meaning and keywords. The readings adapt the Rider–Waite–Smith imagery and [Waite's *The Pictorial Key to the Tarot*, Part III](https://en.wikisource.org/wiki/The_Pictorial_Key_to_the_Tarot/Part_3), mainly sections 2 and 3. The Two of Cups reversal uses section 4. The text adapts the historical interpretations for a reflective live reading.
 - SVGs are original symbolic illustrations, not scans or copies of a proprietary deck.
 - Draw uses Node.js cryptographic `randomInt` and partial Fisher–Yates selection; no duplicate cards occur within a spread. Orientation is selected independently.
 - FREE and PRIORITY use three cards; PREMIUM uses five. The engine validates tier/card-count/interpretation-depth consistency.
 - Topic-specific spread positions and interpretation lenses support LOVE, CAREER, MONEY, FAMILY, SELF and FUTURE.
+- Narration and on-screen explanations use the selected topic throughout. In an upcoming-love reading, the positions, outlook and practical advice focus on relationships. A love question about an ex or a new connection gets a corresponding summary and reflection.
 - Results include image paths, names, orientation, keywords, general meaning, topic interpretation, synthesis, advice and a reflective-use disclaimer.
 - Interpretation templates are deterministic and do not require an external AI/API.
 
@@ -237,3 +239,4 @@ A future TikTok adapter should normalize real comments and gift events into the 
 - The overlay and `/tarot-host-test` load the locally adapted Grab3D Mrs. Claus GLB. The preview plays and exports seven Tarot clips retargeted to the body skeleton. The original procedural host is the model-loading fallback.
 - The active sequence greets, shuffles and deals each card authorized by the server. The HTML card flips during the prop turn and remains usable through the WebGL fallback.
 - The adapted host uses weighted finger joints and a felt-supported turn. Local VAIS1000 narration plays after an operator enables audio, with lip movement driven by the playback clock. The voice route reads a spread after the server authorizes all its cards. TikTok LIVE Studio capture remains open.
+- During narration, Luna points at the card she is reading. The matching card in the overlay lights up until the next card starts or the summary begins.

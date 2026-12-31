@@ -12,7 +12,7 @@ export interface LunaMouthPose {
 }
 export function mountTarotReader(canvas: HTMLCanvasElement, onError: (message: string) => void,
   onReady: (variant: 'mrs-claus' | 'fallback') => void): {
- setMotion(motion: ReaderMotion, index?: number, count?: number): void;
+ setMotion(motion: ReaderMotion, index?: number, count?: number, readingSlot?: number | null): void;
  setVoice(readMouth: (() => LunaMouthPose) | null): void;
  setSpread(slots: readonly number[], count: number): void;
  setPortraitCamera(enabled: boolean): void;
@@ -79,7 +79,8 @@ interface ReaderModel {
 }
 
 export function createReaderModel(): ReaderModel;
-export function poseReader(model: ReaderModel, motion: ReaderMotion, seconds: number, index?: number, count?: number, idleSeconds?: number): void;
+export function poseReader(model: ReaderModel, motion: ReaderMotion, seconds: number, index?: number, count?: number, idleSeconds?: number,
+  speech?: LunaMouthPose, readingSlot?: number | null): void;
 
 interface PortraitMeshData {
   positions: number[];

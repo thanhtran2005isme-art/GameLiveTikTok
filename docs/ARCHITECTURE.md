@@ -27,8 +27,9 @@ Simulation Mode (current)     TikTok LIVE (future, disabled)
 
 - `shared/tarot-types.ts`: topics, tiers, request/gift inputs, card definitions and reading output.
 - `server/src/tarot/QueueManager.ts`: FREE FIFO, paid ordering, 2:1 fairness, gift upgrades, pending credits and unlimited requests.
-- `server/src/tarot/TarotDeck.ts`: 78-card catalogue, local image paths, secure no-repeat draw and orientation.
+- `server/src/tarot/TarotDeck.ts`: 78-card catalogue, local image paths, secure no-repeat draw and orientation. `RiderWaiteSmith.ts` supplies one Vietnamese reading and keyword set per card ID and orientation.
 - `server/src/tarot/ReadingEngine.ts`: tier validation, topic-specific 3/5-card spreads, per-card interpretation and synthesis.
+- `server/src/tarot/TarotReadingTopics.ts`: maps each card and orientation to a focused observation and action for the selected topic. The engine uses the question to recognize relationship outlook, reconnecting with an ex or meeting someone new.
 - `public/assets/tarot/cards/`: 78 original symbolic SVG card fronts.
 
 ## Deck and reading rules
@@ -81,3 +82,4 @@ The Tarot runtime is now wired for local Simulation Mode. It remains in-memory a
 - The overlay and `/tarot-host-test` load the locally adapted Grab3D Mrs. Claus GLB. The preview plays and exports seven Tarot clips retargeted to the body skeleton. The original procedural host is the model-loading fallback.
 - The active sequence greets, shuffles and deals each card authorized by the server. The HTML card flips during the prop turn and remains usable through the WebGL fallback.
 - The adapted host uses weighted finger joints and a felt-supported turn. Local VAIS1000 narration plays after an operator enables audio, with lip movement driven by the playback clock. The voice route reads a spread after the server authorizes all its cards. TikTok LIVE Studio capture remains open.
+- The shared narration script assigns a card index to each spoken sentence about a card. The overlay uses the index of the audio segment that starts playing to position the hand and highlight that card. The summary and advice carry no card index.

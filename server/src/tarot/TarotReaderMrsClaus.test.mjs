@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { Matrix4, Quaternion, Texture, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createMrsClausReader } from '../../../src/tarot/TarotReaderMrsClaus.js';
+import { settledCardPose } from '../../../src/tarot/TarotReaderChoreography.js';
 import { poseReader, READER_MOTIONS } from '../../../src/tarot/TarotReaderMotion.js';
 import { LUNA_CARD_SIZE } from '../../../src/tarot/TarotReaderSculpt.js';
 
@@ -17,6 +18,35 @@ async function loadRig() {
   const { scene } = await loader.parseAsync(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength), '');
   return createMrsClausReader(scene);
 }
+
+test('the skinned index finger points at each narrated card, holding above the felt', async () => {
+  const model = await loadRig();
+  const { skeleton } = model.skin;
+  const indexBase = skeleton.getBoneByName('LeftHand_Index_1');
+  const indexEnd = skeleton.getBoneByName('LeftHand_Index_3');
+  const middle = skeleton.getBoneByName('LeftHand_Middle_1');
+  const rests = model.right.bones.slice(1).map(bone => bone.position.length() * bone.getWorldScale(new Vector3()).x);
+  for (const count of [3, 5]) {
+    for (let slot = 0; slot < count; slot++) {
+      const { center, rotation } = settledCardPose(slot, count);
+      for (const elapsed of [0, 1.2, 2.4, 3.6]) {
+        poseReader(model, 'PRESENT', elapsed + .5, 0, count, elapsed, undefined, slot);
+        model.root.updateMatrixWorld(true);
+        const tip = indexEnd.localToWorld(new Vector3(.2, 2.1, -1.3));
+        const ray = tip.clone().sub(indexBase.getWorldPosition(new Vector3())).normalize();
+        assert.ok(tip.y - center.y > .06 && ray.y < -.35);
+        const hit = tip.clone().addScaledVector(ray, (center.y - tip.y) / ray.y)
+          .sub(center).applyQuaternion(rotation.clone().invert());
+        assert.ok(Math.abs(hit.x) < LUNA_CARD_SIZE.halfWidth && Math.abs(hit.z) < LUNA_CARD_SIZE.halfLength,
+          `spread ${count}, slot ${slot + 1}: ${hit.toArray()}`);
+        assert.ok(middle.rotation.x < -.7 && Math.abs(indexBase.rotation.x) < .1);
+        const joints = model.right.bones.map(bone => bone.getWorldPosition(new Vector3()));
+        assert.ok(Math.abs(joints[0].distanceTo(joints[1]) - rests[0]) < 1e-6);
+        assert.ok(Math.abs(joints[1].distanceTo(joints[2]) - rests[1]) < 1e-6);
+      }
+    }
+  }
+});
 
 test('Mrs. Claus adds 30 weighted finger joints that deform the original mesh', async () => {
   const model = await loadRig();
@@ -244,12 +274,17 @@ test('the clothed torso, hands and thin card props clear each other at sampled f
   const props = [[model.deck, LUNA_CARD_SIZE.deck], [model.packet, LUNA_CARD_SIZE.packet], [model.drawn, LUNA_CARD_SIZE.drawn]];
   assert.ok(LUNA_CARD_SIZE.deck < .048 && LUNA_CARD_SIZE.drawn < .004);
   const motions = Object.keys(READER_MOTIONS).filter(name => name !== 'DEAL').map(name => [name, 0, 3]);
-  for (const count of [3, 5]) for (let index = 0; index < count; index++) motions.push(['DEAL', index, count]);
+  for (const count of [3, 5]) {
+    for (let index = 0; index < count; index++) {
+      motions.push(['DEAL', index, count], ['PRESENT', index, count, index]);
+    }
+  }
 
-  for (const [motion, index, count] of motions) {
-    for (let frame = 0; frame <= 36; frame++) {
-      const time = frame / 36 * READER_MOTIONS[motion].duration / 1000;
-      poseReader(model, motion, time, index, count, time);
+  for (const [motion, index, count, readingSlot] of motions) {
+    const frames = readingSlot === undefined ? 36 : 8;
+    for (let frame = 0; frame <= frames; frame++) {
+      const time = frame / frames * READER_MOTIONS[motion].duration / 1000;
+      poseReader(model, motion, time, index, count, time, undefined, readingSlot);
       model.root.updateMatrixWorld(true);
       toTorso.copy(avatar.matrixWorld).invert().multiply(skin.matrixWorld);
       const cardTransforms = props.filter(([card]) => card.visible).map(([card, thickness]) =>

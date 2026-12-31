@@ -227,6 +227,33 @@ body:has(.luna-preview) { background: #151a15; }
 .tarot-host-card-front img { object-fit: contain; background: #161d18; }
 .tarot-host-card-caption { background: #172018; }
 .tarot-host-card-caption p { font-size: 8px; }
+.tarot-host-card.is-reading { z-index: 1; }
+.tarot-host-card.is-reading .tarot-host-card-front {
+  border-color: #ffe5a0;
+  box-shadow: 0 0 0 1px #dbb96f, 0 0 16px #eab3547d;
+}
+.tarot-host-card.is-reading .tarot-host-card-front img { filter: brightness(1.2); }
+.tarot-host-card.is-reading .tarot-host-card-caption,
+.tarot-host-reading-details li[aria-current="true"] { background: #3b3423; }
+.tarot-host-reading-details {
+  margin-top: 8px;
+  color: #e1d3b4;
+  font: 12px/1.5 system-ui, sans-serif;
+}
+.tarot-host-reading-details summary {
+  cursor: pointer;
+  padding: 6px 2px;
+}
+.tarot-host-reading-details ol {
+  margin: 0;
+  padding: 0 3px 0 24px;
+}
+.tarot-host-reading-details li { margin: 8px 0; }
+.tarot-host-reading-details small {
+  display: block;
+  color: #ccbd9e;
+}
+.tarot-host-reading-details p { margin: 3px 0 0; }
 .tarot-host-reading-summary { background: #9e8b4e1c; }
 
 @media (max-width: 600px) {

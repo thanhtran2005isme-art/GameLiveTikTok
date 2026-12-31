@@ -58,6 +58,7 @@ export function useLunaVoice() {
   const current = useRef<Playback | null>(null);
   const [voiceState, setVoiceState] = useState<'idle' | 'loading' | 'playing'>('idle');
   const [voiceError, setVoiceError] = useState('');
+  const [readingPart, setReadingPart] = useState<number | null>(null);
 
   const cancel = useCallback(() => {
     const playback = current.current;
@@ -68,6 +69,7 @@ export function useLunaVoice() {
   const stop = useCallback(() => {
     cancel();
     setVoiceState('idle');
+    setReadingPart(null);
   }, [cancel]);
   useEffect(() => () => {
     cancel();
@@ -89,6 +91,7 @@ export function useLunaVoice() {
 
   const play = useCallback(async (cue: string, lines: string[]) => {
     cancel();
+    setReadingPart(null);
     const ctx = context.current;
     if (ctx?.state !== 'running') {
       setVoiceError('Hãy bật giọng Lu Na để nghe.');
@@ -130,6 +133,7 @@ export function useLunaVoice() {
         await new Promise<void>(resolve => {
           source.onended = () => { source.disconnect(); resolve(); };
           source.start(startsAt);
+          if (bySentence) setReadingPart(index);
         });
       }
     } catch (error) {
@@ -138,11 +142,12 @@ export function useLunaVoice() {
       if (current.current === playback) {
         current.current = null;
         setVoiceState('idle');
+        setReadingPart(null);
       }
     }
   }, [cancel]);
 
   // An audio clock read by the renderer avoids remounting or restarting the gesture on playback events.
   const mouth = useCallback(() => current.current?.mouth?.() ?? CLOSED, []);
-  return { enable, play, stop, mouth, voiceState, voiceError };
+  return { enable, play, stop, mouth, voiceState, voiceError, readingPart };
 }

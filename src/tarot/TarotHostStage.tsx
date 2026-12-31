@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { TarotReadingResult } from '../../shared/tarot-types';
-import { LUNA_GREETING_LINES, lunaReadingLines } from '../../shared/luna-voice';
+import { LUNA_GREETING_LINES, lunaReadingParts } from '../../shared/luna-voice';
 import TarotReaderCanvas from './TarotReaderCanvas';
 import { DEAL_REVEAL_MS, READER_MOTIONS, type ReaderMotion } from './TarotReaderModel.js';
 import { useLunaVoice } from './useLunaVoice';
@@ -18,7 +18,7 @@ interface StageCue {
 
 export default function TarotHostStage({ reading, active, revealedCardCount }: TarotHostStageProps) {
  const [voiceEnabled, setVoiceEnabled] = useState(false);
- const { enable, play, stop, mouth, voiceState, voiceError } = useLunaVoice();
+ const { enable, play, stop, mouth, voiceState, voiceError, readingPart } = useLunaVoice();
  const cardCount = reading?.cardCount ?? 0;
  const [cue, setCue] = useState<StageCue>({ motion: active ? 'GREET' : 'IDLE', cardIndex: 0 });
  const [flipped, setFlipped] = useState(active ? 0 : cardCount);
@@ -39,6 +39,9 @@ export default function TarotHostStage({ reading, active, revealedCardCount }: T
  const placedCount = motion === 'DEAL' ? Math.min(cardIndex, visibleCardCount) : visibleCardCount;
  const placedSlots = useMemo(() => Array.from({ length: placedCount }, (_, slot) => slot), [placedCount]);
  const speechCue = voiceEnabled && (motion === 'GREET' || motion === 'PRESENT') ? motion : null;
+ const voiceParts = useMemo(() => reading ? lunaReadingParts(reading) : [], [reading]);
+ const narratedSlot = speechCue === 'PRESENT' && readingPart !== null ? voiceParts[readingPart]?.cardIndex : null;
+ const readingSlot = narratedSlot != null && narratedSlot < visibleCardCount ? narratedSlot : null;
  const prepareReading = voiceEnabled && Boolean(readingId) && cardCount > 0 && target === cardCount;
 
  useEffect(() => {
@@ -69,7 +72,7 @@ export default function TarotHostStage({ reading, active, revealedCardCount }: T
    if (speechCue && reading) {
      const narration = speechCue === 'GREET'
        ? play('greeting', LUNA_GREETING_LINES)
-       : play('reading?id=' + encodeURIComponent(reading.id), lunaReadingLines(reading));
+       : play('reading?id=' + encodeURIComponent(reading.id), voiceParts.map(part => part.text));
      void narration.then(() => { voiceDone = true; advance(); });
    } else {
      voiceDone = true;
@@ -116,7 +119,7 @@ export default function TarotHostStage({ reading, active, revealedCardCount }: T
    <div className="tarot-host-stage">
      <div className="luna-scene">
        <TarotReaderCanvas motion={motion} index={cardIndex} count={reading?.cardCount ?? 3} replay={reading?.id}
-         readMouth={speechCue ? mouth : null} placedSlots={placedSlots} />
+         readMouth={speechCue ? mouth : null} placedSlots={placedSlots} readingSlot={readingSlot} />
        <div className="luna-scene-label"><strong>Madame Luna</strong>{motion !== 'IDLE' && <small>{READER_MOTIONS[motion].label}</small>}</div>
      </div>
      <div className="luna-voice-controls">
@@ -130,15 +133,17 @@ export default function TarotHostStage({ reading, active, revealedCardCount }: T
       {reading ? (
         <div className="tarot-host-table">
           <div className="tarot-host-table-header">
-            <span>Trải bài</span>
+            <span>{readingSlot === null ? 'Trải bài' : 'Đang đọc lá ' + (readingSlot + 1)}</span>
             <strong aria-live="polite">{progress}/{reading.cardCount} lá đã lật</strong>
           </div>
           <div className={'tarot-host-card-grid tarot-host-card-count-' + reading.cardCount}>
             {cards.map((card, index) => {
               const revealed = index < visibleCardCount;
+              const highlighted = index === readingSlot;
               return (
                 <article
-                  className={'tarot-host-card' + (revealed ? ' is-face-up' : '')}
+                  className={'tarot-host-card' + (revealed ? ' is-face-up' : '') + (highlighted ? ' is-reading' : '')}
+                  aria-current={highlighted || undefined}
                   key={card.position}
                 >
                   <div className="tarot-host-card-inner">
@@ -157,6 +162,20 @@ export default function TarotHostStage({ reading, active, revealedCardCount }: T
               );
             })}
           </div>
+          {visibleCardCount > 0 && (
+            <details className="tarot-host-reading-details" key={reading.id}>
+              <summary>Xem lời giải từng lá</summary>
+              <ol>
+                {cards.slice(0, visibleCardCount).map(card => (
+                  <li key={card.cardId} aria-current={card.position === (readingSlot ?? -1) + 1 || undefined}>
+                    <strong>{card.nameVi} · {card.orientationLabel}</strong>
+                    <small>{card.positionLabel}</small>
+                    <p>{card.topicInterpretation}</p>
+                  </li>
+                ))}
+              </ol>
+            </details>
+          )}
           {visibleCardCount >= reading.cardCount && (
             <div className="tarot-host-reading-summary">
               <small>THÔNG ĐIỆP TỔNG HỢP</small>

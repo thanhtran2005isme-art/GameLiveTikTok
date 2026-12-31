@@ -1,31 +1,87 @@
 import { randomInt as cryptoRandomInt } from 'node:crypto';
-import type { TarotCardDefinition, TarotCardOrientation, TarotCardSuit } from '../../../shared/tarot-types.js';
-type RandomInt=(maxExclusive:number)=>number;
-type RawMajor=[string,string,string,string,string,string,string];
-type RawRank=[string,string,string,string,string,string,string];
-type RawSuit=[TarotCardSuit,string,string,string[],string,string];
-const MAJOR_CARDS:RawMajor[]=[["the-fool","The Fool","Kẻ Khờ","khởi đầu;tự do;niềm tin","bốc đồng;thiếu chuẩn bị;né tránh","Một khởi đầu mở ra; hãy giữ sự tò mò và dám bước đi, đồng thời quan sát nền tảng thực tế.","Sự bốc đồng hoặc né tránh chuẩn bị có thể khiến bước đầu thiếu an toàn."],["the-magician","The Magician","Nhà Ảo Thuật","chủ động;kỹ năng;biến ý tưởng thành hành động","phân tán;thao túng;thiếu tập trung","Bạn có nguồn lực và kỹ năng; hãy kết nối chúng thành một hành động cụ thể.","Năng lực đang bị phân tán, hoặc lời nói và hành động chưa thống nhất."],["the-high-priestess","The High Priestess","Nữ Tư Tế","trực giác;quan sát;điều chưa được nói","nhiễu loạn;bí mật;bỏ qua tín hiệu","Lắng nghe trực giác, quan sát điều chưa được nói và kiên nhẫn chờ thêm dữ kiện.","Nhiễu loạn nội tâm hoặc thông tin chưa rõ có thể khiến bạn hiểu sai tín hiệu."],["the-empress","The Empress","Hoàng Hậu","nuôi dưỡng;sáng tạo;phát triển","phụ thuộc;cho đi quá mức;thiếu chăm sóc","Nuôi dưỡng điều đang có bằng sự chăm sóc, sáng tạo và nhịp phát triển ổn định.","Cho đi quá mức, phụ thuộc hoặc bỏ quên nhu cầu chăm sóc bản thân."],["the-emperor","The Emperor","Hoàng Đế","kỷ luật;cấu trúc;trách nhiệm","cứng nhắc;kiểm soát;độc đoán","Kỷ luật, cấu trúc và trách nhiệm giúp tạo nền tảng vững chắc.","Cứng nhắc hoặc kiểm soát quá mức có thể làm mất sự linh hoạt cần thiết."],["the-hierophant","The Hierophant","Giáo Hoàng","học hỏi;truyền thống;người hướng dẫn","khuôn mẫu;giáo điều;tự giới hạn","Học hỏi từ kinh nghiệm, người hướng dẫn và những nguyên tắc đã được kiểm chứng.","Một khuôn mẫu cũ có thể không còn phù hợp; hãy tự kiểm chứng niềm tin."],["the-lovers","The Lovers","Tình Nhân","đồng điệu;lựa chọn;giá trị chung","lệch giá trị;thiếu giao tiếp;do dự","Sự đồng điệu đến từ lựa chọn chân thật và những giá trị được chia sẻ.","Lệch giá trị, thiếu giao tiếp hoặc lựa chọn vì áp lực đang tạo khoảng cách."],["the-chariot","The Chariot","Cỗ Xe","ý chí;tiến lên;định hướng","mất phương hướng;nóng vội;thiếu kiểm soát","Mục tiêu rõ ràng và khả năng điều phối giúp bạn tiến lên.","Thiếu định hướng hoặc cố kiểm soát mọi thứ khiến tiến độ chệch hướng."],["strength","Strength","Sức Mạnh","can đảm;kiên nhẫn;điều tiết","tự nghi ngờ;phản ứng mạnh;kiệt sức","Sức mạnh đến từ lòng can đảm mềm mại, kiên nhẫn và khả năng điều tiết cảm xúc.","Tự nghi ngờ hoặc phản ứng quá mạnh khi áp lực tăng lên."],["the-hermit","The Hermit","Ẩn Sĩ","chiêm nghiệm;tĩnh lặng;tìm câu trả lời","cô lập;khép kín;né trợ giúp","Lùi lại để suy ngẫm và tìm câu trả lời từ kinh nghiệm của chính mình.","Thu mình quá lâu hoặc né tránh sự trợ giúp cần thiết."],["wheel-of-fortune","Wheel of Fortune","Bánh Xe Số Phận","chu kỳ;thay đổi;thích nghi","lặp lại;trì hoãn;chống thay đổi","Một chu kỳ đang chuyển động; khả năng thích nghi giúp bạn nhận ra cơ hội.","Khuôn mẫu cũ lặp lại hoặc việc chống thay đổi làm chậm tiến trình."],["justice","Justice","Công Lý","công bằng;dữ kiện;trách nhiệm","thiên lệch;thiếu thông tin;né trách nhiệm","Nhìn sự việc công bằng, dựa trên dữ kiện và chịu trách nhiệm với lựa chọn.","Thiên lệch hoặc thiếu thông tin có thể dẫn đến kết luận chưa thỏa đáng."],["the-hanged-man","The Hanged Man","Người Treo Ngược","tạm dừng;đổi góc nhìn;buông kiểm soát","trì hoãn;mắc kẹt;hy sinh vô ích","Tạm dừng và đổi góc nhìn có thể giúp bạn nhận ra một lựa chọn mới.","Trì hoãn kéo dài hoặc hy sinh mà không có mục đích rõ ràng."],["death","Death","Cái Chết","kết thúc;chuyển hóa;khởi đầu mới","bám víu;sợ thay đổi;khó khép lại","Một giai đoạn khép lại để nhường chỗ cho sự chuyển đổi cần thiết.","Bám víu điều đã hết hoặc sợ thay đổi khiến bạn khó bước sang giai đoạn mới."],["temperance","Temperance","Tiết Chế","điều độ;phối hợp;cân bằng","cực đoan;mất cân bằng;thiếu kiên nhẫn","Điều độ, phối hợp và kiên nhẫn giúp các yếu tố khác biệt tìm được điểm chung.","Mất cân bằng hoặc cách làm cực đoan khiến mọi việc khó hòa hợp."],["the-devil","The Devil","Ác Quỷ","ràng buộc;cám dỗ;nhận diện lệ thuộc","tháo gỡ;giải phóng;lấy lại chủ động","Hãy nhận diện sự lệ thuộc hoặc cám dỗ đang giới hạn quyền lựa chọn.","Bạn có thể bắt đầu tháo gỡ ràng buộc và lấy lại quyền chủ động."],["the-tower","The Tower","Tòa Tháp","biến động;sự thật;tái cấu trúc","kháng cự;trì hoãn;nền móng yếu","Một cấu trúc không vững có thể bị lung lay; sự thật cần được nhìn thẳng.","Kháng cự thay đổi hoặc trì hoãn sửa chữa nền móng có thể kéo dài bất ổn."],["the-star","The Star","Ngôi Sao","hy vọng;hồi phục;định hướng","mất niềm tin;nản lòng;kỳ vọng lệch","Hy vọng và sự hồi phục giúp bạn tìm lại định hướng sau giai đoạn khó khăn.","Niềm tin có thể đang suy giảm; hãy điều chỉnh kỳ vọng theo thực tế."],["the-moon","The Moon","Mặt Trăng","mơ hồ;tiềm thức;phân biệt nỗi sợ","sáng tỏ;giải tỏa;nhìn rõ","Thông tin chưa rõ; hãy phân biệt trực giác với nỗi sợ và kiểm tra điều mình chưa biết.","Sương mù dần tan, những điều mơ hồ bắt đầu được làm sáng tỏ."],["the-sun","The Sun","Mặt Trời","rõ ràng;sinh khí;niềm vui","trì hoãn;kỳ vọng cao;niềm vui bị che","Sự rõ ràng và sinh khí giúp bạn nhìn thấy điều đang phát triển tốt.","Niềm vui có thể bị che khuất bởi trì hoãn hoặc kỳ vọng quá cao."],["judgement","Judgement","Phán Xét","nhìn lại;thức tỉnh;quyết định","tự phán xét;né tránh;chưa sẵn sàng","Nhìn lại bài học cũ để đưa ra quyết định có ý thức hơn.","Tự phán xét nặng nề hoặc né tránh quyết định cần thiết."],["the-world","The World","Thế Giới","hoàn thành;tích hợp;mở chu kỳ mới","dang dở;thiếu khép lại;chậm hoàn tất","Một chu kỳ có thể đi đến hoàn thành; hãy tích hợp kinh nghiệm trước khi mở chặng mới.","Một việc còn dang dở cần được khép lại trước khi tiến tiếp."]];
-const RANKS:RawRank[]=[["Ace","Át","1","tiềm năng;khởi đầu;cơ hội","trì hoãn;phân tán;bỏ lỡ","Một hạt giống mới xuất hiện; hãy nhận diện cơ hội và bắt đầu từ bước nhỏ.","Cơ hội bị trì hoãn hoặc năng lượng ban đầu chưa được tập trung."],["Two","Hai","2","lựa chọn;cân nhắc;cân bằng","do dự;mất cân bằng;xung đột","Hai hướng đi cần được cân nhắc; hãy xác định điều quan trọng nhất.","Do dự hoặc thiếu cân bằng khiến lựa chọn khó tiến triển."],["Three","Ba","3","phát triển;hợp tác;kết quả đầu","thiếu phối hợp;chậm tiến;bất đồng","Tiến triển đến từ phối hợp và những kết quả đầu tiên.","Kế hoạch thiếu phối hợp hoặc bất đồng làm chậm tiến độ."],["Four","Bốn","4","ổn định;cấu trúc;nghỉ ngơi","trì trệ;cứng nhắc;mất nền tảng","Nền tảng ổn định giúp củng cố điều đã xây dựng.","Bám chặt vào an toàn hoặc cấu trúc cũ có thể tạo trì trệ."],["Five","Năm","5","thử thách;va chạm;thay đổi","hòa giải;phục hồi;thỏa hiệp","Thử thách hoặc va chạm cho thấy điều cần điều chỉnh.","Giai đoạn căng thẳng có thể dịu lại nếu các bên sẵn sàng hòa giải."],["Six","Sáu","6","tiến bộ;chia sẻ;chuyển tiếp","thiếu cân bằng;lưu luyến;khó nhận","Sự tiến bộ đến từ chia sẻ, ghi nhận và chuyển tiếp đúng lúc.","Sự trao đổi thiếu cân bằng hoặc lưu luyến quá khứ làm chậm bước tiến."],["Seven","Bảy","7","đánh giá;kiên trì;chiến lược","thiếu kiên nhẫn;tự nghi ngờ;thiếu kế hoạch","Kiên trì và đánh giá chiến lược giúp bạn bảo vệ điều có giá trị.","Thiếu kiên nhẫn hoặc tự nghi ngờ khiến nỗ lực mất phương hướng."],["Eight","Tám","8","hành động;rèn luyện;tốc độ","trì hoãn;quá tải;cản trở","Tốc độ và sự rèn luyện có thể đưa kế hoạch tiến lên.","Vội vàng, trì hoãn hoặc quá tải đang cản trở tiến trình."],["Nine","Chín","9","sức bền;độc lập;gần hoàn tất","mệt mỏi;phòng thủ;quá tự tin","Bạn đã đi khá xa; sức bền và ranh giới phù hợp giúp hoàn tất chặng này.","Mệt mỏi hoặc phòng thủ quá mức khiến bạn khó duy trì nhịp độ."],["Ten","Mười","10","hoàn tất;trách nhiệm;kết quả","gánh nặng;quá sức;chưa khép lại","Một chu kỳ đạt đến điểm tổng kết và kéo theo trách nhiệm rõ ràng.","Gánh nặng quá lớn hoặc việc chưa khép lại cần được phân chia lại."],["Page","Tiểu Đồng","11","tò mò;học hỏi;tin tức","non kinh nghiệm;xao nhãng;thiếu thực tế","Tinh thần tò mò mở ra cơ hội học hỏi và tiếp nhận thông tin mới.","Thiếu kinh nghiệm hoặc xao nhãng khiến ý tưởng chưa thành hành động."],["Knight","Kỵ Sĩ","12","theo đuổi;hành động;động lực","vội vàng;thất thường;thiếu kiên định","Chủ động theo đuổi mục tiêu bằng hành động và động lực rõ ràng.","Hành động vội vàng hoặc thất thường có thể làm hao hụt nguồn lực."],["Queen","Hoàng Hậu","13","trưởng thành;nuôi dưỡng;làm chủ","bất an;quá kiểm soát;cho đi quá mức","Sự trưởng thành thể hiện qua khả năng nuôi dưỡng và làm chủ nguồn lực.","Bất an hoặc cho đi quá mức khiến sự chăm sóc mất cân bằng."],["King","Vua","14","lãnh đạo;làm chủ;trách nhiệm","cứng nhắc;kiểm soát;lạm quyền","Khả năng lãnh đạo và chịu trách nhiệm giúp định hình kết quả bền vững.","Kiểm soát quá mức hoặc cứng nhắc làm giảm khả năng hợp tác."]];
-const SUITS:RawSuit[]=[["WANDS","Gậy","Wands",["đam mê","sáng tạo","động lực"],"nhiệt huyết, sáng kiến, động lực và cách biến ý tưởng thành hành động","đam mê bị phân tán, thiếu động lực hoặc hành động nóng vội"],["CUPS","Cốc","Cups",["cảm xúc","kết nối","trực giác"],"cảm xúc, sự gắn kết và nhu cầu được thấu hiểu","cảm xúc bị dồn nén, kỳ vọng thiếu rõ ràng hoặc kết nối mất cân bằng"],["SWORDS","Kiếm","Swords",["tư duy","giao tiếp","sự thật"],"suy nghĩ, giao tiếp, xung đột và quyết định dựa trên sự thật","suy nghĩ rối ren, lời nói gây tổn thương hoặc thiếu dữ kiện"],["PENTACLES","Đồng Xu","Pentacles",["nguồn lực","công việc","ổn định"],"tài chính, công việc, sức khỏe thể chất và nền tảng thực tế","nguồn lực thiếu ổn định, quản lý kém hoặc quá chú trọng vật chất"]];
-function createMajorCards():TarotCardDefinition[]{
- return MAJOR_CARDS.map(([id,nameEn,nameVi,uprightKeywords,reversedKeywords,uprightMeaning,reversedMeaning])=>({
-  id,slug:id,nameEn,nameVi,arcana:'MAJOR',suit:'MAJOR',rank:id,imagePath:'/assets/tarot/cards/'+id+'.svg',
-  keywords:{UPRIGHT:uprightKeywords.split(';'),REVERSED:reversedKeywords.split(';')},meanings:{UPRIGHT:uprightMeaning,REVERSED:reversedMeaning},
- }));
+import type { TarotCardDefinition, TarotCardOrientation } from '../../../shared/tarot-types.js';
+import { RWS_MEANINGS } from './RiderWaiteSmith.js';
+
+type RandomInt = (maxExclusive: number) => number;
+
+const MAJOR_CARDS = [
+  ['the-fool', 'The Fool', 'Kẻ Khờ'],
+  ['the-magician', 'The Magician', 'Nhà Ảo Thuật'],
+  ['the-high-priestess', 'The High Priestess', 'Nữ Tư Tế'],
+  ['the-empress', 'The Empress', 'Hoàng Hậu'],
+  ['the-emperor', 'The Emperor', 'Hoàng Đế'],
+  ['the-hierophant', 'The Hierophant', 'Giáo Hoàng'],
+  ['the-lovers', 'The Lovers', 'Tình Nhân'],
+  ['the-chariot', 'The Chariot', 'Cỗ Xe'],
+  ['strength', 'Strength', 'Sức Mạnh'],
+  ['the-hermit', 'The Hermit', 'Ẩn Sĩ'],
+  ['wheel-of-fortune', 'Wheel of Fortune', 'Bánh Xe Số Phận'],
+  ['justice', 'Justice', 'Công Lý'],
+  ['the-hanged-man', 'The Hanged Man', 'Người Treo Ngược'],
+  ['death', 'Death', 'Cái Chết'],
+  ['temperance', 'Temperance', 'Tiết Chế'],
+  ['the-devil', 'The Devil', 'Ác Quỷ'],
+  ['the-tower', 'The Tower', 'Tòa Tháp'],
+  ['the-star', 'The Star', 'Ngôi Sao'],
+  ['the-moon', 'The Moon', 'Mặt Trăng'],
+  ['the-sun', 'The Sun', 'Mặt Trời'],
+  ['judgement', 'Judgement', 'Phán Xét'],
+  ['the-world', 'The World', 'Thế Giới'],
+] as const;
+
+const RANKS = [
+  ['ace', 'Ace', 'Át', '1'],
+  ['two', 'Two', 'Hai', '2'],
+  ['three', 'Three', 'Ba', '3'],
+  ['four', 'Four', 'Bốn', '4'],
+  ['five', 'Five', 'Năm', '5'],
+  ['six', 'Six', 'Sáu', '6'],
+  ['seven', 'Seven', 'Bảy', '7'],
+  ['eight', 'Eight', 'Tám', '8'],
+  ['nine', 'Nine', 'Chín', '9'],
+  ['ten', 'Ten', 'Mười', '10'],
+  ['page', 'Page', 'Tiểu Đồng', '11'],
+  ['knight', 'Knight', 'Kỵ Sĩ', '12'],
+  ['queen', 'Queen', 'Hoàng Hậu', '13'],
+  ['king', 'King', 'Vua', '14'],
+] as const;
+
+const SUITS = [
+  ['wands', 'WANDS', 'Gậy', 'Wands'],
+  ['cups', 'CUPS', 'Cốc', 'Cups'],
+  ['swords', 'SWORDS', 'Kiếm', 'Swords'],
+  ['pentacles', 'PENTACLES', 'Đồng Xu', 'Pentacles'],
+] as const;
+
+function defineCard(
+  id: keyof typeof RWS_MEANINGS,
+  metadata: Pick<TarotCardDefinition, 'nameEn' | 'nameVi' | 'arcana' | 'suit' | 'rank'>,
+): TarotCardDefinition {
+  const { UPRIGHT: [uprightKeywords, uprightMeaning], REVERSED: [reversedKeywords, reversedMeaning] } = RWS_MEANINGS[id];
+  return {
+    ...metadata,
+    id,
+    slug: id,
+    imagePath: '/assets/tarot/cards/' + id + '.svg',
+    keywords: { UPRIGHT: uprightKeywords.split(';'), REVERSED: reversedKeywords.split(';') },
+    meanings: { UPRIGHT: uprightMeaning, REVERSED: reversedMeaning },
+  };
 }
-function createMinorCards():TarotCardDefinition[]{
- return SUITS.flatMap(([suit,suitVi,suitEn,suitKeywords,suitMeaning,suitReversedMeaning])=>
-  RANKS.map(([rankEn,rankVi,rankValue,uprightKeywords,reversedKeywords,uprightMeaning,reversedMeaning])=>{
-   const slug=rankEn.toLowerCase()+'-of-'+suitEn.toLowerCase();
-   return {id:slug,slug,nameEn:rankEn+' of '+suitEn,nameVi:rankVi+' '+suitVi,arcana:'MINOR' as const,suit,rank:String(rankValue),
-    imagePath:'/assets/tarot/cards/'+slug+'.svg',
-    keywords:{UPRIGHT:[...uprightKeywords.split(';'),...suitKeywords],REVERSED:[...reversedKeywords.split(';'),'mất cân bằng',...suitKeywords.slice(0,1)]},
-    meanings:{UPRIGHT:uprightMeaning+' Trong chất '+suitVi+', điều này gắn với '+suitMeaning+'.',REVERSED:reversedMeaning+' Trong chất '+suitVi+', hãy rà soát '+suitReversedMeaning+'.'},
-   };
-  }),
- );
-}
-export const TAROT_DECK:readonly TarotCardDefinition[]=Object.freeze([...createMajorCards(),...createMinorCards()]);
+
+export const TAROT_DECK: readonly TarotCardDefinition[] = Object.freeze([
+  ...MAJOR_CARDS.map(([id, nameEn, nameVi]) =>
+    defineCard(id, { nameEn, nameVi, arcana: 'MAJOR', suit: 'MAJOR', rank: id })),
+  ...SUITS.flatMap(([suitId, suit, suitVi, suitEn]) =>
+    RANKS.map(([rankId, rankEn, rankVi, rank]) =>
+      defineCard(`${rankId}-of-${suitId}`, {
+        nameEn: rankEn + ' of ' + suitEn,
+        nameVi: rankVi + ' ' + suitVi,
+        arcana: 'MINOR',
+        suit,
+        rank,
+      }))),
+]);
+
 export function getTarotCardById(id:string):TarotCardDefinition|undefined{return TAROT_DECK.find(card=>card.id===id);}
 export interface TarotDraw{card:TarotCardDefinition;orientation:TarotCardOrientation;}
 export interface TarotDeckOptions{cards?:readonly TarotCardDefinition[];randomInt?:RandomInt;}
