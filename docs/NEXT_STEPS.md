@@ -77,12 +77,15 @@
 - [ ] Test against the owner's actual LIVE room; verify avatar availability, comments, gift payloads and viewer count.
 - [ ] Refresh and commit `package-lock.json` after running `npm install` with the pinned connector.
 
-### P4.2 — Comment parser (next)
+### P4.2 — Comment parser
 
-- Parse `bói tình yêu: câu hỏi`, `bói sự nghiệp: câu hỏi`, `bói tài chính: câu hỏi`, `bói gia đình: câu hỏi`, `bói bản thân: câu hỏi`, `bói tương lai: câu hỏi`.
-- Use TikTok user ID, not nickname, as the queue identity.
-- Add a per-user comment cooldown and duplicate msgId protection.
-- Send accepted requests to `TarotSession.addComment()`; leave normal chat visible but do not queue it.
+- [x] Parse all six Vietnamese topics, accent-insensitive commands and existing English aliases.
+- [x] Use stable real platform IDs, not nicknames; reject requests without stable message and room IDs.
+- [x] Apply 5-second per-user cooldown and transport/domain event deduplication.
+- [x] Send accepted requests through the server-only `TarotSession.addLiveComment()` entry point; retain ordinary chat.
+- [x] Show queued/ignored/rejected outcomes and counters in Dashboard.
+- [x] Add parser, adapter and Socket.IO integration tests.
+- [ ] Verify with actual TikTok LIVE room.
 
 ### P4.3 — Gift mapping
 

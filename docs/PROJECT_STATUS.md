@@ -3,7 +3,7 @@
 **Date:** 2026-12-30  
 **Branch:** `tiktok-live-game-2`  
 **Environment:** Zorin OS / Linux, Node.js 22  
-**Phase:** P2/P3 complete; P4.1 TikTok LIVE connection implemented. Real-LIVE validation pending.
+**Phase:** P2/P3 complete; P4.1/P4.2 implemented. Real-LIVE validation pending.
 
 ## Accepted rules
 
@@ -34,7 +34,7 @@
 | 3D card presentation | P3 | Card prop draws, travels and turns in WebGL; HTML card flips on the timed reveal cue |
 | Articulated 3D host | P3 | Palm-supported deck, three tabletop riffles, persistent dealt cards, a hand-led flip on the felt and audio-driven mouth shapes |
 | Vietnamese narration | P3 | Local VAIS1000 greeting and revealed readings, with Web Audio driving the mouth, pointing gesture and current card highlight |
-| TikTok LIVE input | P4.1 implemented | Connect/disconnect, chat, gifts, member joins, viewer count, avatars, reconnect and bounded event feed |
+| TikTok LIVE input | P4.1/P4.2 implemented | Connect/disconnect, chat, gifts, member joins, viewer count, avatars, reconnect and bounded event feed |
 | Tests | Passed | 126/126 CI tests, including fake TikTok payloads and Socket.IO connection flow |
 
 ## P2 behavior
@@ -80,7 +80,6 @@ This validates the adapter with controlled fake payloads, not a real TikTok LIVE
 ## Not implemented
 
 - Automatic voice activation after page navigation. The operator enables audio in the live overlay before starting a reading.
-- Automatic comment parsing into Tarot tickets (P4.2).
 - Real gift-to-queue tier mapping (P4.3).
 - Real LIVE validation with the owner's account; unit/integration tests use a fake connector.
 - Persisted event history; current activity feed is in memory.
@@ -89,4 +88,9 @@ This validates the adapter with controlled fake payloads, not a real TikTok LIVE
 
 ## Next
 
-Run a controlled P4.1 connection test while the owner's TikTok account is LIVE. Confirm user ID, avatar, comments, gift combo final packets and viewer count. Then implement P4.2 comment parsing without changing QueueManager.
+Run a controlled P4.1 connection test while the owner's TikTok account is LIVE. Confirm user ID, avatar, comments, gift combo final packets and viewer count. Verify valid comments enter FREE, ordinary chat does not, and then implement P4.3 gift mapping.
+
+
+## P4.2
+
+P4.2 accepts explicit Vietnamese commands (`bói tình yêu: câu hỏi`, `bói sự nghiệp: câu hỏi`, `bói tài chính: câu hỏi`, `bói gia đình: câu hỏi`, `bói bản thân: câu hỏi`, `bói tương lai: câu hỏi`) with or without accents, plus documented topic aliases such as `LOVE | câu hỏi`. Normal chat remains in the feed. Questions must contain a letter or digit, be nonempty and at most 500 characters. The adapter requires a stable platform user ID, message ID and room ID; nickname and username are not queue identities. Valid requests enter the existing server-authoritative queue as `tiktok:<platform ID>`. The adapter enforces a 5-second per-user interval between accepted live requests, not a lifetime or session quota; users may submit again after the interval. QueueManager still deduplicates accepted event IDs for the server lifetime, including after adapter dedupe expiry/reconnect. Gifts remain telemetry-only until P4.3. Real-room validation is pending.

@@ -67,3 +67,11 @@
 - Added gift-streak final-packet handling, deduplication and reconnect.
 - Kept comment parsing and queue/gift business rules for P4.2/P4.3.
 - P4.1 CI run [52944405545](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52944405545) passed 126/126 tests and all build/startup checks.
+
+
+## 2026-12-31 — P4.2 Comment Parser
+
+- Parse all six Tarot topics from explicit Vietnamese commands and documented English aliases.
+- Validate real user/message/room identities, enforce short per-user cooldown, and enqueue through TarotSession.
+- Display comment processing outcome and counters in Dashboard.
+- Keep real gifts telemetry-only; add parser and end-to-end fake connector tests.

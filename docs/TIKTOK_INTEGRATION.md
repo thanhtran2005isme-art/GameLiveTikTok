@@ -1,6 +1,6 @@
-# TikTok LIVE Integration — P4.1 implemented
+# TikTok LIVE Integration — P4.2 implemented
 
-**Current scope:** P4.1 connects to a TikTok LIVE room and displays user, avatar, chat, gift, member-join and viewer-count telemetry in the Tarot Dashboard. P4.1 does not parse comments into Tarot tickets and does not apply gifts to QueueManager yet.
+**Current scope:** P4.1 connects to a TikTok LIVE room and displays user, avatar, chat, gift, member-join and viewer-count telemetry in the Tarot Dashboard. P4.2 parses explicit comments into Tarot tickets. Real gifts do not apply to QueueManager yet.
 
 ## Provider and license
 
@@ -61,7 +61,7 @@ The existing `TarotSession`, `QueueManager` and `ReadingEngine` are unchanged. S
 
 ## Important P4.2/P4.3 boundary
 
-P4.1 does **not** automatically create tickets from comments. It only displays the event stream. P4.2 will parse explicit commands such as `bói tình yêu: câu hỏi` and use the real TikTok user ID with `TarotSession.addComment()`.
+P4.2 accepts explicit Vietnamese commands (`bói tình yêu: câu hỏi`, `bói sự nghiệp: câu hỏi`, `bói tài chính: câu hỏi`, `bói gia đình: câu hỏi`, `bói bản thân: câu hỏi`, `bói tương lai: câu hỏi`) with or without accents, plus documented topic aliases such as `LOVE | câu hỏi`. Normal chat remains in the feed. Questions must contain a letter or digit, be nonempty and at most 500 characters. The adapter requires a stable platform user ID, message ID and room ID; nickname and username are not queue identities. Valid requests enter the existing server-authoritative queue as `tiktok:<platform ID>`. The adapter enforces a 5-second per-user interval between accepted live requests, not a lifetime or session quota; users may submit again after the interval. QueueManager still deduplicates accepted event IDs for the server lifetime, including after adapter dedupe expiry/reconnect. Gifts remain telemetry-only until P4.3. Real-room validation is pending.
 
 P4.1 does **not** upgrade a queue ticket from a real gift. P4.3 will map the final gift payload to PRIORITY/PREMIUM after the actual payload has been verified on a controlled LIVE.
 

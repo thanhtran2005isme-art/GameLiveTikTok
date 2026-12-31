@@ -16,7 +16,7 @@ const EMPTY_TIKTOK: TarotTikTokSnapshot = {
   status: {
     state: 'DISCONNECTED', username: null, roomId: null, viewerCount: 0, connectedAt: null,
     lastEventAt: null, lastEventType: null, lastError: null, eventsReceived: 0,
-    commentsReceived: 0, giftsReceived: 0, membersJoined: 0, likesReceived: 0,
+    commentsReceived: 0, requestsQueued: 0, commentsIgnored: 0, requestsRejected: 0, giftsReceived: 0, membersJoined: 0, likesReceived: 0,
     followsReceived: 0, sharesReceived: 0, duplicateEvents: 0, reconnectAttempt: 0, nextReconnectAt: null,
   },
   recentEvents: [], recentViewers: [],
@@ -42,6 +42,7 @@ function TikTokActivityRow({ item }: { item: TarotTikTokSnapshot['recentEvents']
         </div>
         {user?.username && <small>@{user.username}</small>}
         <p>{item.text}</p>
+        {item.commentOutcome && <small className={'tarot-tiktok-kind kind-' + (item.commentOutcome.status === 'QUEUED' ? 'chat' : item.commentOutcome.status === 'IGNORED' ? 'member' : 'gift')}>{item.commentOutcome.status === 'QUEUED' ? 'ĐÃ XẾP HÀNG' : item.commentOutcome.status === 'IGNORED' ? 'CHAT THƯỜNG' : item.commentOutcome.status === 'COOLDOWN' ? 'CHỜ 5 GIÂY' : 'KHÔNG XẾP HÀNG'} · {item.commentOutcome.topic ? TOPIC_LABELS[item.commentOutcome.topic] + ' · ' : ''}{item.commentOutcome.message}</small>}
         {item.gift && <small>{item.gift.totalDiamonds === null ? 'Không có dữ liệu xu' : item.gift.totalDiamonds + ' xu'} · {item.gift.repeatCount} món</small>}
       </div>
       <time>{new Date(item.createdAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</time>
@@ -247,7 +248,7 @@ export default function TarotDashboard() {
       </header>
 
       <section className="tarot-intro">
-        <div><span className="tarot-kicker">P4.1 · TIKTOK LIVE + SIMULATION</span><h1>Điều khiển <em>Tarot LIVE</em></h1><p>Nhận sự kiện TikTok LIVE thật hoặc dùng chế độ giả lập để kiểm tra hàng chờ và trải bài.</p></div>
+        <div><span className="tarot-kicker">P4.2 · TIKTOK LIVE + SIMULATION</span><h1>Điều khiển <em>Tarot LIVE</em></h1><p>Nhận sự kiện TikTok LIVE thật hoặc dùng chế độ giả lập để kiểm tra hàng chờ và trải bài.</p></div>
         <div className="tarot-stats">
           <div><small>ĐANG CHỜ</small><strong>{queue.waitingCount}</strong></div>
           <div><small>ĐÃ HOÀN TẤT</small><strong>{snapshot.completedCount}</strong></div>
@@ -259,7 +260,7 @@ export default function TarotDashboard() {
 
       <section className="tarot-panel tarot-tiktok-panel">
         <header className="tarot-panel-heading">
-          <div><span className="tarot-kicker">P4.1 · REAL TIKTOK LIVE INPUT</span><h2>Kết nối TikTok LIVE</h2></div>
+          <div><span className="tarot-kicker">P4.2 · REAL TIKTOK LIVE INPUT</span><h2>Kết nối TikTok LIVE</h2></div>
           <span className={'tarot-tiktok-state state-' + tiktokSnapshot.status.state.toLowerCase()}>{tiktokSnapshot.status.state}</span>
         </header>
         <div className="tarot-tiktok-connect-row">
@@ -292,7 +293,8 @@ export default function TarotDashboard() {
             ? <div className="tarot-empty">Kết nối một tài khoản đang LIVE để nhận nickname, avatar, comment, gift và viewer count. Simulation Mode vẫn hoạt động riêng.</div>
             : tiktokSnapshot.recentEvents.slice(0, 12).map(item => <TikTokActivityRow key={item.id} item={item} />)}
         </div>
-        <p className="tarot-simulator-note">P4.1 chỉ nhận và hiển thị dữ liệu thật. Comment chưa tự tạo ticket và gift chưa nâng cấp hàng chờ; phần đó sẽ được nối ở P4.2/P4.3 sau khi kiểm tra dữ liệu.</p>
+        <div className="tarot-comment-examples"><strong>Đã xếp hàng: {tiktokSnapshot.status.requestsQueued} · Chat thường: {tiktokSnapshot.status.commentsIgnored} · Không hợp lệ / từ chối: {tiktokSnapshot.status.requestsRejected}</strong><code>bói tình yêu: Người ấy có thật lòng?</code><code>CAREER | Có nên đổi công việc?</code><code>bói tài chính: Tháng tới thế nào?</code></div>
+        <p className="tarot-simulator-note">Bình luận hợp lệ tự tạo ticket FREE. Sáu chủ đề: tình yêu, sự nghiệp, tài chính, gia đình, bản thân, tương lai. Chống spam 5 giây mỗi người; không giới hạn tổng số lượt. Quà thật vẫn chỉ hiển thị cho tới P4.3.</p>
       </section>
 
       <section className="tarot-workspace">

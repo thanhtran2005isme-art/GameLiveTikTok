@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import type {
   TarotTikTokControlResult,
+  TarotTikTokCommentOutcome,
   TarotTikTokEvent,
   TarotTikTokEventKind,
   TarotTikTokGift,
@@ -10,6 +11,8 @@ import type {
   TarotTikTokViewer,
 } from '../../../shared/types.js';
 import { normalizeTikTokUsername, type TikTokConnectionFactory, type TikTokLiveConnection } from './TikTokAdapter.js';
+import type { TarotRequestInput, TarotSessionOperationResult } from '../../../shared/tarot-types.js';
+import { parseTarotComment } from '../tarot/TarotCommentParser.js';
 import { writeLog } from '../observability/logger.js';
 
 type RecordValue = Record<string, unknown>;
@@ -17,6 +20,8 @@ const MAX_EVENTS = 80;
 const MAX_VIEWERS = 50;
 const MAX_SEEN = 5_000;
 const SEEN_TTL_MS = 120_000;
+const COMMENT_COOLDOWN_MS = 5_000;
+const MAX_COOLDOWNS = 10_000;
 
 function record(value: unknown): RecordValue {
   return typeof value === 'object' && value !== null ? value as RecordValue : {};
@@ -98,7 +103,7 @@ function initialStatus(): TarotTikTokStatus {
   return {
     state: 'DISCONNECTED', username: null, roomId: null, viewerCount: 0, connectedAt: null,
     lastEventAt: null, lastEventType: null, lastError: null, eventsReceived: 0,
-    commentsReceived: 0, giftsReceived: 0, membersJoined: 0, likesReceived: 0,
+    commentsReceived: 0, requestsQueued: 0, commentsIgnored: 0, requestsRejected: 0, giftsReceived: 0, membersJoined: 0, likesReceived: 0,
     followsReceived: 0, sharesReceived: 0, duplicateEvents: 0,
     reconnectAttempt: 0, nextReconnectAt: null,
   };
@@ -123,6 +128,7 @@ function initialViewerCount(state: unknown): number | null {
 
 export interface TarotTikTokAdapterOptions {
   now?: () => number;
+  onCommentRequest?: (input: TarotRequestInput) => TarotSessionOperationResult;
   baseReconnectDelayMs?: number;
   maxReconnectDelayMs?: number;
   maxReconnectAttempts?: number;
@@ -135,6 +141,7 @@ export class TarotTikTokAdapter {
   private connection: TikTokLiveConnection | undefined;
   private reconnectTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly seen = new Map<string, number>();
+  private readonly lastAcceptedComment = new Map<string, number>();
   private readonly events: TarotTikTokEvent[] = [];
   private readonly viewers = new Map<string, TarotTikTokViewer>();
   private readonly now: () => number;
@@ -150,7 +157,7 @@ export class TarotTikTokAdapter {
   getSnapshot(): TarotTikTokSnapshot {
     return {
       status: { ...this.status },
-      recentEvents: this.events.map(item => ({ ...item, user: item.user ? { ...item.user } : null, gift: item.gift ? { ...item.gift } : undefined })),
+      recentEvents: this.events.map(item => ({ ...item, user: item.user ? { ...item.user } : null, gift: item.gift ? { ...item.gift } : undefined, commentOutcome: item.commentOutcome ? { ...item.commentOutcome } : undefined })),
       recentViewers: [...this.viewers.values()].map(item => ({ ...item })),
     };
   }
@@ -279,13 +286,54 @@ export class TarotTikTokAdapter {
   }
 
   private handleChat(value: unknown): void {
-    const payload = record(value), user = userFrom(payload), text = stringValue(payload.content, payload.comment);
-    if (!text) return;
+    const payload = record(value), user = userFrom(payload);
+    const rawText = [payload.content, payload.comment].find((item): item is string => typeof item === 'string' && Boolean(item.trim()));
+    if (!rawText) return;
+    const text = rawText.trim().slice(0, 600);
     const id = this.getEventId('CHAT', payload, user, text);
     if (!this.markSeen(id)) return this.duplicate();
     this.addViewerActivity(user, 'CHAT');
     this.status = { ...this.status, commentsReceived: this.status.commentsReceived + 1 };
-    this.record({ id, kind: 'CHAT', user, text, createdAt: this.now() });
+    const commentOutcome = this.processComment(payload, user, rawText, id);
+    if (commentOutcome.status === 'QUEUED') this.status.requestsQueued += 1;
+    else if (commentOutcome.status === 'IGNORED') this.status.commentsIgnored += 1;
+    else this.status.requestsRejected += 1;
+    this.record({ id, kind: 'CHAT', user, text, commentOutcome, createdAt: this.now() });
+  }
+
+  private processComment(payload: RecordValue, user: TarotTikTokUser | null, text: string, id: string): TarotTikTokCommentOutcome {
+    const parsed = parseTarotComment(text);
+    if (parsed.kind === 'IGNORED') return { status: 'IGNORED', message: 'Bình luận thường.' };
+    if (parsed.kind === 'INVALID') return { status: 'INVALID', message: parsed.message };
+    const rawUser = record(payload.user), common = record(payload.common);
+    const platformId = identifier(rawUser.id, rawUser.userId, rawUser.user_id, rawUser.uid);
+    const msgId = identifier(common.msgId, common.msg_id, payload.msgId, payload.msg_id);
+    const roomId = roomIdOf(payload, this.status.roomId);
+    // No handle/nickname fallback or synthetic event IDs for queue mutations.
+    if (!platformId || !/^\d{1,100}$/.test(platformId) || /^0+$/.test(platformId) || !msgId || /^0+$/.test(msgId) || !roomId) {
+      return { status: 'REJECTED', topic: parsed.topic, message: 'Thiếu user ID, message ID hoặc room ID ổn định.' };
+    }
+    if (!this.options.onCommentRequest) return { status: 'REJECTED', topic: parsed.topic, message: 'Chưa bật xử lý đăng ký.' };
+    const userId = 'tiktok:' + platformId;
+    const now = this.now();
+    const last = this.lastAcceptedComment.get(userId);
+    if (last !== undefined && now - last < COMMENT_COOLDOWN_MS) {
+      return { status: 'COOLDOWN', topic: parsed.topic, retryAfterMs: COMMENT_COOLDOWN_MS - (now - last), message: 'Gửi quá nhanh. Thử lại sau 5 giây.' };
+    }
+    try {
+      const result = this.options.onCommentRequest({
+        eventId: id, userId, displayName: user?.nickname ?? 'TikTok viewer',
+        topic: parsed.topic, question: parsed.question,
+      });
+      if (!result.accepted) return { status: result.code === 'DUPLICATE_EVENT' ? 'DUPLICATE' : 'REJECTED', topic: parsed.topic, message: result.message };
+      this.lastAcceptedComment.delete(userId);
+      this.lastAcceptedComment.set(userId, now);
+      while (this.lastAcceptedComment.size > MAX_COOLDOWNS) this.lastAcceptedComment.delete(this.lastAcceptedComment.keys().next().value!);
+      return { status: 'QUEUED', topic: parsed.topic, ticketId: result.ticket?.id, message: 'Đã vào hàng chờ Tarot.' };
+    } catch {
+      writeLog('error', 'tarot.tiktok.comment_request_failed', {});
+      return { status: 'REJECTED', topic: parsed.topic, message: 'Không xử lý được yêu cầu Tarot.' };
+    }
   }
 
   private handleGift(value: unknown): void {

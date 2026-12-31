@@ -1,5 +1,6 @@
 import type {
   TarotReadingResult,
+  TarotRequestInput,
   TarotSessionOperationResult,
   TarotSessionSnapshot,
   TarotSimulationCommentInput,
@@ -52,6 +53,11 @@ export class TarotSession {
       topic: input?.topic,
       question: input?.question,
     });
+  }
+
+  // Server-only entry point. Never accept platform identity from a client socket.
+  addLiveComment(input: TarotRequestInput): TarotSessionOperationResult {
+    return this.queue.addRequest(input);
   }
 
   applyGift(input: TarotSimulationGiftInput): TarotSessionOperationResult {

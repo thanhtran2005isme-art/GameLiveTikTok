@@ -28,7 +28,7 @@
 - Dashboard: `src/tarot/TarotDashboard.tsx` at `/`.
 - Live overlay: `src/tarot/TarotLiveOverlay.tsx` at `/tarot-live`.
 - Legacy Boss Battle dashboard: `/boss`; game display: `/game`.
-- Local Simulation Mode only. Real TikTok LIVE integration is disabled.
+- Local Simulation Mode and manually initiated TikTok LIVE connection.
 
 ## P2 behavior
 
@@ -90,3 +90,10 @@ P3 prototype CI: [run 52713823473](https://github.com/thanhtran2005isme-art/Game
 - Real TikTok LIVE validation is still required. Unit and integration tests use fake connection payloads only.
 
 P4.1 CI: [run 52944405545](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52944405545) passed 126/126 tests, typecheck, production build, startup smoke and Windows launcher smoke. Do not claim a real TikTok room was tested; the connector integration tests use fake event payloads.
+
+
+## P4.2 current implementation
+
+P4.2 accepts explicit Vietnamese commands (`bói tình yêu: câu hỏi`, `bói sự nghiệp: câu hỏi`, `bói tài chính: câu hỏi`, `bói gia đình: câu hỏi`, `bói bản thân: câu hỏi`, `bói tương lai: câu hỏi`) with or without accents, plus documented topic aliases such as `LOVE | câu hỏi`. Normal chat remains in the feed. Questions must contain a letter or digit, be nonempty and at most 500 characters. The adapter requires a stable platform user ID, message ID and room ID; nickname and username are not queue identities. Valid requests enter the existing server-authoritative queue as `tiktok:<platform ID>`. The adapter enforces a 5-second per-user interval between accepted live requests, not a lifetime or session quota; users may submit again after the interval. QueueManager still deduplicates accepted event IDs for the server lifetime, including after adapter dedupe expiry/reconnect. Gifts remain telemetry-only until P4.3. Real-room validation is pending.
+
+Use `server/src/tarot/TarotCommentParser.ts` and `TarotSession.addLiveComment()`. Next: P4.3 gift mapping using the same namespaced platform identity. No real LIVE test has been performed.

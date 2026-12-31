@@ -5,7 +5,7 @@ TikTok LIVE Tarot experience. Viewers register through simulated comments, gifts
 **Repository:** https://github.com/thanhtran2005isme-art/GameLiveTikTok  
 **Active branch:** `tiktok-live-game-2`  
 **Development:** Zorin OS / Linux · Node.js 22  
-**Current phase:** P4.1 TikTok LIVE connection implemented; controlled real-LIVE validation pending.
+**Current phase:** P4.2 TikTok comment registration implemented; controlled real-LIVE validation pending.
 
 ## Run
 
@@ -80,7 +80,7 @@ npm run typecheck
 npm run build
 ```
 
-Keep Tarot work on `tiktok-live-game-2`; keep `main` unchanged. Real TikTok LIVE integration is intentionally disabled.
+Keep Tarot work on `tiktok-live-game-2`; keep `main` unchanged. TikTok LIVE connects only when manually started from the Tarot Dashboard.
 
 CI validation: [run 52700683366](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52700683366) passed **96/96 tests**, startup smoke, TypeScript typecheck, production build and Windows launcher smoke.
 
@@ -106,10 +106,15 @@ The Dashboard now connects to a public LIVE room using the pinned `tiktok-live-c
 - Handles gift streaks only on the final `repeatEnd` packet and deduplicates by message/group ID.
 - Maintains a bounded in-memory event feed and recent-viewer list; no user profile history is persisted.
 - Reconnects with bounded exponential backoff and stops on stream end or manual disconnect.
-- Simulation Mode remains available. P4.1 is telemetry-only: comments do not create Tarot tickets and gifts do not yet upgrade queue tiers.
+- Simulation Mode remains available. P4.2 enables real comment registration; real gifts do not yet upgrade queue tiers.
 
 The connector is unofficial and relies on TikTok's reverse-engineered Webcast protocol. It is not a TikTok official API. Real-LIVE connectivity depends on TikTok and the connector's signing route and may change without notice.
 
 After pulling this commit, run `npm install` once to resolve the newly pinned connector and refresh the local lockfile, then `npm run dev`. Do not use `npm ci` until the refreshed lockfile has been committed.
 
 P4.1 CI: [run 52944405545](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52944405545) passed **126/126 tests**, TypeScript, production build, startup smoke and Windows launcher smoke. Real TikTok room validation is still pending.
+
+
+## P4.2 — Comment registration
+
+P4.2 accepts explicit Vietnamese commands (`bói tình yêu: câu hỏi`, `bói sự nghiệp: câu hỏi`, `bói tài chính: câu hỏi`, `bói gia đình: câu hỏi`, `bói bản thân: câu hỏi`, `bói tương lai: câu hỏi`) with or without accents, plus documented topic aliases such as `LOVE | câu hỏi`. Normal chat remains in the feed. Questions must contain a letter or digit, be nonempty and at most 500 characters. The adapter requires a stable platform user ID, message ID and room ID; nickname and username are not queue identities. Valid requests enter the existing server-authoritative queue as `tiktok:<platform ID>`. The adapter enforces a 5-second per-user interval between accepted live requests, not a lifetime or session quota; users may submit again after the interval. QueueManager still deduplicates accepted event IDs for the server lifetime, including after adapter dedupe expiry/reconnect. Gifts remain telemetry-only until P4.3. Real-room validation is pending.

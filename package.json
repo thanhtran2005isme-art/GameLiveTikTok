@@ -15,7 +15,7 @@
     "preview": "vite preview",
     "setup:luna-voice": "node scripts/setup-luna-voice.mjs",
     "typecheck": "tsc -b --pretty",
-    "test": "tsx --test server/src/game/rules.test.ts server/src/game/GameEngine.test.ts server/src/realtime.integration.test.ts server/src/adapters/SimulationAdapter.test.ts server/src/adapters/TikTokAdapter.test.ts server/src/game/fighterPresentation.test.ts server/src/game/fighterAnimationEvents.test.ts server/src/game/matchSummary.test.ts scripts/wait-for-backend.test.mjs server/src/tarot/QueueManager.test.ts server/src/tarot/TarotDeck.test.ts server/src/tarot/ReadingEngine.test.ts server/src/tarot/TarotSession.test.ts server/src/tarot/TarotReaderModel.test.ts server/src/tarot/TarotReaderMrsClaus.test.mjs server/src/tarot/LunaVoice.test.ts server/src/adapters/TarotTikTokAdapter.test.ts",
+    "test": "tsx --test server/src/game/rules.test.ts server/src/game/GameEngine.test.ts server/src/realtime.integration.test.ts server/src/adapters/SimulationAdapter.test.ts server/src/adapters/TikTokAdapter.test.ts server/src/game/fighterPresentation.test.ts server/src/game/fighterAnimationEvents.test.ts server/src/game/matchSummary.test.ts scripts/wait-for-backend.test.mjs server/src/tarot/QueueManager.test.ts server/src/tarot/TarotDeck.test.ts server/src/tarot/ReadingEngine.test.ts server/src/tarot/TarotSession.test.ts server/src/tarot/TarotReaderModel.test.ts server/src/tarot/TarotReaderMrsClaus.test.mjs server/src/tarot/LunaVoice.test.ts server/src/adapters/TarotTikTokAdapter.test.ts server/src/tarot/TarotCommentParser.test.ts",
     "test:dev-startup": "node scripts/dev-smoke.mjs"
   },
   "dependencies": {

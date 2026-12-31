@@ -56,7 +56,7 @@ Examples:
 - A viewer may submit multiple valid requests, including while another request from the same viewer is waiting or being served.
 - Each accepted request gets its own ticket, topic, question, tier, timestamps and reading result.
 - A completed viewer may register again immediately.
-- Repeated requests are not silently merged or discarded.
+- Repeated requests are not silently merged or discarded. P4.2 live input rejects rapid submissions within 5 seconds of the last accepted request with a visible cooldown outcome; it imposes no total reading quota.
 - Event-ID idempotency prevents the same transport event from being processed twice; it is a technical duplicate safeguard, not a user quota.
 - The Admin Dashboard may remove spam, skip a ticket or block abusive accounts manually. Moderation controls must not become an automatic reading-count limit.
 
@@ -70,6 +70,8 @@ A valid comment should be short. Recommended format:
 `FAMILY | Làm sao cải thiện mối quan hệ trong gia đình?`
 `SELF | Mình đang cần thay đổi điều gì?`
 `FUTURE | Cơ hội nào nên chú ý trong thời gian tới?`
+
+P4.2 also accepts `bói tình yêu: câu hỏi`, `bói sự nghiệp: câu hỏi`, `bói tài chính: câu hỏi`, `bói gia đình: câu hỏi`, `bói bản thân: câu hỏi`, `bói tương lai: câu hỏi` (with or without accents, case insensitive).
 
 Supported topic aliases for MVP:
 - `LOVE`, `EX`: love / relationships.

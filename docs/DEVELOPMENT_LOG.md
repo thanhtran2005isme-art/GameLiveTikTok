@@ -209,3 +209,10 @@
 - Real TikTok LIVE room validation remains pending. Run `npm install` to refresh the local lockfile after pulling this commit.
 
 **CI verification:** [run 52944405545](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52944405545) on commit `a8ce7f5` passed 126/126 tests, typecheck, production build, startup smoke and Windows launcher smoke. Real TikTok LIVE room verification remains pending.
+
+
+## 2026-12-31 — P4.2 TikTok comment parser
+
+P4.2 accepts explicit Vietnamese commands (`bói tình yêu: câu hỏi`, `bói sự nghiệp: câu hỏi`, `bói tài chính: câu hỏi`, `bói gia đình: câu hỏi`, `bói bản thân: câu hỏi`, `bói tương lai: câu hỏi`) with or without accents, plus documented topic aliases such as `LOVE | câu hỏi`. Normal chat remains in the feed. Questions must contain a letter or digit, be nonempty and at most 500 characters. The adapter requires a stable platform user ID, message ID and room ID; nickname and username are not queue identities. Valid requests enter the existing server-authoritative queue as `tiktok:<platform ID>`. The adapter enforces a 5-second per-user interval between accepted live requests, not a lifetime or session quota; users may submit again after the interval. QueueManager still deduplicates accepted event IDs for the server lifetime, including after adapter dedupe expiry/reconnect. Gifts remain telemetry-only until P4.3. Real-room validation is pending.
+
+Added parser and adapter tests and expanded fake-connector Socket.IO integration. QueueManager and real gift behavior are unchanged.

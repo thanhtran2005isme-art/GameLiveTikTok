@@ -1,4 +1,4 @@
-import type { TarotSessionOperationResult, TarotSessionSnapshot, TarotSimulationCommentInput, TarotSimulationGiftInput } from './tarot-types.js';
+import type { TarotTopic, TarotSessionOperationResult, TarotSessionSnapshot, TarotSimulationCommentInput, TarotSimulationGiftInput } from './tarot-types.js';
 
 export type GameStatus = 'LOBBY' | 'BATTLE' | 'VICTORY' | 'DEFEAT' | 'DRAW';
 export type PlayerRole = 'WARRIOR' | 'HEALER' | 'GUARDIAN';
@@ -243,12 +243,21 @@ export interface TarotTikTokGift {
   totalDiamonds: number | null;
 }
 
+export interface TarotTikTokCommentOutcome {
+  status: 'QUEUED' | 'IGNORED' | 'INVALID' | 'COOLDOWN' | 'DUPLICATE' | 'REJECTED';
+  message: string;
+  topic?: TarotTopic;
+  ticketId?: string;
+  retryAfterMs?: number;
+}
+
 export interface TarotTikTokEvent {
   id: string;
   kind: TarotTikTokEventKind;
   user: TarotTikTokUser | null;
   text: string;
   gift?: TarotTikTokGift;
+  commentOutcome?: TarotTikTokCommentOutcome;
   createdAt: number;
 }
 
@@ -272,6 +281,9 @@ export interface TarotTikTokStatus {
   lastError: string | null;
   eventsReceived: number;
   commentsReceived: number;
+  requestsQueued: number;
+  commentsIgnored: number;
+  requestsRejected: number;
   giftsReceived: number;
   membersJoined: number;
   likesReceived: number;

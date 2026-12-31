@@ -472,6 +472,7 @@ test('Tarot Dashboard receives real TikTok connection status, avatar, chat, gift
     assert.equal(connected.status.roomId, 'tarot-room-integration');
     assert.equal(connected.status.viewerCount, 23);
 
+    const queueSnapshot = nextTarotSnapshot(dashboard);
     const chatSnapshot = nextTikTokSnapshot(dashboard, snapshot => snapshot.status.commentsReceived === 1);
     connection.emit('chat', {
       common: { msgId: 'integration-chat-1', roomId: 'tarot-room-integration' },
@@ -481,6 +482,14 @@ test('Tarot Dashboard receives real TikTok connection status, avatar, chat, gift
     const chat = await chatSnapshot;
     assert.equal(chat.recentEvents[0]?.user?.id, '90071992547409931');
     assert.equal(chat.recentEvents[0]?.user?.avatarUrl, 'https://example.com/avatar.webp');
+    assert.equal(chat.recentEvents[0]?.commentOutcome?.status, 'QUEUED');
+    const queued = await queueSnapshot;
+    assert.equal(queued.queue.freeQueue[0]?.userId, 'tiktok:90071992547409931');
+    assert.equal(queued.queue.freeQueue[0]?.topic, 'LOVE');
+    assert.equal(queued.queue.freeQueue[0]?.question, 'Người ấy có thật lòng không?');
+    const ordinary = nextTikTokSnapshot(dashboard, snapshot => snapshot.status.commentsReceived === 2);
+    connection.emit('chat', { common: { msgId: 'normal-chat', roomId: 'tarot-room-integration' }, user: { userId: '90071992547409931' }, comment: 'hello mọi người' });
+    assert.equal((await ordinary).recentEvents[0]?.commentOutcome?.status, 'IGNORED');
 
     const giftSnapshot = nextTikTokSnapshot(dashboard, snapshot => snapshot.status.giftsReceived === 1);
     connection.emit('gift', {
@@ -505,7 +514,8 @@ test('Tarot Dashboard receives real TikTok connection status, avatar, chat, gift
     });
     assert.equal(disconnectResult.accepted, true);
     assert.equal((await disconnectedSnapshot).status.username, null);
-    assert.equal(server.tarotSession.getSnapshot().queue.waitingCount, 0, 'P4.1 telemetry must not create Tarot tickets yet');
+    assert.equal(server.tarotSession.getSnapshot().queue.waitingCount, 1);
+    assert.equal(server.tarotSession.getSnapshot().queue.freeQueue[0]?.giftCoins, 0, 'P4.3 real gifts remain telemetry only');
   } finally {
     dashboard.disconnect();
     await new Promise<void>(resolve => server.io.close(() => resolve()));

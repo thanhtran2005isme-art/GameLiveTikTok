@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { TikTokLiveConnection } from './TikTokAdapter.js';
+import { TarotSession } from '../tarot/TarotSession.js';
 import { TarotTikTokAdapter } from './TarotTikTokAdapter.js';
 
 class FakeConnection implements TikTokLiveConnection {
@@ -104,4 +105,37 @@ test('manual disconnect suppresses reconnect and stale events', async () => {
   await tick();
   assert.equal(adapter.getSnapshot().status.state, 'DISCONNECTED');
   assert.equal(adapter.getSnapshot().recentEvents.length, 0);
+});
+
+test('P4.2 uses stable platform IDs, rejects missing or unsafe IDs, throttles spam and deduplicates after reconnect', async () => {
+  let now = 1000;
+  const connection = new FakeConnection();
+  const session = new TarotSession();
+  const adapter = new TarotTikTokAdapter(() => connection, undefined, { now: () => now, onCommentRequest: input => session.addLiveComment(input) });
+  await adapter.connect('tarot.host');
+  function send(msgId: unknown, userId: unknown, comment: string, nickname = 'Same name') {
+    connection.emit('chat', { common: { msgId, roomId: 'room-42' }, user: { userId, nickname, uniqueId: 'same_handle' }, comment });
+    return adapter.getSnapshot().recentEvents[0]?.commentOutcome?.status;
+  }
+  try {
+    assert.equal(send('c1', '90071992547409931', 'bói tình yêu: A?'), 'QUEUED');
+    assert.equal(send('c2', '90071992547409932', 'boi su nghiep: B?'), 'QUEUED');
+    assert.equal(send('c3', '90071992547409931', 'MONEY | C?'), 'COOLDOWN');
+    assert.equal(send('c4', '90071992547409931', 'hello mọi người'), 'IGNORED');
+    assert.equal(send('c5', undefined, 'LOVE | D?'), 'REJECTED');
+    assert.equal(send('c6', 90071992547409932, 'LOVE | E?'), 'REJECTED');
+    assert.equal(send(undefined, '123', 'LOVE | F?'), 'REJECTED');
+    assert.equal(send('c7', '123', 'bói tình yêu:'), 'INVALID');
+    now += 5000;
+    assert.equal(send('c8', '90071992547409931', 'MONEY | C?', 'New nickname'), 'QUEUED');
+    assert.deepEqual(session.getSnapshot().queue.freeQueue.map(t => [t.userId,t.topic]), [
+      ['tiktok:90071992547409931','LOVE'], ['tiktok:90071992547409932','CAREER'], ['tiktok:90071992547409931','MONEY'],
+    ]);
+    send('c8', '90071992547409931', 'MONEY | C?');
+    assert.equal(adapter.getSnapshot().status.duplicateEvents, 1);
+    assert.equal(session.getSnapshot().queue.waitingCount, 3);
+    now += 130000;
+    assert.equal(send('c1', '90071992547409931', 'bói tình yêu: A?'), 'DUPLICATE');
+    assert.equal(session.getSnapshot().queue.waitingCount, 3);
+  } finally { await adapter.disconnect(); }
 });

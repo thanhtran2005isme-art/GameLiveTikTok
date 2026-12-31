@@ -3,7 +3,7 @@
 ## Target flow
 
 ```text
-Simulation Mode (current)     TikTok LIVE (future, disabled)
+Simulation Mode (current)     TikTok LIVE (manual connection)
             \                    /
              -> Normalized Live Event
                          |
@@ -63,7 +63,7 @@ Simulation Mode (current)     TikTok LIVE (future, disabled)
 - `finishActive()` completes the ticket and retains the last reading for the overlay.
 - Gifts during an active reading apply to another waiting ticket or become pending credit; the active reading is not mutated.
 
-The Tarot runtime is now wired for local Simulation Mode. It remains in-memory and does not connect to TikTok.
+The Tarot runtime supports local simulation and manually initiated TikTok LIVE input. State remains in memory.
 
 - PREMIUM card interpretations include extra per-position context and a more detailed reflective next-step prompt; FREE/PRIORITY use concise standard interpretations.
 
@@ -91,6 +91,13 @@ The Tarot runtime is now wired for local Simulation Mode. It remains in-memory a
 - `server/src/adapters/TarotTikTokAdapter.ts` owns connect/disconnect, bounded reconnect, event normalization, event deduplication, recent viewer state and a bounded activity feed.
 - `server/src/createGameServer.ts` creates the Tarot adapter, exposes `tarot:tiktok:connect` and `tarot:tiktok:disconnect`, and broadcasts `tarot:tiktok:snapshot`.
 - `src/tarot/TarotDashboard.tsx` provides the username/URL input, connection state, viewer count, event counters and avatar-backed recent activity.
-- P4.1 is telemetry-only. It does not call `TarotSession.addComment()` or `TarotSession.applyGift()`. P4.2/P4.3 own those business mappings.
+- P4.2 calls the server-only `TarotSession.addLiveComment()` for validated real chat. P4.3 will handle real gifts.
 - Platform IDs are normalized to strings. Avatar URLs are accepted only for HTTP(S). Missing profile fields are allowed.
 - The connector's room-user statistic updates viewer count; member events indicate joins, not a complete viewer roster.
+
+
+## P4.2 — Comment registration
+
+P4.2 accepts explicit Vietnamese commands (`bói tình yêu: câu hỏi`, `bói sự nghiệp: câu hỏi`, `bói tài chính: câu hỏi`, `bói gia đình: câu hỏi`, `bói bản thân: câu hỏi`, `bói tương lai: câu hỏi`) with or without accents, plus documented topic aliases such as `LOVE | câu hỏi`. Normal chat remains in the feed. Questions must contain a letter or digit, be nonempty and at most 500 characters. The adapter requires a stable platform user ID, message ID and room ID; nickname and username are not queue identities. Valid requests enter the existing server-authoritative queue as `tiktok:<platform ID>`. The adapter enforces a 5-second per-user interval between accepted live requests, not a lifetime or session quota; users may submit again after the interval. QueueManager still deduplicates accepted event IDs for the server lifetime, including after adapter dedupe expiry/reconnect. Gifts remain telemetry-only until P4.3. Real-room validation is pending.
+
+`TikTok CHAT → TarotCommentParser → adapter validation/cooldown → TarotSession.addLiveComment → QueueManager → tarot:snapshot`. The simulation socket keeps its existing synthetic identity path; the client cannot submit an arbitrary TikTok identity through it.
