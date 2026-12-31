@@ -1,5 +1,6 @@
 import type { TarotQueueTicket, TarotReadingCard, TarotReadingResult, TarotTopic } from '../../../shared/tarot-types.js';
 import { TarotDeck, type TarotDraw } from './TarotDeck.js';
+import { words } from './TarotVietnameseText.js';
 import { topicLens } from './TarotReadingTopics.js';
 
 interface TopicSpread { label:string; three:[string,string,string]; five:[string,string,string,string,string]; }
@@ -32,6 +33,7 @@ const LOVE_OUTLOOK = {
 
 const QUESTION_INTENTS = {
  LOVE: [
+  [/\b(chia tay|ben nhau|tien xa|co ben lau|yeu lau dai|quen duoc bao lau|co ket qua)\b/, 'sự ổn định của mối quan hệ', 'Hãy nhìn vào sự tôn trọng, cách hai bên trao đổi và cảm giác an toàn của mình. Không ai có thể biết chắc hai người sẽ chia tay hay ở bên nhau chỉ từ trải bài.'],
   [/\b(nguoi cu|nguoi yeu cu|tinh cu|quay lai|tai hop|noi lai)\b/, 'khả năng kết nối lại với người cũ',
    'Hãy nhìn xem nguyên nhân từng khiến hai người xa nhau đã thực sự thay đổi chưa.'],
   [/\b(doc than|nguoi moi|gap ai|moi quen|lam quen|mo long|chua co nguoi yeu|chua yeu)\b/, 'cơ hội mở lòng với người mới',
@@ -75,8 +77,7 @@ const QUESTION_INTENTS = {
 } satisfies Record<TarotTopic, readonly (readonly [RegExp, string, string])[]>;
 
 function questionFocus(topic: TarotTopic, question: string) {
- const normalized = question.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/đ/g, 'd')
-  .replace(/[^a-z0-9]+/g, ' ').trim();
+ const normalized = words(question);
  const upcoming = /\b(sap toi|sap den|thoi gian toi|thoi gian sap|tuong lai|tuan toi|thang toi|nam toi|toi day|\d+ (ngay|tuan|thang|nam) toi)\b/.test(normalized);
  const intent = QUESTION_INTENTS[topic].find(([pattern]) => pattern.test(normalized));
  return {

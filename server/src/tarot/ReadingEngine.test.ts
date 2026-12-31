@@ -137,3 +137,10 @@ test('study and friendship readings have contextual advice',()=>{
  const friends=reader.createReading({...ticket('FREE','FRIENDSHIP'),question:'Bạn bè có hiểu lầm em không?'});
  assert.equal(study.cardCount,5);assert.match(study.summary,/chuẩn bị thi cử/);assert.match(study.advice,/giáo viên/);assert.match(friends.spreadName,/Bạn bè/);assert.match(friends.cards[0]!.topicInterpretation,/bạn/);
 });
+
+test('breakup shorthand receives relationship stability reflection without predicting the outcome',()=>{
+ const reading=engine().createReading({...ticket('FREE','LOVE'),question:'mqh này quen có chtay nhau k ạ'});
+ assert.match(reading.summary,/sự ổn định của mối quan hệ/);
+ assert.match(reading.advice,/Không ai có thể biết chắc/);
+ assert.equal(reading.cardCount,3);
+});

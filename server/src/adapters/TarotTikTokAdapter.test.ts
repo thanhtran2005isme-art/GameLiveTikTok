@@ -384,3 +384,15 @@ test('natural live request keeps platform identity and strips profile prefix bef
   assert.equal(x.session.getSnapshot().queue.paidQueue[0]?.topic,'STUDY');
  }finally{await x.adapter.disconnect();}
 });
+
+test('natural relationship slang queues once per live event using platform identity',async()=>{
+ const x=liveGiftFixture();await x.adapter.connect('tarot.host');
+ try{
+  x.chat('123','Nguyễn Văn A 5/10/2011 Võ Văn B 15/10/2011 mqh này quen có chtay nhau k ạ');
+  const ticket=x.session.getSnapshot().queue.freeQueue[0];
+  assert.equal(ticket?.topic,'LOVE');
+  assert.equal(ticket?.question,'mqh này quen có chtay nhau k ạ');
+  assert.equal(ticket?.userId,'tiktok:123');
+  assert.equal(x.gift('123',{repeatCount:10})?.tier,'PREMIUM');
+ }finally{await x.adapter.disconnect();}
+});

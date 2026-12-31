@@ -69,3 +69,20 @@ test('accentless progress is not confused with money',()=>{
  for(const q of ['e có tiến bộ hay j k ạ','em co tien bo khong?']) assert.deepEqual(parseTarotComment(q),{kind:'REQUEST',topic:'GENERAL',question:q});
  for(const q of ['Bao giờ em có tiền?','bao gio em co tien?']) assert.deepEqual(parseTarotComment(q),{kind:'REQUEST',topic:'MONEY',question:q});
 });
+
+test('relationship slang from live chat maps to LOVE after stripping two synthetic profiles',()=>{
+ const cases=[
+  ['Nguyễn Văn A 5/10/2011 Võ Văn B 15/10/2011 mqh này quen có chtay nhau k ạ','mqh này quen có chtay nhau k ạ'],
+  ['mqh này có ctay nhau ko','mqh này có ctay nhau ko'],
+  ['mqh này có ch tay nhau k','mqh này có ch tay nhau k'],
+  ['em và nyc có qlai không','em và nyc có qlai không'],
+  ['2 đứa có iu nhau k ạ','2 đứa có iu nhau k ạ'],
+  ['tụi em quen nhau được bao lâu?','tụi em quen nhau được bao lâu?'],
+  ['mqh này có tiến xa không?','mqh này có tiến xa không?']
+ ];
+ for(const [text,question] of cases) assert.deepEqual(parseTarotComment(text),{kind:'REQUEST',topic:'LOVE',question},text);
+ assert.equal(parseTarotComment('mqh với đồng nghiệp sắp tới thế nào?').kind,'REQUEST');
+ assert.deepEqual(parseTarotComment('mqh với đồng nghiệp sắp tới thế nào?'),{kind:'REQUEST',topic:'CAREER',question:'mqh với đồng nghiệp sắp tới thế nào?'});
+ assert.deepEqual(parseTarotComment('mqh này thế nào?'),{kind:'REQUEST',topic:'GENERAL',question:'mqh này thế nào?'});
+ assert.equal(parseTarotComment('hôm qua tụi nó chia tay').kind,'IGNORED');
+});

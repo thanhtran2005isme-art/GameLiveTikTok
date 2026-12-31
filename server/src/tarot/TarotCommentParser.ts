@@ -1,3 +1,4 @@
+import { normalize, words } from './TarotVietnameseText.js';
 import type { TarotTopic } from '../../../shared/tarot-types.js';
 
 export type TarotCommentParseResult =
@@ -13,25 +14,15 @@ const TOPICS = new Map<string, TarotTopic>([
   ['tuong lai','FUTURE'],['future','FUTURE'],['hoc tap','STUDY'],['thi cu','STUDY'],['study','STUDY'],['education','STUDY'],
   ['ban be','FRIENDSHIP'],['tinh ban','FRIENDSHIP'],['friendship','FRIENDSHIP'],['tong quan','GENERAL'],['general','GENERAL'],
 ]);
-function normalize(value: string): string {
-  return value.normalize('NFD').replace(/\p{M}/gu,'').replace(/đ/gi,'d').toLowerCase().trim().replace(/\s+/g,' ');
-}
-function words(value: string): string {
-  return normalize(value).replace(/[^a-z0-9]+/g,' ').trim()
-    .replace(/\b(?:ko|hong|hok|k|kh)\b/g,'khong')
-    .replace(/\b(?:nyc|ny cu)\b/g,'nguoi yeu cu').replace(/\bny\b/g,'nguoi yeu')
-    .replace(/\b(?:tc|tcam)\b/g,'tinh cam').replace(/\bhc tap\b/g,'hoc tap')
-    .replace(/\bcv\b/g,'cong viec').replace(/\bmqh\b/g,'moi quan he').replace(/\bnt\b/g,'nhan tin');
-}
 const RULES: readonly [TarotTopic, RegExp][] = [
- ['LOVE',/\b(tinh yeu|tinh cam|nguoi yeu|nguoi cu|nguoi moi|crush|yeu nhau|co yeu|co thich|thich minh|thich em|that long|quay lai|tai hop|chia tay|doc than|hen ho|ket hon|hon nhan|vo chong|ngoai tinh|phan boi|tinh duyen|tinh cu|nhan tin lai)\b/],
+ ['LOVE',/\b(tinh yeu|tinh cam|nguoi yeu|nguoi cu|nguoi moi|crush|yeu nhau|co yeu|co thich|thich minh|thich em|that long|quay lai|tai hop|chia tay|doc than|hen ho|ket hon|hon nhan|vo chong|ngoai tinh|phan boi|tinh duyen|tinh cu|nhan tin lai|quen nhau|quen duoc bao lau|yeu lau dai|ben nhau|tien xa|co ket qua|co ben lau)\b/],
  ['STUDY',/\b(hoc tap|viec hoc|hoc hanh|hoc luc|thi cu|thi dai hoc|thi tot nghiep|thi cap 3|thi vao|on thi|diem so|diem thi|qua mon|rot mon|dau dai hoc|do dai hoc|hoc bong|chuyen truong|chon nganh|du hoc|tuyen sinh|bai kiem tra|thi lai)\b/],
  ['CAREER',/\b(cong viec|su nghiep|viec lam|xin viec|tim viec|doi viec|nghi viec|phong van|ung tuyen|thang chuc|thang tien|dong nghiep|sep|tang luong|kinh doanh|lam an|khoi nghiep|doi nghe|chuyen nganh)\b/],
  ['MONEY',/\b(tai chinh|tien bac|thu nhap|kiem tien|co tien(?! bo\b)|het tien|tiet kiem|chi tieu|vay tien|tra no|khoan no|tai loc|dau tu|ngan sach|no nan)\b/],
  ['FAMILY',/\b(gia dinh|cha me|bo me|ba me|me em|bo em|anh chi em|nguoi than|trong nha|con cai|cha con|me con)\b/],
  ['FRIENDSHIP',/\b(ban be|tinh ban|ban cung lop|ban trong lop|ban choi|nghi choi|hoi ban|ket ban|ban moi|ban cu|bi co lap)\b/],
  ['SELF',/\b(ban than|dong luc|tu tin|ky luat|thoi quen|cai thien minh|noi tam)\b/],
- ['GENERAL',/\b(tong quan|tong the|moi mat|cuoc song|van trinh|van may|tien bo|thay doi gi|can chu y gi|nen lam gi|co gi moi)\b/],
+ ['GENERAL',/\b(moi quan he|tong quan|tong the|moi mat|cuoc song|van trinh|van may|tien bo|thay doi gi|can chu y gi|nen lam gi|co gi moi)\b/],
  ['FUTURE',/\b(tuong lai|dinh huong|huong di|chang toi|ke hoach|nam toi|nam moi)\b/],
 ];
 const ASK = /\b(co nen|co the|co duoc|co phai|co .* khong|khong a|the nao|ra sao|bao gio|khi nao|lieu|nen .* gi|muon xem|xem giup|xem cho|boi cho|boi giup|xin xem|xin boi|cho em xem|cho minh xem|xem ve|boi ve)\b/;
