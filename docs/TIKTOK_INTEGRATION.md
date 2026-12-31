@@ -87,3 +87,7 @@ Fake-connection tests validate payload normalization, deduplication, gift streak
 - Event feeds and recent viewers are in memory and bounded; no TikTok profile data is persisted.
 - The connector is unofficial and can break when TikTok changes Webcast or signing behavior.
 - Do not treat viewer count as a unique-user roster or as a guaranteed exact real-time count.
+
+## P4.1 CI evidence
+
+[Run 52944405545](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52944405545) passed 126/126 tests, typecheck, production build, startup smoke and Windows launcher smoke. The connection tests use fake event payloads; a controlled real LIVE room test is still required.

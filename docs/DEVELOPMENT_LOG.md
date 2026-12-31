@@ -207,3 +207,5 @@
 - Kept P4.1 telemetry-only: real comments do not create Tarot tickets and real gifts do not modify queue tiers.
 - Added adapter tests and Socket.IO integration test using fake connector events.
 - Real TikTok LIVE room validation remains pending. Run `npm install` to refresh the local lockfile after pulling this commit.
+
+**CI verification:** [run 52944405545](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52944405545) on commit `a8ce7f5` passed 126/126 tests, typecheck, production build, startup smoke and Windows launcher smoke. Real TikTok LIVE room verification remains pending.

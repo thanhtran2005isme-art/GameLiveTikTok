@@ -35,7 +35,7 @@
 | Articulated 3D host | P3 | Palm-supported deck, three tabletop riffles, persistent dealt cards, a hand-led flip on the felt and audio-driven mouth shapes |
 | Vietnamese narration | P3 | Local VAIS1000 greeting and revealed readings, with Web Audio driving the mouth, pointing gesture and current card highlight |
 | TikTok LIVE input | P4.1 implemented | Connect/disconnect, chat, gifts, member joins, viewer count, avatars, reconnect and bounded event feed |
-| Tests | Added | Fake-connection tests for P4.1; real TikTok room test pending |
+| Tests | Passed | 126/126 CI tests, including fake TikTok payloads and Socket.IO connection flow |
 
 ## P2 behavior
 
@@ -65,6 +65,17 @@
 - TypeScript typecheck.
 - Vite production build.
 - Windows launcher smoke.
+
+## P4.1 CI evidence
+
+[Run 52944405545](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52944405545) on commit `a8ce7f5` passed:
+- 126/126 unit and integration tests, 0 failures.
+- Development startup smoke.
+- TypeScript typecheck.
+- Vite production build.
+- Windows launcher smoke.
+
+This validates the adapter with controlled fake payloads, not a real TikTok LIVE room.
 
 ## Not implemented
 

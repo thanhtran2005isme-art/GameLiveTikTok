@@ -88,3 +88,5 @@ P3 prototype CI: [run 52713823473](https://github.com/thanhtran2005isme-art/Game
 - Gift streaks are recorded only at final `repeatEnd`; diamondCount * repeatCount is used only when the value exists.
 - Run `npm install` after pulling to refresh package-lock; don't use `npm ci` until the updated lock is committed.
 - Real TikTok LIVE validation is still required. Unit and integration tests use fake connection payloads only.
+
+P4.1 CI: [run 52944405545](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52944405545) passed 126/126 tests, typecheck, production build, startup smoke and Windows launcher smoke. Do not claim a real TikTok room was tested; the connector integration tests use fake event payloads.

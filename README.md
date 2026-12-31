@@ -111,3 +111,5 @@ The Dashboard now connects to a public LIVE room using the pinned `tiktok-live-c
 The connector is unofficial and relies on TikTok's reverse-engineered Webcast protocol. It is not a TikTok official API. Real-LIVE connectivity depends on TikTok and the connector's signing route and may change without notice.
 
 After pulling this commit, run `npm install` once to resolve the newly pinned connector and refresh the local lockfile, then `npm run dev`. Do not use `npm ci` until the refreshed lockfile has been committed.
+
+P4.1 CI: [run 52944405545](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52944405545) passed **126/126 tests**, TypeScript, production build, startup smoke and Windows launcher smoke. Real TikTok room validation is still pending.

@@ -73,6 +73,7 @@
 - [x] Add bounded reconnect and stop on streamEnd/manual disconnect.
 - [x] Keep P4.1 telemetry-only; do not create Tarot tickets or upgrade queues yet.
 - [x] Add fake-connection unit and Socket.IO integration tests.
+- [x] CI: [run 52944405545](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52944405545), 126/126 tests, typecheck, production build, startup smoke and Windows launcher smoke passed.
 - [ ] Test against the owner's actual LIVE room; verify avatar availability, comments, gift payloads and viewer count.
 - [ ] Refresh and commit `package-lock.json` after running `npm install` with the pinned connector.
 

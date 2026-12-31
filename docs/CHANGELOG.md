@@ -66,3 +66,4 @@
 - Added connection controls and live activity feed with user avatar when provided.
 - Added gift-streak final-packet handling, deduplication and reconnect.
 - Kept comment parsing and queue/gift business rules for P4.2/P4.3.
+- P4.1 CI run [52944405545](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52944405545) passed 126/126 tests and all build/startup checks.
