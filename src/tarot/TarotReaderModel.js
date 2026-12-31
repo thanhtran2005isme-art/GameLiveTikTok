@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { sculptReader } from './TarotReaderSculpt.js';
+import { CARD_SIZE, sculptReader } from './TarotReaderSculpt.js';
 import { loadReaderPortrait } from './TarotReaderPortrait.js';
 import { loadMrsClausReader } from './TarotReaderMrsClaus.js';
 import { addReaderRoom, animateFlames, castReaderShadows, lightReader } from './TarotReaderSet.js';
@@ -70,6 +70,14 @@ export function mountTarotReader(canvas, onError, onReady) {
   let originalFace, cardFaces = [];
   const faceLoader = new THREE.TextureLoader();
   const faceMaterials = new Map();
+  const edgeX = CARD_SIZE.halfWidth + .014;
+  const edgeZ = CARD_SIZE.halfLength + .014;
+  const readingOutline = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(-edgeX, 0, -edgeZ), new THREE.Vector3(edgeX, 0, -edgeZ),
+    new THREE.Vector3(edgeX, 0, edgeZ), new THREE.Vector3(-edgeX, 0, edgeZ),
+  ]), new THREE.LineBasicMaterial({ color: 0xffdb92, toneMapped: false }));
+  readingOutline.visible = false;
+  scene.add(readingOutline);
   let transitionSeconds = .20;
 
   function updateCardFace(prop, card) {
@@ -99,6 +107,13 @@ export function mountTarotReader(canvas, onError, onReady) {
         card.quaternion.copy(rotation);
       }
     });
+    const highlighted = readingSlot === null ? undefined : tableCards[readingSlot];
+    readingOutline.visible = Boolean(highlighted?.visible);
+    if (highlighted?.visible) {
+      readingOutline.position.copy(highlighted.position);
+      readingOutline.position.y += .009;
+      readingOutline.quaternion.copy(highlighted.quaternion);
+    }
   }
 
   const mountModel = (reader, variant) => {
@@ -238,6 +253,8 @@ export function mountTarotReader(canvas, onError, onReady) {
         material.dispose();
       }
       faceMaterials.clear();
+      readingOutline.geometry.dispose();
+      readingOutline.material.dispose();
       disposeTree(scene);
       scene.traverse(node => { if (node.shadow) node.shadow.dispose(); });
     renderer.dispose();

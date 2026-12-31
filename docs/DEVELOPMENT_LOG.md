@@ -183,3 +183,10 @@
 - Redesigned the portrait overlay with a plum-and-gold frame, clearer reveal progress, and an expanded explanation panel that follows the spoken card. Cormorant Garamond and Be Vietnam Pro ship locally with Vietnamese glyphs and their license notices.
 - Restarted the main local web app on port 5173. In Chrome at 540 × 960, completed a three-card relationship reading and a five-card career reading. The fifth card was pointed at, highlighted and narrated in order. Its full explanation fit in the capture. At 390 px, all five cards stayed in one row without horizontal overflow.
 - Passed 120 tests, TypeScript typecheck and the production build. TikTok LIVE Studio capture remains pending.
+
+## Single-scene layout for 9:16 capture
+
+- Placed the question and current spoken sentence above Luna, with the three- or five-card spread at her table. The portrait scene reserves space at the top, right and bottom. The full reading remains available below the capture canvas.
+- The spoken card index now drives a gold outline on the 3D table as well as the face in the overlay. Each spoken sentence retains its original audio index and carries its interpretation section.
+- Checked the main site on port 5173 in Chrome at 540 × 960. In the five-card spread, all fifth-card captions stayed inside the panel, the index finger and both highlights identified the fifth card, and the simulated top, right and bottom masks left the card artwork and captions visible.
+- Direct verification in TikTok LIVE Studio requires a machine with the application. The local verification used Chrome with simulated overlays on Zorin OS.

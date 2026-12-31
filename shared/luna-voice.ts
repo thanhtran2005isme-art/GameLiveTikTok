@@ -13,13 +13,20 @@ function sentences(text: string): string[] {
 }
 
 export function lunaReadingParts(reading: TarotReadingResult) {
-  const cards = reading.cards.flatMap((card, cardIndex) =>
-    sentences(`${card.positionLabel}, lá ${card.nameVi}, ${card.orientationLabel.toLowerCase()}. ${card.generalMeaning} ${card.topicInterpretation}`)
-      .map(text => ({ text, cardIndex })));
+  const cards = reading.cards.flatMap((card, cardIndex) => [
+    ...sentences(`${card.positionLabel}, lá ${card.nameVi}, ${card.orientationLabel.toLowerCase()}.`)
+      .map(text => ({ text, cardIndex, section: 'intro' as const })),
+    ...sentences(card.generalMeaning).map(text => ({ text, cardIndex, section: 'meaning' as const })),
+    ...sentences(card.topicInterpretation).map(text => ({ text, cardIndex, section: 'interpretation' as const })),
+  ]);
   const summary = reading.summary.includes('→') ? reading.summary.split(/(?<=[.!?])\s+/u).slice(1).join(' ') : reading.summary;
   const lastCard = reading.cards.at(-1);
   const advice = lastCard ? reading.advice.replace(lastCard.topicInterpretation, '').trim() : reading.advice;
-  return [...cards, ...[summary, advice].flatMap(sentences).map(text => ({ text, cardIndex: null }))];
+  return [
+    ...cards,
+    ...sentences(summary).map(text => ({ text, cardIndex: null, section: 'summary' as const })),
+    ...sentences(advice).map(text => ({ text, cardIndex: null, section: 'advice' as const })),
+  ];
 }
 
 export function lunaReadingLines(reading: TarotReadingResult): string[] {

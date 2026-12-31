@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import TarotHostStage from './TarotHostStage';
 import { io, type Socket } from 'socket.io-client';
 import type { ClientToServerEvents, ServerToClientEvents } from '../../shared/types';
-import { TAROT_TOPIC_LABELS, type TarotSessionSnapshot } from '../../shared/tarot-types';
+import type { TarotSessionSnapshot } from '../../shared/tarot-types';
 import './tarot.css';
 
 type TarotSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
@@ -30,38 +30,8 @@ export default function TarotLiveOverlay() {
   return (
     <main className="tarot-live-overlay">
       <div className="tarot-overlay-frame">
-        <header className="tarot-overlay-header">
-          <span className="tarot-overlay-symbol" aria-hidden="true">✦</span>
-          <strong>Madame Luna</strong>
-          <span className="tarot-overlay-connection" role="status">
-            <i className={connected ? 'online' : undefined} aria-hidden="true" />
-            {connected ? 'LIVE giả lập' : 'Đang kết nối'}
-          </span>
-        </header>
-
-        <section className={reading ? 'tarot-overlay-reading' : 'tarot-overlay-waiting'}>
-          {reading && (
-            <div className="tarot-overlay-viewer" aria-live="polite">
-              <div className="tarot-overlay-viewer-meta">
-                <small>{active ? 'Đang trải bài cho' : 'Lượt vừa hoàn tất'}</small>
-                <span>{TAROT_TOPIC_LABELS[reading.topic]}</span>
-              </div>
-              <h1>{reading.displayName}</h1>
-              <p className="tarot-overlay-question">{reading.question}</p>
-            </div>
-          )}
-          <TarotHostStage reading={reading} active={Boolean(active)} revealedCardCount={revealedCount} />
-          {reading ? (
-            <p className="tarot-overlay-disclaimer">{reading.disclaimer}</p>
-          ) : (
-            <div className="tarot-overlay-join">
-              <h1>Chờ lượt trải bài</h1>
-              <p>Gửi chủ đề và câu hỏi để tham gia hàng chờ.</p>
-              <span><strong>{snapshot.queue.waitingCount}</strong> lượt đang chờ</span>
-            </div>
-          )}
-        </section>
-        <footer className="tarot-overlay-footer">Nhân vật AI · Tarot giải trí</footer>
+        <TarotHostStage reading={reading} active={Boolean(active)} revealedCardCount={revealedCount}
+          connected={connected} waitingCount={snapshot.queue.waitingCount} />
       </div>
     </main>
   );

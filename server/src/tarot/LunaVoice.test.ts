@@ -76,8 +76,12 @@ test('Lu Na reads the oriented meaning and question interpretation in the same c
       assert.equal(card.generalMeaning, definition.meanings[orientation]);
       assert.deepEqual(card.keywords, definition.keywords[orientation]);
       const spokenCard = `lá ${definition.nameVi}, ${reversed ? 'ngược' : 'xuôi'}. ${definition.meanings[orientation]} ${card.topicInterpretation}`;
-      const cardNarration = parts.filter(part => part.cardIndex === index).map(part => part.text).join(' ');
+      const cardParts = parts.filter(part => part.cardIndex === index);
+      const cardNarration = cardParts.map(part => part.text).join(' ');
       assert.ok(cardNarration.includes(spokenCard), spokenCard);
+      assert.deepEqual([...new Set(cardParts.map(part => part.section))], ['intro', 'meaning', 'interpretation']);
+      assert.equal(cardParts.filter(part => part.section === 'meaning').map(part => part.text).join(' '), card.generalMeaning);
+      assert.equal(cardParts.filter(part => part.section === 'interpretation').map(part => part.text).join(' '), card.topicInterpretation);
       const nextPosition = narration.indexOf(spokenCard);
       assert.ok(nextPosition > spokenPosition, spokenCard);
       spokenPosition = nextPosition;
