@@ -50,7 +50,7 @@ Simulation Mode (current)     TikTok LIVE (future, disabled)
 - `server/src/tarot/TarotSession.ts`: owns QueueManager + ReadingEngine and controls the active reading, revealed-card count and last completed reading.
 - `server/src/createGameServer.ts`: publishes `tarot:snapshot`, accepts comment/gift/admin Socket.IO events and exposes `GET /api/tarot/snapshot`.
 - `src/tarot/TarotDashboard.tsx`: local comment/gift simulator, two queue lanes and Next/Reveal Next/Finish controls.
-- `src/tarot/TarotLiveOverlay.tsx`: vertical 9:16 overlay. It renders only the first `revealedCardCount` cards from the authoritative reading snapshot.
+- `src/tarot/TarotLiveOverlay.tsx`: vertical 9:16 overlay. It renders only the first `revealedCardCount` cards from the authoritative reading snapshot. The overlay styles are in `src/tarot/tarot-live.css`. Both fonts are served locally with their license notices.
 
 ## Session contract
 

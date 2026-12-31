@@ -1,0 +1,495 @@
+.tarot-live-overlay {
+  --live-ink: #fff1dc;
+  --live-muted: #dbc6bb;
+  --live-gold: #efcb90;
+  --live-hairline: #d9a98149;
+  --live-serif: 'Cormorant Garamond', Georgia, serif;
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+  color: var(--live-ink);
+  background:
+    radial-gradient(ellipse at 19% 14%, #34243b83, transparent 48%),
+    radial-gradient(ellipse at 84% 38%, #30243e80, transparent 52%),
+    #120e18;
+  font: 400 13px/1.45 'Be Vietnam Pro', system-ui, sans-serif;
+}
+
+.tarot-overlay-frame {
+  display: flex;
+  flex-direction: column;
+  container-type: inline-size;
+  width: min(100%, 56.25dvh, 44rem);
+  min-height: 100dvh;
+  padding: 13px clamp(11px, 3vw, 21px) 10px;
+  border-inline: 1px solid #a385734f;
+  background:
+    radial-gradient(ellipse at 47% 1%, #54374470, transparent 51%),
+    linear-gradient(#251b2c, #1c1622 55%, #18131e);
+  box-shadow: 0 0 56px #0c0910a1;
+}
+
+.tarot-overlay-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 0 10px;
+  border-bottom: 1px solid var(--live-hairline);
+}
+
+.tarot-overlay-symbol {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 0 38px;
+  height: 38px;
+  border: 1px solid #d6a56b76;
+  border-radius: 50%;
+  padding: 0 0 1px 14px;
+  background: radial-gradient(circle at 47% 40%, #473340, #241929);
+  color: #f6d39b;
+  font-size: 12px;
+}
+
+.tarot-overlay-symbol::before {
+  content: '';
+  position: absolute;
+  inset: 5px 9px 8px 6px;
+  border-radius: 50%;
+  box-shadow: -5px 3px 0 -2px #f1c485;
+  transform: rotate(-32deg);
+}
+
+.tarot-overlay-header > strong {
+  color: var(--live-ink);
+  font: 700 clamp(25px, 6.5cqw, 37px)/.95 var(--live-serif);
+  letter-spacing: -.035em;
+}
+
+.tarot-overlay-connection {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  margin-left: auto;
+  padding: 5px 8px;
+  border: 1px solid var(--live-hairline);
+  border-radius: 999px;
+  color: var(--live-muted);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.tarot-overlay-connection i {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: #dd9e63;
+}
+
+.tarot-overlay-connection i.online {
+  background: #b7e6bd;
+  box-shadow: 0 0 9px #b7e6bd8c;
+}
+
+.tarot-overlay-reading,
+.tarot-overlay-waiting {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding-top: 10px;
+}
+
+.tarot-overlay-viewer {
+  position: relative;
+  min-width: 0;
+  padding: 7px 1px 3px 13px;
+  border-inline-start: 2px solid #b28163;
+  overflow-wrap: anywhere;
+}
+
+.tarot-overlay-viewer-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
+.tarot-overlay-viewer small,
+.tarot-overlay-viewer-meta span {
+  color: var(--live-gold);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.tarot-overlay-viewer-meta span {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #633f504d;
+}
+
+.tarot-overlay-viewer h1,
+.tarot-overlay-join h1 {
+  margin: 0;
+  color: var(--live-ink);
+  font: 700 clamp(28px, 7cqw, 42px)/1.04 var(--live-serif);
+  letter-spacing: -.035em;
+}
+
+.tarot-overlay-question {
+  margin: 5px 0 0;
+  color: #eee0d7;
+  font: 400 13px/1.46 'Be Vietnam Pro', system-ui, sans-serif;
+}
+
+.tarot-overlay-join {
+  padding: 14px 0 20px;
+  text-align: center;
+}
+
+.tarot-overlay-join p { margin: 6px 0 10px; }
+.tarot-overlay-join span { color: var(--live-gold); }
+
+.tarot-overlay-disclaimer,
+.tarot-overlay-footer {
+  margin: 0;
+  color: #c9b6be;
+  text-align: center;
+  font-size: 10px;
+}
+
+.tarot-overlay-footer {
+  margin-top: auto;
+  padding: 10px 0 0;
+}
+
+.tarot-host-stage {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+}
+
+.tarot-host-stage .luna-scene {
+  border: 1px solid #d9aa7770;
+  border-radius: 13px;
+  box-shadow: 0 8px 24px #0b080f6b;
+}
+
+.tarot-host-stage .luna-scene::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 6px;
+  border: 1px solid #f4d09342;
+  border-radius: 8px;
+  pointer-events: none;
+}
+
+.tarot-host-stage .luna-canvas-wrap {
+  height: clamp(200px, 57cqw, 350px);
+}
+
+.tarot-host-stage .luna-scene-label {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  padding: 4px 8px;
+  border: 1px solid #e6bd8466;
+  border-radius: 99px;
+  background: #201725e6;
+  color: #f4dfbd;
+  font-size: 10px;
+  pointer-events: none;
+}
+
+.tarot-live-overlay .luna-voice-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 9px;
+  min-height: 32px;
+  color: #e8c998;
+}
+
+.tarot-live-overlay .luna-voice-controls .tarot-button {
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--live-hairline);
+  border-radius: 99px;
+  background: #302339;
+  color: #fae6c3;
+  font: 600 11px/1.3 'Be Vietnam Pro', system-ui, sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.tarot-live-overlay .luna-voice-controls .tarot-button[aria-pressed='true'] {
+  background: #513646;
+  border-color: #c299777e;
+}
+
+.tarot-live-overlay .luna-voice-controls .tarot-button:hover { background: #624352; }
+.tarot-live-overlay .luna-voice-controls small { color: var(--live-muted); font-size: 11px; }
+
+.tarot-live-overlay button:focus-visible,
+.tarot-live-overlay summary:focus-visible {
+  outline: 2px solid var(--live-gold);
+  outline-offset: 3px;
+}
+
+.tarot-host-table {
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--live-hairline);
+  border-radius: 13px;
+  background:
+    radial-gradient(ellipse at top, #47304480, transparent 66%),
+    linear-gradient(#2b202f, #211925);
+  box-shadow: 0 9px 28px #100a1380;
+}
+
+.tarot-host-table-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 5px;
+  min-height: 24px;
+  margin: 0 0 8px;
+}
+
+.tarot-host-table-header > span {
+  color: #ffdfab;
+  font: 700 clamp(22px, 6cqw, 29px)/1.05 var(--live-serif);
+  letter-spacing: -.04em;
+}
+
+.tarot-host-progress {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+  color: var(--live-muted);
+  font-size: 10px;
+}
+
+.tarot-host-progress progress {
+  width: clamp(24px, 9cqw, 57px);
+  height: 4px;
+  border: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #1d1522;
+  color: #e8b67f;
+  accent-color: #e8b67f;
+}
+
+.tarot-host-progress progress::-webkit-progress-bar { background: #1d1522; }
+.tarot-host-progress progress::-webkit-progress-value { background: var(--live-gold); }
+
+.tarot-host-card-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(5px, 2cqw, 11px);
+}
+
+.tarot-host-card-count-5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(4px, 1.4cqw, 8px);
+}
+
+.tarot-host-card {
+  position: relative;
+  min-width: 0;
+  height: clamp(141px, 37cqw, 185px);
+  perspective: 900px;
+}
+
+.tarot-host-card-count-5 .tarot-host-card { height: clamp(145px, 34cqw, 185px); }
+
+.tarot-host-card-inner {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform .62s cubic-bezier(.2,.75,.2,1);
+}
+
+.tarot-host-card.is-face-up .tarot-host-card-inner { transform: rotateY(180deg); }
+
+.tarot-host-card-back,
+.tarot-host-card-front {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border: 1px solid #bd916b8a;
+  border-radius: 8px;
+  backface-visibility: hidden;
+  box-shadow: 0 5px 11px #130c1780;
+}
+
+.tarot-host-card-back {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 3px;
+  background:
+    radial-gradient(ellipse, #a5798245, transparent 65%),
+    repeating-linear-gradient(45deg, #44304b 0 1px, transparent 1px 8px),
+    #2c2036;
+  color: #f2cd90;
+}
+
+.tarot-host-card-back::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border: 1px solid #d8af795c;
+  border-radius: 5px;
+  pointer-events: none;
+}
+
+.tarot-host-card-back span { font-size: 26px; }
+.tarot-host-card-back small { font-size: 10px; }
+
+.tarot-host-card-front {
+  transform: rotateY(180deg);
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  padding: 4px 4px 0;
+  background: #2f2436;
+  transition: background .2s, border-color .2s, box-shadow .2s;
+}
+
+.tarot-host-card-front img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: block;
+  object-fit: contain;
+  border-radius: 3px;
+}
+
+.tarot-host-card-front.is-reversed img { transform: rotate(180deg); }
+
+.tarot-host-card-caption {
+  display: grid;
+  grid-template-rows: minmax(2lh, auto) auto;
+  align-items: center;
+  gap: 1px;
+  padding: 4px 0 5px;
+  color: var(--live-ink);
+  text-align: center;
+  font: 700 clamp(15px, 4cqw, 20px)/1 var(--live-serif);
+  overflow-wrap: anywhere;
+}
+
+.tarot-host-card-count-5 .tarot-host-card-caption {
+  grid-template-rows: minmax(3lh, auto) auto;
+  font-size: clamp(13px, 3.3cqw, 17px);
+}
+
+.tarot-host-card-caption span {
+  color: var(--live-muted);
+  font: 600 10px/1.25 'Be Vietnam Pro', system-ui, sans-serif;
+}
+
+.tarot-host-card.is-reading { z-index: 2; }
+
+.tarot-host-card.is-reading .tarot-host-card-front {
+  border-color: #ffdf9b;
+  background: #5a3a45;
+  box-shadow: inset 0 0 0 1px #ffd79299, 0 0 0 1px #e8b779, 0 0 17px #f3bd7573;
+}
+
+.tarot-host-card.is-reading .tarot-host-card-caption span { color: #ffe0a7; }
+
+.tarot-host-spoken-card,
+.tarot-host-reading-summary {
+  margin-top: 9px;
+  padding: 9px 11px;
+  border: 1px solid #d1a4796b;
+  border-left: 2px solid var(--live-gold);
+  border-radius: 8px;
+  background: linear-gradient(120deg, #45303d, #2b202d 75%);
+  font-size: clamp(12px, 2.75cqw, 14px);
+  overflow-wrap: anywhere;
+}
+
+.tarot-explanation-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+
+.tarot-explanation-heading small {
+  grid-column: 1 / -1;
+  color: var(--live-gold);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.tarot-explanation-heading strong,
+.tarot-host-reading-summary > strong {
+  color: var(--live-ink);
+  font: 700 clamp(20px, 5.2cqw, 26px)/1 var(--live-serif);
+}
+
+.tarot-explanation-heading span {
+  color: var(--live-muted);
+  font-size: 10px;
+  max-width: 28cqw;
+  text-align: right;
+}
+
+.tarot-host-spoken-card p,
+.tarot-host-reading-summary p,
+.tarot-host-reading-details p {
+  margin: 6px 0 0;
+  color: #f3e7e0;
+  line-height: 1.47;
+}
+
+.tarot-host-spoken-card p b,
+.tarot-host-reading-details p b { color: var(--live-gold); }
+
+.tarot-host-reading-details {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--live-muted);
+}
+
+.tarot-host-reading-details summary {
+  cursor: pointer;
+  padding: 5px 2px 1px;
+  border-radius: 4px;
+}
+
+.tarot-host-reading-details summary:hover { color: var(--live-gold); }
+.tarot-host-reading-details ol { margin: 6px 0 0; padding-left: 20px; }
+
+.tarot-host-reading-details li {
+  padding: 8px 9px;
+  border-top: 1px solid var(--live-hairline);
+}
+
+.tarot-host-reading-details li[aria-current='true'] { background: #65414a4d; }
+
+@media (max-aspect-ratio: 3/4) {
+  .tarot-overlay-frame { width: 100%; }
+}
+
+@media (max-width: 390px) {
+  .tarot-host-table { padding: 8px; }
+  .tarot-host-progress progress { display: none; }
+  .tarot-host-card-count-5 .tarot-host-card { height: clamp(127px, 38cqw, 155px); }
+  .tarot-host-card-front { padding-inline: 2px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tarot-host-card-inner { transition: none; }
+}

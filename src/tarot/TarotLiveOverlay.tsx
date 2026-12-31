@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import TarotHostStage from './TarotHostStage';
 import { io, type Socket } from 'socket.io-client';
 import type { ClientToServerEvents, ServerToClientEvents } from '../../shared/types';
-import type { TarotSessionSnapshot } from '../../shared/tarot-types';
+import { TAROT_TOPIC_LABELS, type TarotSessionSnapshot } from '../../shared/tarot-types';
 import './tarot.css';
 
 type TarotSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
@@ -31,15 +31,21 @@ export default function TarotLiveOverlay() {
     <main className="tarot-live-overlay">
       <div className="tarot-overlay-frame">
         <header className="tarot-overlay-header">
-          <span className="tarot-overlay-symbol">✦</span>
-          <div><strong>TAROT LIVE</strong><small>{connected ? 'LIVE SIMULATION' : 'RECONNECTING...'}</small></div>
-          <span className={connected ? "tarot-overlay-live-dot online" : "tarot-overlay-live-dot"} />
+          <span className="tarot-overlay-symbol" aria-hidden="true">✦</span>
+          <strong>Madame Luna</strong>
+          <span className="tarot-overlay-connection" role="status">
+            <i className={connected ? 'online' : undefined} aria-hidden="true" />
+            {connected ? 'LIVE giả lập' : 'Đang kết nối'}
+          </span>
         </header>
 
         <section className={reading ? 'tarot-overlay-reading' : 'tarot-overlay-waiting'}>
           {reading && (
             <div className="tarot-overlay-viewer" aria-live="polite">
-              <small>{active ? 'Đang trải bài cho' : 'Lượt vừa hoàn tất'}</small>
+              <div className="tarot-overlay-viewer-meta">
+                <small>{active ? 'Đang trải bài cho' : 'Lượt vừa hoàn tất'}</small>
+                <span>{TAROT_TOPIC_LABELS[reading.topic]}</span>
+              </div>
               <h1>{reading.displayName}</h1>
               <p className="tarot-overlay-question">{reading.question}</p>
             </div>
@@ -55,7 +61,7 @@ export default function TarotLiveOverlay() {
             </div>
           )}
         </section>
-        <footer className="tarot-overlay-footer"><span>FREE 3 LÁ · PRIORITY 3 LÁ · PREMIUM 5 LÁ</span><span>NHÂN VẬT AI · GIẢI TRÍ</span></footer>
+        <footer className="tarot-overlay-footer">Nhân vật AI · Tarot giải trí</footer>
       </div>
     </main>
   );

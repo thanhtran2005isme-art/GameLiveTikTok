@@ -18,8 +18,11 @@ interface StageCue {
 
 function CardExplanation({ card }: { card: TarotReadingCard }) {
  return <>
-   <strong>{card.nameVi} · {card.orientationLabel}</strong>
-   <small>{card.positionLabel}</small>
+   <div className="tarot-explanation-heading">
+     <small>{card.positionLabel}</small>
+     <strong>{card.nameVi}</strong>
+     <span>{card.orientationLabel} · {card.keywords[0]}</span>
+   </div>
    <p><b>Ý nghĩa</b> {card.generalMeaning}</p>
    <p><b>Lý giải</b> {card.topicInterpretation}</p>
  </>;
@@ -131,10 +134,13 @@ export default function TarotHostStage({ reading, active, revealedCardCount }: T
        <TarotReaderCanvas motion={motion} index={cardIndex} count={reading?.cardCount ?? 3} replay={reading?.id}
          readMouth={speechCue ? mouth : null} placedSlots={placedSlots} readingSlot={readingSlot}
          cardFaces={reading?.cards} authorizedCardCount={target} />
-       <div className="luna-scene-label"><strong>Madame Luna</strong>{motion !== 'IDLE' && <small>{READER_MOTIONS[motion].label}</small>}</div>
+       {motion !== 'IDLE' && motion !== 'PRESENT' && (
+         <small className="luna-scene-label">{READER_MOTIONS[motion].label}</small>
+       )}
      </div>
      <div className="luna-voice-controls">
        <button type="button" className="tarot-button" aria-pressed={voiceEnabled} onClick={() => void toggleVoice()}>
+         <span aria-hidden="true">♪</span>
          {voiceEnabled ? 'Tắt giọng Lu Na' : 'Bật giọng Lu Na'}
        </button>
        {voiceState === 'loading' && <small role="status">Đang chuẩn bị giọng đọc…</small>}
@@ -145,7 +151,10 @@ export default function TarotHostStage({ reading, active, revealedCardCount }: T
         <div className="tarot-host-table">
           <div className="tarot-host-table-header">
             <span>{readingSlot === null ? 'Trải bài' : 'Đang đọc lá ' + (readingSlot + 1)}</span>
-            <strong aria-live="polite">{progress}/{reading.cardCount} lá đã lật</strong>
+            <div className="tarot-host-progress">
+              <progress value={progress} max={reading.cardCount} aria-label="Tiến độ lật bài" />
+              <strong aria-live="polite">{progress}/{reading.cardCount} lá đã lật</strong>
+            </div>
           </div>
           <div className={'tarot-host-card-grid tarot-host-card-count-' + reading.cardCount}>
             {cards.map((card, index) => {
@@ -158,13 +167,12 @@ export default function TarotHostStage({ reading, active, revealedCardCount }: T
                   key={card.position}
                 >
                   <div className="tarot-host-card-inner">
-                    <div className="tarot-host-card-back"><span>✦</span><small>{index + 1}</small></div>
+                    <div className="tarot-host-card-back" aria-hidden={revealed}><span aria-hidden="true">✦</span><small>Lá {index + 1}</small></div>
                     <div className={'tarot-host-card-front' + (card.orientation === 'REVERSED' ? ' is-reversed' : '')}>
                       {revealed && <img src={card.imagePath} alt={card.nameVi} />}
                       {revealed && <div className="tarot-host-card-caption">
-                        <small>{card.positionLabel}</small>
                         <strong>{card.nameVi}</strong>
-                        <span>{card.orientationLabel} · {card.keywords.slice(0, 2).join(' / ')}</span>
+                        <span>{card.orientationLabel}</span>
                       </div>}
                     </div>
                   </div>
@@ -187,7 +195,7 @@ export default function TarotHostStage({ reading, active, revealedCardCount }: T
           )}
           {!spokenCard && visibleCardCount >= reading.cardCount && (
             <div className="tarot-host-reading-summary">
-              <small>THÔNG ĐIỆP TỔNG HỢP</small>
+              <strong>Thông điệp tổng hợp</strong>
               <p>{reading.summary}</p>
               <p>{reading.advice}</p>
             </div>

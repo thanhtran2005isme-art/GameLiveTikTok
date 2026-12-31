@@ -24,6 +24,8 @@ npm run dev
 
 Capture the `/tarot-live` window in TikTok LIVE Studio. It is designed for a vertical 9:16 canvas.
 
+The live overlay serves Cormorant Garamond headings and Be Vietnam Pro reading text locally, with Vietnamese subsets included. The optional full explanations stay below the active-card panel.
+
 ## Product rules
 
 | Tier | Entry | Cards | Interpretation | Queue |

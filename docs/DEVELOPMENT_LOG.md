@@ -177,3 +177,9 @@
 - Expanded question-specific wording for relationship trust and conflict, career decisions, budgeting and debt, family connections, and personal habits.
 - Passed 120 tests, typecheck and the production build. Chrome decoded all 78 local artwork files.
 - On the production preview in Chrome Simulation Mode, completed a 3-card relationship reading and a 5-card career reading. Verified classic upright and reversed artwork in WebGL and on-screen cards, both explanation fields, complete voice playback, and synchronized highlighting through card five and the summary.
+
+## Madame Luna live overlay refresh
+
+- Redesigned the portrait overlay with a plum-and-gold frame, clearer reveal progress, and an expanded explanation panel that follows the spoken card. Cormorant Garamond and Be Vietnam Pro ship locally with Vietnamese glyphs and their license notices.
+- Restarted the main local web app on port 5173. In Chrome at 540 × 960, completed a three-card relationship reading and a five-card career reading. The fifth card was pointed at, highlighted and narrated in order. Its full explanation fit in the capture. At 390 px, all five cards stayed in one row without horizontal overflow.
+- Passed 120 tests, TypeScript typecheck and the production build. TikTok LIVE Studio capture remains pending.

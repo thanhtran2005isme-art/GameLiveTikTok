@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import type { ClientToServerEvents, ServerToClientEvents } from '../../shared/types';
-import { TAROT_TOPICS, type TarotReadingCard, type TarotSessionOperationResult, type TarotSessionSnapshot, type TarotTopic, type TarotTier } from '../../shared/tarot-types';
+import { TAROT_TOPICS, TAROT_TOPIC_LABELS as TOPIC_LABELS, type TarotReadingCard, type TarotSessionOperationResult, type TarotSessionSnapshot, type TarotTopic, type TarotTier } from '../../shared/tarot-types';
 
 type TarotSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 const EMPTY_SNAPSHOT: TarotSessionSnapshot = {
@@ -12,10 +12,6 @@ const EMPTY_SNAPSHOT: TarotSessionSnapshot = {
   activeReading: null, revealedCardCount: 0, completedCount: 0, lastCompletedReading: null,
 };
 
-const TOPIC_LABELS: Record<TarotTopic, string> = {
-  LOVE: 'Tình yêu', CAREER: 'Sự nghiệp', MONEY: 'Tài chính',
-  FAMILY: 'Gia đình', SELF: 'Bản thân', FUTURE: 'Tương lai',
-};
 const TIER_LABELS: Record<TarotTier, string> = { FREE: 'Miễn phí', PRIORITY: 'Ưu tiên', PREMIUM: 'Premium' };
 const GIFTS = [
   { coins: 1, label: 'Hoa hồng', tone: 'rose' },
