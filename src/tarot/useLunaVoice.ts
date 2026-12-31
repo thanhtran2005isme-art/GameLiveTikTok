@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { estimateKaraokeWords, karaokeWordAt, type LunaKaraokeCaption } from '../../shared/luna-karaoke';
 import type { LunaMouthPose } from './TarotReaderModel.js';
 
 type Cue = [start: number, end: number];
@@ -6,6 +7,7 @@ interface Playback {
   abort: AbortController;
   source?: AudioBufferSourceNode;
   mouth?: () => LunaMouthPose;
+  captionFrame?: number;
 }
 
 const CLOSED: LunaMouthPose = { jaw: 0, round: 0, wide: 0, seal: 0 };
@@ -59,17 +61,20 @@ export function useLunaVoice() {
   const [voiceState, setVoiceState] = useState<'idle' | 'loading' | 'playing'>('idle');
   const [voiceError, setVoiceError] = useState('');
   const [readingPart, setReadingPart] = useState<number | null>(null);
+  const [karaokeCaption, setKaraokeCaption] = useState<LunaKaraokeCaption | null>(null);
 
   const cancel = useCallback(() => {
     const playback = current.current;
     current.current = null;
     playback?.abort.abort();
+    if (playback?.captionFrame !== undefined) cancelAnimationFrame(playback.captionFrame);
     playback?.source?.stop();
   }, []);
   const stop = useCallback(() => {
     cancel();
     setVoiceState('idle');
     setReadingPart(null);
+    setKaraokeCaption(null);
   }, [cancel]);
   useEffect(() => () => {
     cancel();
@@ -92,6 +97,7 @@ export function useLunaVoice() {
   const play = useCallback(async (cue: string, lines: string[]) => {
     cancel();
     setReadingPart(null);
+    setKaraokeCaption(null);
     const ctx = context.current;
     if (ctx?.state !== 'running') {
       setVoiceError('Hãy bật giọng Lu Na để nghe.');
@@ -129,10 +135,28 @@ export function useLunaVoice() {
         source.connect(ctx.destination);
         const startsAt = ctx.currentTime + (index === 0 ? .04 : .09);
         playback.mouth = mouthTrack(ctx, buffer, startsAt, cues, clip.lines);
+        const tracks = cues.map(([start, end], i) => estimateKaraokeWords(clip.lines[i]!, buffer.getChannelData(0), buffer.sampleRate, start, end));
+        let lastLine = -1, lastWord = -1;
+        const updateCaption = () => {
+          if (current.current !== playback) return;
+          const time = ctx.currentTime - startsAt;
+          const line = cues.findIndex(([start, end]) => time >= start && time < end);
+          const word = line >= 0 ? karaokeWordAt(tracks[line]!, time) : -1;
+          if (line !== lastLine || word !== lastWord) {
+            lastLine = line; lastWord = word;
+            setKaraokeCaption(line >= 0 ? { text: clip.lines[line]!, wordIndex: word } : null);
+          }
+          playback.captionFrame = requestAnimationFrame(updateCaption);
+        };
         setVoiceState('playing');
         await new Promise<void>(resolve => {
-          source.onended = () => { source.disconnect(); resolve(); };
+          source.onended = () => {
+            if (playback.captionFrame !== undefined) cancelAnimationFrame(playback.captionFrame);
+            if (current.current === playback) setKaraokeCaption(null);
+            source.disconnect(); resolve();
+          };
           source.start(startsAt);
+          playback.captionFrame = requestAnimationFrame(updateCaption);
           if (bySentence) setReadingPart(index);
         });
       }
@@ -143,13 +167,15 @@ export function useLunaVoice() {
     } finally {
       if (current.current === playback) {
         current.current = null;
+        if (playback.captionFrame !== undefined) cancelAnimationFrame(playback.captionFrame);
         setVoiceState('idle');
         setReadingPart(null);
+        setKaraokeCaption(null);
       }
     }
   }, [cancel]);
 
   // An audio clock read by the renderer avoids remounting or restarting the gesture on playback events.
   const mouth = useCallback(() => current.current?.mouth?.() ?? CLOSED, []);
-  return { enable, play, stop, mouth, voiceState, voiceError, readingPart };
+  return { enable, play, stop, mouth, voiceState, voiceError, readingPart, karaokeCaption };
 }

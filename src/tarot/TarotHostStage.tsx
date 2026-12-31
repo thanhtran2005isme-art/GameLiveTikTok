@@ -3,6 +3,7 @@ import { TAROT_TOPIC_LABELS, type TarotAutoAck, type TarotAutoStep, type TarotRe
 import { lunaGreetingLines, lunaReadingParts } from '../../shared/luna-voice';
 import TarotReaderCanvas from './TarotReaderCanvas';
 import { DEAL_REVEAL_MS, READER_MOTIONS, type ReaderMotion } from './TarotReaderModel.js';
+import LunaKaraokeText from './LunaKaraokeText';
 import { useLunaVoice } from './useLunaVoice';
 
 interface TarotHostStageProps {
@@ -38,7 +39,7 @@ function CardExplanation({ card }: { card: TarotReadingCard }) {
 
 export default function TarotHostStage({ reading, active, revealedCardCount, connected, waitingCount, autoMode = false, autoStep, canAcknowledge, onStepDone, onVoiceReady, autoStatus }: TarotHostStageProps) {
  const [voiceEnabled, setVoiceEnabled] = useState(false);
- const { enable, play, stop, mouth, voiceState, voiceError, readingPart } = useLunaVoice();
+ const { enable, play, stop, mouth, voiceState, voiceError, readingPart, karaokeCaption } = useLunaVoice();
  const cardCount = reading?.cardCount ?? 0;
  const [cue, setCue] = useState<StageCue>({ motion: active ? 'GREET' : 'IDLE', cardIndex: 0 });
  const [flipped, setFlipped] = useState(active ? 0 : cardCount);
@@ -144,6 +145,7 @@ export default function TarotHostStage({ reading, active, revealedCardCount, con
  const progress = visibleCardCount;
  const settled = progress === cardCount && cardCount > 0;
  const closingCaption = settled ? voiceParts.find(part => part.section === 'summary') : undefined;
+ const greetingCaption = speechCue === 'GREET' ? karaokeCaption : null;
  const caption = currentPhrase ?? (speechCue === 'PRESENT' ? undefined : closingCaption);
  const captionLabel = caption?.section === 'meaning' ? 'Ý nghĩa'
    : caption?.section === 'interpretation' ? 'Lý giải'
@@ -193,12 +195,13 @@ export default function TarotHostStage({ reading, active, revealedCardCount, con
                  <div className="tarot-caption-heading">
                    <span>{spokenCard ? 'Lá ' + spokenCard.position : captionLabel ?? 'Trải bài'}</span>
                    <strong>{spokenCard ? spokenCard.nameVi : caption ? 'Thông điệp của trải bài'
-                     : settled ? 'Đang chuẩn bị lời đọc' : 'Đang mở bài'}</strong>
+                     : greetingCaption ? 'Lu Na chào con' : settled ? 'Đang chuẩn bị lời đọc' : 'Đang mở bài'}</strong>
                    {spokenCard && <small>{spokenCard.orientationLabel}</small>}
                  </div>
-                 {caption && <p>
+                 {greetingCaption && <p className="luna-karaoke-caption"><LunaKaraokeText text={greetingCaption.text} caption={greetingCaption} /></p>}
+                 {!greetingCaption && caption && <p className="luna-karaoke-caption">
                    {spokenCard && caption.section !== 'intro' && <b>{captionLabel} </b>}
-                   {caption.text}
+                   <LunaKaraokeText text={caption.text} caption={speechCue === 'PRESENT' ? karaokeCaption : null} />
                  </p>}
                </div>
              </>

@@ -514,3 +514,16 @@ html:has(.tarot-live-overlay) { scrollbar-width: none; }
 @media (prefers-reduced-motion: reduce) {
   .tarot-host-card-inner, .tarot-host-card-art { transition: none; }
 }
+
+/* Karaoke is driven by the decoded audio clock, not a CSS timer. No layout-changing font weight. */
+.luna-karaoke-text .luna-karaoke-current {
+  color: #211708;
+  background: #ffe082;
+  border-radius: .14em;
+  box-shadow: 0 0 .45em #ffd35b70;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.luna-karaoke-text .luna-karaoke-read { color: #f5d98c; }
+.luna-karaoke-preview { color:#fff7e6; background:#241c30; border:1px solid #a58a57; border-radius:10px; padding:16px; font-size:20px; line-height:1.6; }
+.luna-karaoke-caption { line-height:1.42; }

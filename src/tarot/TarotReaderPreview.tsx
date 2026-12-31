@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import TarotReaderCanvas from './TarotReaderCanvas';
 import { READER_MOTIONS, exportReaderGLB, type ReaderMotion } from './TarotReaderModel.js';
 import { LUNA_GREETING_LINES, LUNA_SAMPLE_LINES } from '../../shared/luna-voice';
+import LunaKaraokeText from './LunaKaraokeText';
 import { useLunaVoice } from './useLunaVoice';
 import './tarot.css';
 
@@ -116,6 +117,7 @@ export default function TarotReaderPreview() {
         </div>
       </section>
       {voice.voiceState !== 'idle' && <p role="status">{voice.voiceState === 'loading' ? 'Đang chuẩn bị giọng Lu Na…' : 'Lu Na đang nói'}</p>}
+      {voice.karaokeCaption && <p className="luna-karaoke-preview"><LunaKaraokeText text={voice.karaokeCaption.text} caption={voice.karaokeCaption}/></p>}
       {(voice.voiceError || message) && <p role="status">{voice.voiceError || message}</p>}
     </main>
   );
