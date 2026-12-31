@@ -458,6 +458,9 @@ export class TarotTikTokAdapter {
   }
 
   private record(event: TarotTikTokEvent): void {
+    // A replay after the transport cache expires must not duplicate React feed keys.
+    const existing = this.events.findIndex(item => item.id === event.id);
+    if (existing >= 0) this.events.splice(existing, 1);
     this.events.unshift(event);
     if (this.events.length > MAX_EVENTS) this.events.length = MAX_EVENTS;
     this.status = {

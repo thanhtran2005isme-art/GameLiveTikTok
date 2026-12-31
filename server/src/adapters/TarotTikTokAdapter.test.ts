@@ -211,6 +211,7 @@ test('P4.3 streaks are credited once even after TTL and reconnect; distinct non-
     assert.equal(x.session.getSnapshot().queue.paidQueue[0]?.giftCoins,5);
     x.advance(130000);
     assert.equal(x.gift('123',{groupId:'combo1',repeatCount:5})?.status,'DUPLICATE');
+    assert.equal(new Set(x.adapter.getSnapshot().recentEvents.map(e => e.id)).size, x.adapter.getSnapshot().recentEvents.length);
     await x.adapter.disconnect(); await x.adapter.connect('tarot.host');
     assert.equal(x.gift('123',{groupId:'combo1',repeatCount:5})?.status,'DUPLICATE');
     x.gift('123',{groupId:'0',giftDetails:{giftType:2,diamondCount:1}});
@@ -255,5 +256,18 @@ test('P4.3 real gifts preserve two paid then one free fairness', async () => {
       x.session.finishActive();
     }
     assert.deepEqual(order,['tiktok:456','tiktok:789','tiktok:999','tiktok:123']);
+  } finally { await x.adapter.disconnect(); }
+});
+
+
+test('P4.3 accepts legacy gift payload and rejects non-streak without message ID', async () => {
+  const x = liveGiftFixture();
+  await x.adapter.connect('tarot.host');
+  try {
+    x.chat('123');
+    const legacy = { giftDetails: undefined, gift: { id: '5655', type: 2, name: 'Rose', diamond_count: '5' }, giftId: undefined, repeatCount: undefined, combo_count: '2', groupId: '0' };
+    assert.equal(x.gift('123',{...legacy,common:{roomId:'room-42'}})?.status,'REJECTED');
+    assert.equal(x.gift('123',legacy)?.tier,'PREMIUM');
+    assert.equal(x.session.getSnapshot().queue.paidQueue[0]?.giftCoins,10);
   } finally { await x.adapter.disconnect(); }
 });
