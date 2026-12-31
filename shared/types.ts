@@ -224,3 +224,72 @@ export interface InterServerEvents {}
 export interface SocketData {}
 
 export const MAX_VISIBLE_PLAYERS = 6;
+
+export type TarotTikTokConnectionState = 'DISCONNECTED' | 'CONNECTING' | 'CONNECTED' | 'RECONNECTING' | 'ERROR';
+export type TarotTikTokEventKind = 'CHAT' | 'GIFT' | 'MEMBER' | 'VIEWERS' | 'LIKE' | 'FOLLOW' | 'SHARE';
+
+export interface TarotTikTokUser {
+  id: string | null;
+  username: string | null;
+  nickname: string;
+  avatarUrl: string | null;
+}
+
+export interface TarotTikTokGift {
+  giftId: string | null;
+  name: string;
+  diamondCount: number | null;
+  repeatCount: number;
+  totalDiamonds: number | null;
+}
+
+export interface TarotTikTokEvent {
+  id: string;
+  kind: TarotTikTokEventKind;
+  user: TarotTikTokUser | null;
+  text: string;
+  gift?: TarotTikTokGift;
+  createdAt: number;
+}
+
+export interface TarotTikTokViewer extends TarotTikTokUser {
+  firstSeenAt: number;
+  lastSeenAt: number;
+  lastActivity: TarotTikTokEventKind;
+  comments: number;
+  gifts: number;
+  diamonds: number;
+}
+
+export interface TarotTikTokStatus {
+  state: TarotTikTokConnectionState;
+  username: string | null;
+  roomId: string | null;
+  viewerCount: number;
+  connectedAt: number | null;
+  lastEventAt: number | null;
+  lastEventType: TarotTikTokEventKind | null;
+  lastError: string | null;
+  eventsReceived: number;
+  commentsReceived: number;
+  giftsReceived: number;
+  membersJoined: number;
+  likesReceived: number;
+  followsReceived: number;
+  sharesReceived: number;
+  duplicateEvents: number;
+  reconnectAttempt: number;
+  nextReconnectAt: number | null;
+}
+
+export interface TarotTikTokSnapshot {
+  status: TarotTikTokStatus;
+  recentEvents: TarotTikTokEvent[];
+  recentViewers: TarotTikTokViewer[];
+}
+
+export interface TarotTikTokControlResult {
+  accepted: boolean;
+  message: string;
+  snapshot: TarotTikTokSnapshot;
+}
