@@ -11,6 +11,7 @@ export interface TikTokLiveConnection {
   connect(): Promise<unknown>;
   disconnect(): Promise<void>;
   roomId?: unknown;
+  fetchRoomInfo?(roomId?: string): Promise<unknown>;
 }
 
 export type TikTokConnectionFactory = (

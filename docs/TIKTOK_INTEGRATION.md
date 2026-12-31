@@ -108,3 +108,7 @@ P4.5 local persistence: Node 22.13+ (22.x) or 24+ built-in node:sqlite. Runtime 
 ### P4.6 realtime diagnostics
 
 Dashboard separates chat/gift/all feeds (80 each), labels session counters, counts completed valid gift items and reported diamond units separately from event count, and shows freshness/source of viewer statistics and last event age. Initial room data cannot overwrite a pushed viewer count received during connect. Viewer count follows TikTok roomUser packets, not join counts; a 30s stale label is a diagnostic threshold, not a guarantee of delivery. Combo credit still occurs only on final packets. Screenshots from a public room establish connectivity but not exact count parity or latency. No change to queue, database or connector version.
+
+### P4.6 viewer count fallback
+
+When the latest viewer statistic is at least 20 seconds old, the adapter calls the pinned connector's documented fetchRoomInfo(roomId) method, at most once per interval with exponential failure backoff up to 120 seconds. It accepts only current-viewer fields (not cumulative visits), rejects a mismatched room, ignores late results after disconnect or a newer WebSocket statistic, and does not count HTTP refreshes as live chat events. Dashboard labels WebSocket vs room-statistics source and keeps the last known value with a warning when polling fails. No reconnect or gift logic changes. Actual provider freshness and agreement with TikTok web remain to be verified in a live room.

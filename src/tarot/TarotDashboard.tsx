@@ -14,7 +14,7 @@ const EMPTY_SNAPSHOT: TarotSessionSnapshot = {
 
 const EMPTY_TIKTOK: TarotTikTokSnapshot = {
   status: {
-    state: 'DISCONNECTED', username: null, roomId: null, viewerCount: 0, viewerUpdatedAt: null, viewerCountSource: null, connectedAt: null,
+    state: 'DISCONNECTED', username: null, roomId: null, viewerCount: 0, viewerUpdatedAt: null, viewerCountSource: null, viewerRefreshError: null, connectedAt: null,
     lastEventAt: null, lastEventType: null, lastError: null, eventsReceived: 0,
     commentsReceived: 0, requestsQueued: 0, commentsIgnored: 0, requestsRejected: 0, giftsReceived: 0, giftItemsReceived: 0, giftDiamondsReceived: 0, giftsApplied: 0, giftsRejected: 0, membersJoined: 0, likesReceived: 0,
     followsReceived: 0, sharesReceived: 0, duplicateEvents: 0, reconnectAttempt: 0, nextReconnectAt: null,
@@ -320,11 +320,12 @@ export default function TarotDashboard() {
         </div>
         {tiktokSnapshot.status.lastError && <p className="tarot-tiktok-error">{tiktokSnapshot.status.lastError}</p>}
         <div className="tarot-tiktok-metrics">
-          <div><small>ĐANG XEM · TIKTOK</small><strong>{tiktokSnapshot.status.viewerUpdatedAt === null ? '—' : tiktokSnapshot.status.viewerCount.toLocaleString('vi-VN')}</strong><small>{viewerAge === null ? 'Chưa nhận thống kê' : (viewerFresh ? '' : 'Số liệu cũ · ') + viewerAge + ' giây trước · ' + (tiktokSnapshot.status.viewerCountSource === 'ROOM_USER' ? 'LIVE' : 'Khi kết nối')}</small></div>
+          <div><small>ĐANG XEM · TIKTOK</small><strong>{tiktokSnapshot.status.viewerUpdatedAt === null ? '—' : tiktokSnapshot.status.viewerCount.toLocaleString('vi-VN')}</strong><small>{viewerAge === null ? 'Chưa nhận thống kê' : (viewerFresh ? '' : 'Số liệu cũ · ') + viewerAge + ' giây trước · ' + (tiktokSnapshot.status.viewerCountSource === 'ROOM_USER' ? 'WebSocket' : tiktokSnapshot.status.viewerCountSource === 'ROOM_INFO' ? 'Thống kê phòng' : 'Khi kết nối')}</small></div>
           <div><small>COMMENT TỪ KHI KẾT NỐI</small><strong>{tiktokSnapshot.status.commentsReceived.toLocaleString('vi-VN')}</strong></div>
           <div><small>MÓN QUÀ ĐÃ CHỐT</small><strong>{tiktokSnapshot.status.giftItemsReceived.toLocaleString('vi-VN')}</strong><small>{tiktokSnapshot.status.giftsReceived} sự kiện · {tiktokSnapshot.status.giftDiamondsReceived} đơn vị quà</small></div>
           <div><small>LƯỢT VÀO LIVE</small><strong>{tiktokSnapshot.status.membersJoined.toLocaleString('vi-VN')}</strong></div>
         </div>
+        {tiktokSnapshot.status.viewerRefreshError && <p className="tarot-simulator-note">{tiktokSnapshot.status.viewerRefreshError}</p>}
         <div className="tarot-tiktok-feed-heading">
           <strong>Sự kiện LIVE gần đây</strong>
           <small>{tiktokSnapshot.status.roomId ? 'Room ID: ' + tiktokSnapshot.status.roomId : 'Chưa có phòng LIVE'}</small>

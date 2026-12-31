@@ -290,7 +290,8 @@ export interface TarotTikTokStatus {
   roomId: string | null;
   viewerCount: number;
   viewerUpdatedAt: number | null;
-  viewerCountSource: 'INITIAL' | 'ROOM_USER' | null;
+  viewerCountSource: 'INITIAL' | 'ROOM_USER' | 'ROOM_INFO' | null;
+  viewerRefreshError: string | null;
   connectedAt: number | null;
   lastEventAt: number | null;
   lastEventType: TarotTikTokEventKind | null;

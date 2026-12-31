@@ -17,6 +17,8 @@ import { parseTarotComment } from '../tarot/TarotCommentParser.js';
 import { writeLog } from '../observability/logger.js';
 
 type RecordValue = Record<string, unknown>;
+const VIEWER_POLL_MS = 20_000;
+const VIEWER_MAX_BACKOFF_MS = 120_000;
 const MAX_EVENTS = 80;
 const MAX_VIEWERS = 50;
 const MAX_SEEN = 5_000;
@@ -102,7 +104,7 @@ function eventId(kind: TarotTikTokEventKind, payload: RecordValue, user: TarotTi
 }
 function initialStatus(): TarotTikTokStatus {
   return {
-    state: 'DISCONNECTED', username: null, roomId: null, viewerCount: 0, viewerUpdatedAt: null, viewerCountSource: null, connectedAt: null,
+    state: 'DISCONNECTED', username: null, roomId: null, viewerCount: 0, viewerUpdatedAt: null, viewerCountSource: null, viewerRefreshError: null, connectedAt: null,
     lastEventAt: null, lastEventType: null, lastError: null, eventsReceived: 0,
     commentsReceived: 0, requestsQueued: 0, commentsIgnored: 0, requestsRejected: 0, giftsReceived: 0, giftItemsReceived: 0, giftDiamondsReceived: 0, giftsApplied: 0, giftsRejected: 0, membersJoined: 0, likesReceived: 0,
     followsReceived: 0, sharesReceived: 0, duplicateEvents: 0,
@@ -122,9 +124,14 @@ function safeError(error: unknown): { name: string; message: string } {
   return { name, message: 'Không kết nối được TikTok LIVE. Kiểm tra username, trạng thái LIVE và mạng.' };
 }
 function initialViewerCount(state: unknown): number | null {
-  const root = record(state), roomInfo = record(root.roomInfo), data = record(roomInfo.data);
-  const stats = record(roomInfo.stats ?? data.stats ?? data.roomStats);
-  return count(stats.user_count ?? stats.userCount ?? stats.viewerCount ?? roomInfo.user_count ?? roomInfo.viewerCount ?? data.user_count);
+  const root = record(state), roomInfo = record(root.roomInfo ?? root), data = record(roomInfo.data);
+  for (const source of [record(data.stats), record(data.roomStats), data, record(roomInfo.stats), roomInfo]) {
+    for (const field of ['user_count', 'userCount', 'viewerCount', 'viewer_count']) {
+      const value = count(source[field]);
+      if (value !== null) return value;
+    }
+  }
+  return null;
 }
 
 export interface TarotTikTokAdapterOptions {
@@ -142,6 +149,11 @@ export class TarotTikTokAdapter {
   private generation = 0;
   private connection: TikTokLiveConnection | undefined;
   private reconnectTimer: ReturnType<typeof setTimeout> | undefined;
+  private viewerTimer: ReturnType<typeof setInterval> | undefined;
+  private viewerPoll: object | null = null;
+  private viewerRevision = 0;
+  private nextViewerPollAt = 0;
+  private viewerPollDelay = VIEWER_POLL_MS;
   private readonly seen = new Map<string, number>();
   private readonly lastAcceptedComment = new Map<string, number>();
   private readonly events: TarotTikTokEvent[] = [];
@@ -209,6 +221,7 @@ export class TarotTikTokAdapter {
   private async stopCurrentConnection(): Promise<void> {
     this.active = false;
     this.clearReconnect();
+    this.stopViewerPolling();
     const old = this.connection;
     this.connection = undefined;
     if (old) await old.disconnect().catch(() => undefined);
@@ -229,7 +242,7 @@ export class TarotTikTokAdapter {
       }
       this.connection = connection;
       // Initial room metadata must not overwrite a fresher pushed statistic.
-      this.status = { ...this.status, viewerUpdatedAt: null, viewerCountSource: null };
+      this.status = { ...this.status, viewerUpdatedAt: null, viewerCountSource: null, viewerRefreshError: null };
       this.attach(connection, generation);
       const state = await connection.connect();
       if (!this.isCurrent(connection, generation)) return;
@@ -243,6 +256,7 @@ export class TarotTikTokAdapter {
         reconnectAttempt: 0, nextReconnectAt: null, lastError: null,
       };
       this.emitSnapshot();
+      this.startViewerPolling();
       writeLog('info', 'tarot.tiktok.connected', { username: this.status.username, roomId: this.status.roomId ?? 'unknown' });
     } catch (error) {
       if (connection && this.connection === connection) {
@@ -271,6 +285,7 @@ export class TarotTikTokAdapter {
     connection.on('disconnected', payload => {
       if (!this.isCurrent(connection, generation)) return;
       this.connection = undefined;
+      this.stopViewerPolling();
       if (!this.active) return;
       const code = count(record(payload).code);
       this.scheduleReconnect(generation, code === null ? 'WebSocket TikTok bị ngắt.' : 'WebSocket TikTok bị ngắt (mã ' + code + ').');
@@ -280,6 +295,7 @@ export class TarotTikTokAdapter {
       this.active = false;
       this.connection = undefined;
       this.clearReconnect();
+      this.stopViewerPolling();
       this.status = { ...this.status, state: 'DISCONNECTED', nextReconnectAt: null, lastError: 'Buổi LIVE đã kết thúc hoặc bị tạm dừng.' };
       this.emitSnapshot();
     });
@@ -414,10 +430,62 @@ export class TarotTikTokAdapter {
     this.record({ id, kind: 'MEMBER', user, text: 'Đã tham gia LIVE', createdAt: this.now() });
   }
 
+  private startViewerPolling(): void {
+    this.stopViewerPolling();
+    if (!this.connection?.fetchRoomInfo) return;
+    this.nextViewerPollAt = this.now() + VIEWER_POLL_MS;
+    this.viewerTimer = setInterval(() => { void this.refreshViewerCount(); }, 5_000);
+    this.viewerTimer.unref?.();
+  }
+
+  private stopViewerPolling(): void {
+    if (this.viewerTimer) clearInterval(this.viewerTimer);
+    this.viewerTimer = undefined;
+    this.viewerPoll = null;
+    this.viewerPollDelay = VIEWER_POLL_MS;
+    this.nextViewerPollAt = 0;
+  }
+
+  /** Fallback only when the pushed viewer statistic is stale. Never reconnect or credit gifts here. */
+  async refreshViewerCount(): Promise<void> {
+    const connection = this.connection, generation = this.generation, roomId = this.status.roomId;
+    if (!connection?.fetchRoomInfo || !roomId || !this.isCurrent(connection, generation) ||
+        this.status.state !== 'CONNECTED' || this.viewerPoll || this.now() < this.nextViewerPollAt ||
+        (this.status.viewerUpdatedAt !== null && this.now() - this.status.viewerUpdatedAt < VIEWER_POLL_MS)) return;
+    const token = {}, revision = this.viewerRevision;
+    this.viewerPoll = token;
+    try {
+      const info = await connection.fetchRoomInfo(roomId);
+      if (this.viewerPoll !== token || !this.isCurrent(connection, generation) || this.status.roomId !== roomId) return;
+      if (revision !== this.viewerRevision) return; // A fresh push arrived while HTTP was in flight.
+      const root = record(info), data = record(root.data);
+      const returnedRoomId = identifier(data.id_str, data.roomId, data.room_id, root.roomId, root.room_id);
+      if (returnedRoomId && returnedRoomId !== roomId) throw Error('Room mismatch');
+      const viewerCount = initialViewerCount(info);
+      if (viewerCount === null) throw Error('Missing current viewer count');
+      this.status = { ...this.status, viewerCount, viewerUpdatedAt: this.now(), viewerCountSource: 'ROOM_INFO', viewerRefreshError: null };
+      this.viewerPollDelay = VIEWER_POLL_MS;
+      this.emitSnapshot();
+    } catch {
+      if (this.viewerPoll !== token || !this.isCurrent(connection, generation) || revision !== this.viewerRevision) return;
+      this.viewerPollDelay = Math.min(this.viewerPollDelay * 2, VIEWER_MAX_BACKOFF_MS);
+      this.status = { ...this.status, viewerRefreshError: 'Chưa lấy được thống kê phòng; giữ số liệu gần nhất.' };
+      this.emitSnapshot();
+    } finally {
+      if (this.viewerPoll === token) {
+        this.viewerPoll = null;
+        this.nextViewerPollAt = this.now() + this.viewerPollDelay;
+      }
+    }
+  }
+
   private handleRoomUser(value: unknown): void {
     const payload = record(value), viewerCount = count(payload.viewerCount ?? payload.viewer_count ?? payload.viewers);
     if (viewerCount === null) return;
-    this.status = { ...this.status, viewerCount, viewerUpdatedAt: this.now(), viewerCountSource: 'ROOM_USER', lastEventAt: this.now(), lastEventType: 'VIEWERS', eventsReceived: this.status.eventsReceived + 1 };
+    this.viewerRevision++;
+    this.viewerPollDelay = VIEWER_POLL_MS;
+    this.nextViewerPollAt = this.now() + VIEWER_POLL_MS;
+    this.status = { ...this.status, viewerCount, viewerUpdatedAt: this.now(), viewerCountSource: 'ROOM_USER', viewerRefreshError: null, lastEventAt: this.now(), lastEventType: 'VIEWERS', eventsReceived: this.status.eventsReceived + 1 };
     this.emitSnapshot();
   }
 

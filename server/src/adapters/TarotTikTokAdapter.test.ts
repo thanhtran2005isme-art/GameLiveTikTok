@@ -312,3 +312,62 @@ test('initial room info never overwrites a newer push during connect', async () 
     assert.equal(result.snapshot.status.viewerCountSource,'ROOM_USER');
   } finally { await adapter.disconnect(); }
 });
+
+test('viewer fallback refreshes stale initial count without pretending it is a websocket event', async () => {
+  let now = 1000, calls = 0;
+  class PollConnection extends FakeConnection {
+    async fetchRoomInfo(roomId?: string) {
+      assert.equal(roomId, 'room-42'); calls++;
+      return { data: { id_str: 'room-42', stats: { user_count: '22', total_user: 5000 } } };
+    }
+  }
+  const connection = new PollConnection();
+  const adapter = new TarotTikTokAdapter(() => connection, undefined, { now: () => now });
+  await adapter.connect('tarot.host');
+  try {
+    await adapter.refreshViewerCount(); assert.equal(calls, 0);
+    now += 20000;
+    await adapter.refreshViewerCount();
+    const s = adapter.getSnapshot().status;
+    assert.equal(s.viewerCount, 22); assert.equal(s.viewerCountSource, 'ROOM_INFO');
+    assert.equal(s.viewerUpdatedAt, now); assert.equal(s.lastEventAt, null);
+    assert.equal(s.eventsReceived, 0); assert.equal(calls, 1);
+    await adapter.refreshViewerCount(); assert.equal(calls, 1);
+    now += 10000; connection.emit('roomUser', { viewerCount: 23 });
+    now += 10000; await adapter.refreshViewerCount(); assert.equal(calls, 1);
+  } finally { await adapter.disconnect(); }
+});
+
+test('viewer fallback ignores response after fresh push, disconnect and missing data; retries with backoff', async () => {
+  let now = 1000, calls = 0;
+  let resolvePoll: (value: unknown) => void = () => {};
+  class PollConnection extends FakeConnection {
+    fetchRoomInfo(): Promise<unknown> {
+      calls++; return new Promise(resolve => { resolvePoll = resolve; });
+    }
+  }
+  const connection = new PollConnection();
+  const adapter = new TarotTikTokAdapter(() => connection, undefined, { now: () => now });
+  await adapter.connect('tarot.host');
+  try {
+    now += 20000;
+    const first = adapter.refreshViewerCount();
+    await adapter.refreshViewerCount(); assert.equal(calls, 1);
+    connection.emit('roomUser', { viewerCount: 25 });
+    resolvePoll({ data: { user_count: 19 } }); await first;
+    assert.equal(adapter.getSnapshot().status.viewerCount, 25);
+    now += 20000;
+    const missing = adapter.refreshViewerCount();
+    resolvePoll({ data: { stats: { total_user: 10000 } } }); await missing;
+    assert.equal(adapter.getSnapshot().status.viewerCount, 25);
+    assert.ok(adapter.getSnapshot().status.viewerRefreshError);
+    now += 20000; await adapter.refreshViewerCount(); assert.equal(calls, 2);
+    now += 20000;
+    const last = adapter.refreshViewerCount();
+    assert.equal(calls, 3);
+    await adapter.disconnect();
+    resolvePoll({ data: { user_count: 99 } }); await last;
+    assert.equal(adapter.getSnapshot().status.viewerCount, 25);
+    await adapter.refreshViewerCount(); assert.equal(calls, 3);
+  } finally { await adapter.disconnect(); }
+});
