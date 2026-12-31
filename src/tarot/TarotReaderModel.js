@@ -5,6 +5,7 @@ import { loadReaderPortrait } from './TarotReaderPortrait.js';
 import { loadMrsClausReader } from './TarotReaderMrsClaus.js';
 import { addReaderRoom, animateFlames, castReaderShadows, lightReader } from './TarotReaderSet.js';
 import { poseReader, READER_MOTIONS } from './TarotReaderMotion.js';
+import { settledCardPose } from './TarotReaderChoreography.js';
 
 export { DEAL_MS, DEAL_REVEAL_MS, READER_MOTIONS, poseReader } from './TarotReaderMotion.js';
 export { ARM_LENGTHS, CARD_SIZE } from './TarotReaderSculpt.js';
@@ -65,6 +66,19 @@ export function mountTarotReader(canvas, onError, onReady) {
   const mounted = performance.now();
   let motion = 'IDLE', started = mounted, index = 0, count = 3;
   let readMouth = null;
+  let spread = [], spreadSize = 3, tableCards = [];
+
+  function updateTableCards() {
+    tableCards.forEach((card, slot) => {
+      card.visible = spread.includes(slot) && !(motion === 'DEAL' && slot === index);
+      if (card.visible) {
+        const { center, rotation } = settledCardPose(slot, spreadSize);
+        card.position.copy(center);
+        if (spreadSize === 5 && slot >= 3) card.position.y += .003;
+        card.quaternion.copy(rotation);
+      }
+    });
+  }
 
   const mountModel = (reader, variant) => {
     if (disposed) {
@@ -75,6 +89,11 @@ export function mountTarotReader(canvas, onError, onReady) {
     castReaderShadows(model);
     animatedNodes = getAnimatedNodes(model);
     scene.add(model.root);
+    if (model.shufflePapers) {
+      tableCards = Array.from({ length: 5 }, () => model.drawn.clone());
+      scene.add(...tableCards);
+      updateTableCards();
+    }
     onReady(variant);
   };
   loadMrsClausReader(assetRequest.signal).then(reader => mountModel(reader, 'mrs-claus')).catch(async error => {
@@ -139,6 +158,11 @@ export function mountTarotReader(canvas, onError, onReady) {
     setVoice(next) {
       readMouth = next;
     },
+    setSpread(slots, total) {
+      spread = slots;
+      spreadSize = total;
+      updateTableCards();
+    },
     setMotion(next, nextIndex = 0, nextCount = 3) {
       transition = animatedNodes.map(node => ({
         node, position: node.position.clone(), quaternion: node.quaternion.clone(), scale: node.scale.clone(),
@@ -148,6 +172,7 @@ export function mountTarotReader(canvas, onError, onReady) {
       index = nextIndex;
       count = nextCount;
       started = performance.now();
+      updateTableCards();
     },
     dispose() {
       disposed = true;
@@ -163,7 +188,7 @@ export function mountTarotReader(canvas, onError, onReady) {
 }
 
 function getAnimatedNodes(model) {
-  const props = [model.body, model.deck, model.packet, model.drawn];
+  const props = [model.body, model.deck, model.packet, model.drawn, ...(model.shufflePapers ?? [])];
   if (model.animatedNodes) return [...props, ...model.animatedNodes];
   const arms = [model.left, model.right];
   return [
@@ -178,6 +203,7 @@ function getAnimatedNodes(model) {
 export async function exportReaderGLB(cardIndex = 1, cardCount = 3) {
   const model = await loadMrsClausReader();
   const nodes = getAnimatedNodes(model);
+  const visibleProps = new Set([model.deck, model.packet, model.drawn, ...model.shufflePapers]);
   const props = [
     ['position', THREE.VectorKeyframeTrack, 3],
     ['quaternion', THREE.QuaternionKeyframeTrack, 4],
@@ -200,11 +226,12 @@ export async function exportReaderGLB(cardIndex = 1, cardCount = 3) {
       const values = channels.map(() => []);
       for (const second of times) {
         poseReader(model, motion, second, cardIndex, cardCount, motion === 'IDLE' ? second : second + .9);
-        // glTF has no visibility track. Scale the prop down during hidden frames.
-        for (const prop of [model.packet, model.drawn]) prop.scale.setScalar(prop.visible ? 1 : .0001);
         channels.forEach(({ node, property }, i) => {
           const value = node[property];
-          values[i].push(...(Array.isArray(value) ? value : value.toArray()));
+          // glTF has no visibility track. Sample an almost-zero scale during hidden frames.
+          const sample = property === 'scale' && visibleProps.has(node) && !node.visible ? [.0001, .0001, .0001] :
+            Array.isArray(value) ? value : value.toArray();
+          values[i].push(...sample);
         });
       }
       return { clip, seconds, times, values };
@@ -218,9 +245,11 @@ export async function exportReaderGLB(cardIndex = 1, cardCount = 3) {
         ? [new Track(node.name + '.' + property, times, values[i])]
         : [])));
     poseReader(model, 'IDLE', 0);
-    for (const prop of [model.packet, model.drawn]) {
-      prop.visible = true;
-      prop.scale.setScalar(.0001);
+    for (const prop of visibleProps) {
+      if (!prop.visible) {
+        prop.visible = true;
+        prop.scale.setScalar(.0001);
+      }
     }
     model.root.updateMatrixWorld(true);
     return await new GLTFExporter().parseAsync(model.root, { binary: true, trs: true, animations: clips, onlyVisible: false });

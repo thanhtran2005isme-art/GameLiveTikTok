@@ -13,6 +13,7 @@ export default function TarotReaderPreview() {
   const [portraitCamera, setPortraitCamera] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [message, setMessage] = useState('');
+  const [placedSlots, setPlacedSlots] = useState<number[]>([]);
   const [narrating, setNarrating] = useState(false);
   const voice = useLunaVoice();
   const requestId = useRef(0);
@@ -21,10 +22,13 @@ export default function TarotReaderPreview() {
   useEffect(() => {
     if (motion === 'IDLE' || narrating) return;
     const timer = window.setTimeout(() => {
+      if (motion === 'DEAL') {
+        setPlacedSlots(previous => previous.includes(playback.index) ? previous : [...previous, playback.index]);
+      }
       setPlayback(previous => ({ ...previous, motion: 'IDLE' }));
     }, READER_MOTIONS[motion].duration);
     return () => window.clearTimeout(timer);
-  }, [motion, playback.replay, narrating]);
+  }, [motion, playback.index, playback.replay, narrating]);
 
   function begin(next: ReaderMotion) {
     setPlayback(previous => ({ motion: next, index, replay: previous.replay + 1 }));
@@ -34,6 +38,7 @@ export default function TarotReaderPreview() {
     requestId.current++;
     voice.stop();
     setNarrating(false);
+    if (next === 'SHUFFLE') setPlacedSlots([]);
     begin(next);
   }
 
@@ -78,7 +83,8 @@ export default function TarotReaderPreview() {
         </div>
         <a className="tarot-button luna-light-button" href="/tarot-live">Mở khung LIVE ↗</a>
       </header>
-      <TarotReaderCanvas {...playback} count={5} portraitCamera={portraitCamera} readMouth={narrating ? voice.mouth : null} />
+      <TarotReaderCanvas {...playback} count={5} portraitCamera={portraitCamera}
+        readMouth={narrating ? voice.mouth : null} placedSlots={placedSlots} />
       <section className="luna-preview-controls" aria-label="Thử hoạt ảnh">
         <div className="luna-preview-actions">
           <label>Vị trí lá

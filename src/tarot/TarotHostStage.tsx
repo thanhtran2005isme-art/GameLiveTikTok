@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { TarotReadingResult } from '../../shared/tarot-types';
 import { LUNA_GREETING_LINES, lunaReadingLines } from '../../shared/luna-voice';
 import TarotReaderCanvas from './TarotReaderCanvas';
@@ -36,6 +36,8 @@ export default function TarotHostStage({ reading, active, revealedCardCount }: T
  const finishing = active || wasActive;
  const visibleCardCount = finishing ? Math.min(flipped, target) : cardCount;
  const { motion, cardIndex } = cue;
+ const placedCount = motion === 'DEAL' ? Math.min(cardIndex, visibleCardCount) : visibleCardCount;
+ const placedSlots = useMemo(() => Array.from({ length: placedCount }, (_, slot) => slot), [placedCount]);
  const speechCue = voiceEnabled && (motion === 'GREET' || motion === 'PRESENT') ? motion : null;
  const prepareReading = voiceEnabled && Boolean(readingId) && cardCount > 0 && target === cardCount;
 
@@ -114,7 +116,7 @@ export default function TarotHostStage({ reading, active, revealedCardCount }: T
    <div className="tarot-host-stage">
      <div className="luna-scene">
        <TarotReaderCanvas motion={motion} index={cardIndex} count={reading?.cardCount ?? 3} replay={reading?.id}
-         readMouth={speechCue ? mouth : null} />
+         readMouth={speechCue ? mouth : null} placedSlots={placedSlots} />
        <div className="luna-scene-label"><strong>Madame Luna</strong>{motion !== 'IDLE' && <small>{READER_MOTIONS[motion].label}</small>}</div>
      </div>
      <div className="luna-voice-controls">

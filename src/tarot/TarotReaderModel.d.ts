@@ -14,6 +14,7 @@ export function mountTarotReader(canvas: HTMLCanvasElement, onError: (message: s
   onReady: (variant: 'mrs-claus' | 'fallback') => void): {
  setMotion(motion: ReaderMotion, index?: number, count?: number): void;
  setVoice(readMouth: (() => LunaMouthPose) | null): void;
+ setSpread(slots: readonly number[], count: number): void;
  setPortraitCamera(enabled: boolean): void;
  dispose(): void;
 };

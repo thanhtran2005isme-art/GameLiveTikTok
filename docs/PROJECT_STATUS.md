@@ -32,7 +32,7 @@
 | 9:16 Live Overlay | Done | Receives snapshots and reveals cards one by one |
 | Host stage | P3 | Grab3D Mrs. Claus adapted as Luna with plum velvet, crescent brooch and seven clips |
 | 3D card presentation | P3 | Card prop draws, travels and turns in WebGL; HTML card flips on the timed reveal cue |
-| Articulated 3D host | P3 | Fixed-length arm IK, weighted fingers, a hand-led flip on the felt, blinking and mouth shapes |
+| Articulated 3D host | P3 | Palm-supported deck, three tabletop riffles, persistent dealt cards, a hand-led flip on the felt and audio-driven mouth shapes |
 | Vietnamese narration | P3 | Local VAIS1000 greeting and revealed readings with mouth motion driven by Web Audio |
 | Tests | Passed locally | Queue and Socket.IO integration, local GLB retargeting, motion cues and fallback portrait |
 

@@ -4,6 +4,8 @@
 
 Open `/tarot-host-test` to preview the motions, inspect the face or export `madame-luna.glb`. Select a deal slot before exporting. The export contains 54 bones, seven facial shapes and seven motion clips.
 
+The shuffle clip cuts the prop into two packets and interleaves 12 paper meshes across three passes. In the preview and live scene, a card stays on the felt after the animated placement and turn.
+
 Lu Na uses the VAIS1000 Vietnamese voice provided by Piper, with data credited to [VAIS1000 Vietnamese Speech Synthesis Corpus](https://ieee-dataport.org/documents/vais-1000-vietnamese-speech-synthesis-corpus) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The original [Piper model card](https://huggingface.co/rhasspy/piper-voices/blob/main/vi/vi_VN/vais1000/medium/MODEL_CARD) documents the training base. `npm run setup:luna-voice` downloads the model, lexicon and Vietnamese text normalization from the [Sherpa-ONNX model release](https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models) into the ignored `.luna-voice/` directory. The repository distributes the setup and playback code. The audio generated at runtime is separate from the visual GLB export.
 
 To rebuild the adapted GLB, download the publisher's [rigged GLB](https://grab3d.com/dl/mrs-claus-rigged/mrs-claus-rigged.glb) and run the asset script with Pillow installed.

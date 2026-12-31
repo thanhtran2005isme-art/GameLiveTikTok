@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { mountTarotReader, type LunaMouthPose, type ReaderMotion } from './TarotReaderModel.js';
 
-export default function TarotReaderCanvas({motion, index=0, count=3, replay=0, portraitCamera=false, readMouth}: {
+const EMPTY_SPREAD: readonly number[] = [];
+
+export default function TarotReaderCanvas({motion, index=0, count=3, replay=0, portraitCamera=false, readMouth,
+  placedSlots=EMPTY_SPREAD}: {
  motion: ReaderMotion; index?: number; count?: number; replay?: number | string; portraitCamera?: boolean;
  readMouth?: (() => LunaMouthPose) | null;
+ placedSlots?: readonly number[];
 }) {
  const canvasRef=useRef<HTMLCanvasElement>(null);
  const controller=useRef<ReturnType<typeof mountTarotReader>|null>(null);
@@ -17,6 +21,7 @@ export default function TarotReaderCanvas({motion, index=0, count=3, replay=0, p
  },[]);
  useEffect(()=>{controller.current?.setMotion(motion,index,count);},[motion,index,count,replay]);
  useEffect(()=>{controller.current?.setVoice(readMouth ?? null);},[readMouth]);
+ useEffect(()=>{controller.current?.setSpread(placedSlots,count);},[placedSlots,count]);
  useEffect(()=>{controller.current?.setPortraitCamera(portraitCamera);},[portraitCamera]);
  return <div className="luna-canvas-wrap">
    <canvas ref={canvasRef} className="luna-canvas" data-reader-model={variant} aria-label="Madame Luna — nhân vật Tarot 3D" hidden={Boolean(error)} />

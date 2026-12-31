@@ -1,6 +1,6 @@
 import { Euler, MathUtils, Matrix4, MeshStandardMaterial, Quaternion, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { createReaderRig, crescent, ellipsoid, group } from './TarotReaderSculpt.js';
+import { createReaderRig, crescent, ellipsoid, group, LUNA_CARD_SIZE } from './TarotReaderSculpt.js';
 import { solveElbow } from './TarotReaderMotion.js';
 import { rigReaderHands } from './TarotReaderHands.js';
 import { rigReaderFace } from './TarotReaderFace.js';
@@ -53,8 +53,9 @@ export function createMrsClausReader(character) {
   const right = makeArm(avatar, 1, bone('LeftArm'), bone('LeftForeArm'), handBones[1], rightHand);
   const look = new Quaternion();
   const angles = new Euler();
+  const deckSupport = makeDeckSupport(avatar, skin);
   return {
-    ...rig, left, right, head, skin,
+    ...rig, ...deckSupport, left, right, head, skin,
     animatedNodes: [head, skin, ...left.bones, ...right.bones, ...leftHand.bones, ...rightHand.bones],
     poseHead(pitch, yaw, roll) {
       head.quaternion.copy(headRest).multiply(look.setFromEuler(angles.set(pitch, yaw, roll)));
@@ -68,6 +69,43 @@ export function createMrsClausReader(character) {
       targets[4] = seal;
       targets[5] = blinkLeft;
       targets[6] = blinkRight;
+    },
+  };
+}
+
+function makeDeckSupport(avatar, skin) {
+  const indices = skin.geometry.getAttribute('skinIndex');
+  const weights = skin.geometry.getAttribute('skinWeight');
+  const palm = new Set(skin.skeleton.bones.flatMap(({ name }, index) =>
+    /^(RightHand(?:_|$)|RightForeArm$)/.test(name) ? [index] : []));
+  const samples = [];
+  for (let vertex = 0; vertex < indices.count; vertex += 9) {
+    if (weights.getX(vertex) > .43 && palm.has(indices.getX(vertex))) samples.push(vertex);
+  }
+  const point = new Vector3();
+  const inverse = new Quaternion();
+  const centerX = .012, centerZ = .319;
+  function topUnder(center, turn, x, z, minimum) {
+    avatar.updateMatrixWorld(true);
+    inverse.copy(turn).invert();
+    let height = minimum;
+    for (const vertex of samples) {
+      skin.getVertexPosition(vertex, point).applyMatrix4(skin.matrixWorld).sub(center).applyQuaternion(inverse);
+      if (Math.abs(point.x - x) < LUNA_CARD_SIZE.halfWidth &&
+          Math.abs(point.z - z) < LUNA_CARD_SIZE.halfLength) {
+        height = Math.max(height, point.y);
+      }
+    }
+    return height;
+  }
+  return {
+    heldDeckCenter(wrist, turn) {
+      const height = topUnder(wrist, turn, centerX, centerZ, .042);
+      return new Vector3(centerX, height + .0035, centerZ).applyQuaternion(turn).add(wrist);
+    },
+    clearDeck(center, turn, weight) {
+      const height = topUnder(center, turn, 0, 0, -.0035);
+      return center.add(new Vector3(0, (height + .0035) * weight, 0).applyQuaternion(turn));
     },
   };
 }
@@ -90,9 +128,10 @@ function makeArm(avatar, side, upper, lower, hand, fingers) {
   const shoulder = new Vector3();
   const pole = new Vector3(side * .96, -.65, .43);
   // The deck hand supports the cards palm up. The dealing hand approaches from above.
-  const basis = side < 0
+  const supportedBasis = side < 0
     ? HAND_BASIS.clone().multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.PI))
     : HAND_BASIS;
+  const basis = new Quaternion();
 
   function poseSegment(bone, rest, localAxis, start, end) {
     bone.parent.getWorldQuaternion(parentOrientation).invert().multiply(avatarOrientation);
@@ -103,7 +142,7 @@ function makeArm(avatar, side, upper, lower, hand, fingers) {
 
   return {
     bones: [upper, lower, hand],
-    pose(wrist, gripOrientation, twist, grip, fan, pinch, reach = 0) {
+    pose(wrist, gripOrientation, twist, grip, fan, pinch, reach = 0, palmDown = 0) {
       avatar.getWorldQuaternion(avatarOrientation);
       avatar.worldToLocal(upper.getWorldPosition(shoulder)).multiplyScalar(MODEL_SCALE).add(avatar.position);
       pole.y = -.65 + .44 * reach;
@@ -113,6 +152,7 @@ function makeArm(avatar, side, upper, lower, hand, fingers) {
       poseSegment(lower, lowerRest, lowerAxis, elbow, wrist);
       lower.quaternion.multiply(roll.setFromAxisAngle(lowerAxis, twist * .42));
       hand.parent.getWorldQuaternion(parentOrientation).invert().multiply(avatarOrientation);
+      basis.copy(supportedBasis).slerp(HAND_BASIS, palmDown);
       hand.quaternion.copy(parentOrientation).multiply(gripOrientation).multiply(basis);
       fingers.pose(grip, fan, pinch);
     },

@@ -5,7 +5,7 @@ import { poseMrsClaus } from './TarotReaderChoreography.js';
 export const READER_MOTIONS = {
   IDLE: { label: 'Chờ lượt', clip: 'Idle', duration: 4800 },
   GREET: { label: 'Chào người xem', clip: 'Greeting', duration: 2280 },
-  SHUFFLE: { label: 'Xáo bài', clip: 'Shuffle', duration: 2620 },
+  SHUFFLE: { label: 'Xáo bài', clip: 'Shuffle', duration: 6080 },
   DRAW: { label: 'Rút bài', clip: 'Draw', duration: 1660 },
   DEAL: { label: 'Chia và lật bài', clip: 'DealAndReveal', duration: 3460 },
   PRESENT: { label: 'Giới thiệu trải bài', clip: 'Present', duration: 2180 },

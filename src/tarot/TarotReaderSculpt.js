@@ -573,6 +573,7 @@ export const CARD_SIZE = {
   halfWidth: .166, halfLength: .239, deck: .097, packet: .043, drawn: .007,
 };
 export const LUNA_CARD_SIZE = { ...CARD_SIZE, deck: .040, packet: .016, drawn: .0026 };
+export const SHUFFLE_PAPERS = 12;
 
 function roundedCard() {
   const shape = new THREE.Shape();
@@ -650,7 +651,15 @@ function buildReaderRig(p, size = CARD_SIZE) {
 }
 
 export function createReaderRig() {
-  return buildReaderRig(cardMaterials(), LUNA_CARD_SIZE);
+  const rig = buildReaderRig(cardMaterials(), LUNA_CARD_SIZE);
+  const shufflePapers = Array.from({ length: SHUFFLE_PAPERS }, (_, index) => {
+    const paper = rig.drawn.clone();
+    paper.name = 'Riffle_Card_' + (index + 1);
+    paper.visible = false;
+    rig.bust.add(paper);
+    return paper;
+  });
+  return { ...rig, shufflePapers };
 }
 
 export function sculptReader(portrait) {

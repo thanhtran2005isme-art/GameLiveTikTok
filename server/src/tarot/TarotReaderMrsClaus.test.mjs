@@ -51,10 +51,10 @@ test('Mrs. Claus animates separate blinks and Vietnamese mouth shapes', async ()
   const greeting = model.skin.morphTargetInfluences[0];
   assert.ok(model.skin.morphTargetInfluences[1] > .28);
   assert.ok(model.skin.morphTargetInfluences[2] > .33);
-  poseReader(model, 'SHUFFLE', .9, 0, 3, 0);
+  poseReader(model, 'SHUFFLE', 1.55, 0, 3, 0);
   assert.ok(model.skin.morphTargetInfluences[0] > greeting + .35);
   assert.equal(model.skin.morphTargetInfluences[1], 0);
-  assert.equal(model.packet.visible, true);
+  assert.ok(model.shufflePapers.every(paper => paper.visible));
   poseReader(model, 'IDLE', 0, 0, 3, 2.67);
   const [left, right] = model.skin.morphTargetInfluences.slice(5);
   assert.ok(left > 0 && right > 0 && left !== right);
@@ -62,6 +62,61 @@ test('Mrs. Claus animates separate blinks and Vietnamese mouth shapes', async ()
   assert.deepEqual(model.skin.morphTargetInfluences.slice(5), [1, 1]);
   poseReader(model, 'IDLE', 0, 0, 3, 2.85);
   assert.deepEqual(model.skin.morphTargetInfluences.slice(5), [0, 0]);
+});
+
+test('the table shuffle cuts, interleaves and squares the paper in three successive passes', async () => {
+  const model = await loadRig();
+  const sample = (progress) => {
+    poseReader(model, 'SHUFFLE', progress * READER_MOTIONS.SHUFFLE.duration / 1000, 0, 3, 0);
+    model.root.updateMatrixWorld(true);
+    return model.shufflePapers.map((paper, id) => ({ id, position: paper.getWorldPosition(new Vector3()) }));
+  };
+  sample(0);
+  assert.ok(model.deck.visible && model.shufflePapers.every(paper => !paper.visible));
+  const orders = [];
+  for (let pass = 0; pass < 3; pass++) {
+    const time = (phase) => .185 + (.828 - .185) * (pass + phase) / 3;
+    const separated = sample(time(.35));
+    assert.equal(model.deck.visible, false);
+    assert.ok(model.shufflePapers.every(paper => paper.visible));
+    assert.equal(separated.filter(({ position }) => position.x < -.20).length, 6);
+    assert.equal(separated.filter(({ position }) => position.x > .20).length, 6);
+    const interleaving = sample(time(.55));
+    assert.ok(interleaving.some(({ position }) => Math.abs(position.x) < .10));
+    assert.ok(interleaving.some(({ position }) => Math.abs(position.x) > .20));
+    const square = sample(time(.999));
+    assert.ok(square.every(({ position }) => Math.abs(position.x) < .002 && position.y >= 1.143));
+    orders.push(square.sort((a, b) => a.position.y - b.position.y).map(card => card.id).join(','));
+  }
+  assert.equal(new Set(orders).size, 3, 'Each pass mixes the packet left by the prior pass');
+  assert.equal(orders[0], '0,6,1,7,2,8,3,9,4,10,5,11');
+  sample(1);
+  assert.ok(model.deck.visible && model.shufflePapers.every(paper => !paper.visible));
+});
+
+test('the held deck rests on the open palm during idle, greeting and closing', async () => {
+  const model = await loadRig();
+  const mesh = model.skin;
+  const skinIndices = mesh.geometry.getAttribute('skinIndex');
+  const hand = new Set(mesh.skeleton.bones.flatMap(({ name }, index) => name.startsWith('RightHand') ? [index] : []));
+  const toDeck = new Matrix4();
+  const point = new Vector3();
+  for (const motion of ['IDLE', 'GREET', 'PRESENT', 'CLOSE']) {
+    for (const phase of [0, .32, .55, .85]) {
+      poseReader(model, motion, phase * READER_MOTIONS[motion].duration / 1000, 0, 3, phase);
+      model.root.updateMatrixWorld(true);
+      toDeck.copy(model.deck.matrixWorld).invert().multiply(mesh.matrixWorld);
+      let closest = -Infinity;
+      for (let i = 0; i < skinIndices.count; i += 13) {
+        if (!hand.has(skinIndices.getX(i))) continue;
+        mesh.getVertexPosition(i, point).applyMatrix4(toDeck);
+        if (Math.abs(point.x) < LUNA_CARD_SIZE.halfWidth && Math.abs(point.z) < LUNA_CARD_SIZE.halfLength) {
+          closest = Math.max(closest, point.y);
+        }
+      }
+      assert.ok(closest >= -.020 && closest < .008, `${motion} at ${phase}: palm offset ${closest}`);
+    }
+  }
 });
 
 test('Mrs. Claus deals to all slots without stretching a sleeve or jumping at release', async () => {
@@ -134,6 +189,30 @@ test('the fifth card rests face down, then turns on the felt within fingertip re
     assert.ok(closest < .037, `The fingers guide the fifth card at ${t}; gap ${closest.toFixed(3)}`);
   }
   assert.ok(new Vector3(0, 1, 0).applyQuaternion(orientation).y < -.99);
+});
+
+test('the separate draw keeps the lifted card within the thumb and index grip', async () => {
+  const model = await loadRig();
+  const skin = model.skin;
+  const indices = skin.geometry.getAttribute('skinIndex');
+  const fingers = new Set(skin.skeleton.bones.flatMap(({ name }, index) =>
+    /^LeftHand_(Index|Thumb)_[23]$/.test(name) ? [index] : []));
+  const samples = [];
+  for (let i = 0; i < indices.count; i += 8) if (fingers.has(indices.getX(i))) samples.push(i);
+  const point = new Vector3();
+  const toCard = new Matrix4();
+  for (const progress of [.38, .48, .57, .68]) {
+    poseReader(model, 'DRAW', progress * READER_MOTIONS.DRAW.duration / 1000, 0, 3, 0);
+    model.root.updateMatrixWorld(true);
+    toCard.copy(model.drawn.matrixWorld).invert().multiply(skin.matrixWorld);
+    let closest = Infinity;
+    for (const i of samples) {
+      skin.getVertexPosition(i, point).applyMatrix4(toCard);
+      closest = Math.min(closest, Math.hypot(Math.max(0, Math.abs(point.x) - LUNA_CARD_SIZE.halfWidth),
+        point.y, Math.max(0, Math.abs(point.z) - LUNA_CARD_SIZE.halfLength)));
+    }
+    assert.ok(closest < .032, `Draw ${progress}: finger-to-card distance ${closest}`);
+  }
 });
 
 test('the clothed torso, hands and thin card props clear each other at sampled frames', async () => {

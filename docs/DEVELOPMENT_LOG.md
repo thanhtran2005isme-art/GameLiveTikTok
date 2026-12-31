@@ -143,3 +143,10 @@
 - Separated pickup, placement, turn and release. The card settles face down first. Its opposite edge stays supported by the felt as the index and thumb guide the free edge. Added a regression test for the fifth slot's contact and hinge position, with the sampled reach and sleeve checks retained for both spreads.
 - Added local VAIS1000 synthesis and Web Audio playback. The preview plays a greeting and a sample reading, and the overlay starts the revealed reading after the last deal. The server streams reading audio sentence by sentence while the scene drives the mouth from the sound envelope and Vietnamese syllable shapes.
 - Verified 110 tests, TypeScript typecheck and build. Chrome played all seven actions and exported a 54-joint GLB. Chrome audio checks played the full greeting and sample, verified an authorized LIVE reading continued after the operator completed the ticket, and rejected audio requests before the spread was revealed. LIVE Studio capture remains pending.
+
+## P3 — Palm support and three-pass riffle
+
+- Fitted the held deck to sampled skinned palm vertices, and checked transfer clearance before the hands rotate over the deck.
+- Replaced the single-packet shuffle with three tabletop riffles. Twelve individually posed papers preserve the interleaved order between passes. Their tracks are included in the Shuffle GLB clip.
+- Kept the placed props on the felt after the deal, including both three- and five-card spreads.
+- Passed 113 tests, TypeScript typecheck and the production build. Chrome checked the shuffle, draw grip and fifth slot, played all seven motions, and completed both live overlay spread sizes in a 9:16 viewport. The GLB export contained 54 bones and seven clips, with 12 animated papers in the shuffle clip. TikTok LIVE Studio capture remains pending.
