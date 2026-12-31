@@ -371,3 +371,16 @@ test('viewer fallback ignores response after fresh push, disconnect and missing 
     await adapter.refreshViewerCount(); assert.equal(calls, 3);
   } finally { await adapter.disconnect(); }
 });
+
+test('natural live request keeps platform identity and strips profile prefix before queueing',async()=>{
+ const x=liveGiftFixture(); await x.adapter.connect('tarot.host');
+ try{
+  x.chat('123','Nguyễn Văn A 12/3/2014 chuyện hc tập sắp tới ạ');
+  const ticket=x.session.getSnapshot().queue.freeQueue[0];
+  assert.equal(ticket?.topic,'STUDY');
+  assert.equal(ticket?.userId,'tiktok:123');
+  assert.equal(ticket?.question,'chuyện hc tập sắp tới ạ');
+  assert.equal(x.gift('123',{repeatCount:10})?.tier,'PREMIUM');
+  assert.equal(x.session.getSnapshot().queue.paidQueue[0]?.topic,'STUDY');
+ }finally{await x.adapter.disconnect();}
+});
