@@ -27,7 +27,7 @@ const RULES: readonly [TarotTopic, RegExp][] = [
  ['LOVE',/\b(tinh yeu|tinh cam|nguoi yeu|nguoi cu|nguoi moi|crush|yeu nhau|co yeu|co thich|thich minh|thich em|that long|quay lai|tai hop|chia tay|doc than|hen ho|ket hon|hon nhan|vo chong|ngoai tinh|phan boi|tinh duyen|tinh cu|nhan tin lai)\b/],
  ['STUDY',/\b(hoc tap|viec hoc|hoc hanh|hoc luc|thi cu|thi dai hoc|thi tot nghiep|thi cap 3|thi vao|on thi|diem so|diem thi|qua mon|rot mon|dau dai hoc|do dai hoc|hoc bong|chuyen truong|chon nganh|du hoc|tuyen sinh|bai kiem tra|thi lai)\b/],
  ['CAREER',/\b(cong viec|su nghiep|viec lam|xin viec|tim viec|doi viec|nghi viec|phong van|ung tuyen|thang chuc|thang tien|dong nghiep|sep|tang luong|kinh doanh|lam an|khoi nghiep|doi nghe|chuyen nganh)\b/],
- ['MONEY',/\b(tai chinh|tien bac|thu nhap|kiem tien|co tien|het tien|tiet kiem|chi tieu|vay tien|tra no|khoan no|tai loc|dau tu|ngan sach|no nan)\b/],
+ ['MONEY',/\b(tai chinh|tien bac|thu nhap|kiem tien|co tien(?! bo\b)|het tien|tiet kiem|chi tieu|vay tien|tra no|khoan no|tai loc|dau tu|ngan sach|no nan)\b/],
  ['FAMILY',/\b(gia dinh|cha me|bo me|ba me|me em|bo em|anh chi em|nguoi than|trong nha|con cai|cha con|me con)\b/],
  ['FRIENDSHIP',/\b(ban be|tinh ban|ban cung lop|ban trong lop|ban choi|nghi choi|hoi ban|ket ban|ban moi|ban cu|bi co lap)\b/],
  ['SELF',/\b(ban than|dong luc|tu tin|ky luat|thoi quen|cai thien minh|noi tam)\b/],

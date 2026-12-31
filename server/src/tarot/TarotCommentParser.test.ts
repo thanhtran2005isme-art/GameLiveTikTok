@@ -64,3 +64,8 @@ test('explicit question privacy and unsupported predictions',()=>{
  assert.deepEqual(parseTarotComment('LOVE | Nguyễn Văn A 12/3/2014 chuyện tình cảm sắp tới'),{kind:'REQUEST',topic:'LOVE',question:'chuyện tình cảm sắp tới'});
  for(const text of ['sức khỏe sắp tới thế nào?','bói tình yêu: có mang thai không?','xem xổ số hôm nay','bao giờ chết?']) assert.equal(parseTarotComment(text).kind,'INVALID',text);
 });
+
+test('accentless progress is not confused with money',()=>{
+ for(const q of ['e có tiến bộ hay j k ạ','em co tien bo khong?']) assert.deepEqual(parseTarotComment(q),{kind:'REQUEST',topic:'GENERAL',question:q});
+ for(const q of ['Bao giờ em có tiền?','bao gio em co tien?']) assert.deepEqual(parseTarotComment(q),{kind:'REQUEST',topic:'MONEY',question:q});
+});
