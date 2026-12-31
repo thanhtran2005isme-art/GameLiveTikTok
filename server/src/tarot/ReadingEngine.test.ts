@@ -31,7 +31,7 @@ test('PREMIUM readings draw five cards with detailed interpretation',()=>{
 });
 
 test('all supported topics produce distinct spread labels and contextual guidance',()=>{
- const topics:TarotTopic[]=['LOVE','CAREER','MONEY','FAMILY','SELF','FUTURE'];
+ const topics:TarotTopic[]=['LOVE','CAREER','MONEY','FAMILY','SELF','FUTURE','STUDY','FRIENDSHIP','GENERAL'];
  const results=topics.map(topic=>engine().createReading(ticket('FREE',topic)));
  assert.equal(new Set(results.map(result=>result.spreadName)).size,topics.length);
  assert.equal(new Set(results.map(result=>result.cards[0]?.topicInterpretation)).size,topics.length);
@@ -129,4 +129,11 @@ test('PREMIUM adds a detailed interpretation layer beyond standard readings',()=
  assert.equal(premium.interpretationDepth,'DETAILED');
  assert.ok(premium.cards[0]!.topicInterpretation.length>standard.cards[0]!.topicInterpretation.length);
  assert.ok(premium.cards.some(card => /Có thể nhìn rõ hơn/.test(card.topicInterpretation)));
+});
+
+test('study and friendship readings have contextual advice',()=>{
+ const reader=engine();
+ const study=reader.createReading({...ticket('PREMIUM','STUDY'),question:'Thi cử sắp tới thế nào?'});
+ const friends=reader.createReading({...ticket('FREE','FRIENDSHIP'),question:'Bạn bè có hiểu lầm em không?'});
+ assert.equal(study.cardCount,5);assert.match(study.summary,/chuẩn bị thi cử/);assert.match(study.advice,/giáo viên/);assert.match(friends.spreadName,/Bạn bè/);assert.match(friends.cards[0]!.topicInterpretation,/bạn/);
 });

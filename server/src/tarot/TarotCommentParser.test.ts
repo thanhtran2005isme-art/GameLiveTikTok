@@ -16,7 +16,7 @@ test('documented English topic aliases and pipe syntax are supported', () => {
   }
 });
 test('ordinary conversations never become requests by keyword alone', () => {
-  for (const text of ['hello mọi người', 'xin bói tình yêu: có được không?', 'tôi thích LOVE | câu hỏi', 'bói toán hay quá', 'lovely: hello']) {
+  for (const text of ['hello mọi người', 'tôi thích LOVE | câu hỏi', 'bói toán hay quá', 'lovely: hello']) {
     const result = parseTarotComment(text);
     assert.notEqual(result.kind, 'REQUEST');
   }
@@ -27,4 +27,40 @@ test('missing/unsupported topic, empty, punctuation-only, oversized and invalid 
   }
   assert.equal(parseTarotComment('LOVE | ' + 'a'.repeat(500)).kind, 'REQUEST');
   assert.equal(parseTarotComment(null).kind, 'IGNORED');
+});
+
+test('natural Vietnamese questions, shorthand and name/date prefixes',()=>{
+ const examples: [string,string,string?][] = [
+  ['Nguyễn Văn A 26/3/213 và bạn B 17/8/213 có yêu nhau ko ạ','LOVE','có yêu nhau ko ạ'],
+  ['Nguyễn Thị A 12/3/2014 chuyện tình cảm sắp tới ạ','LOVE','chuyện tình cảm sắp tới ạ'],
+  ['Bạn A 06062011 nam chuyện tình cảm','LOVE','nam chuyện tình cảm'],
+  ['A 12.6.213 chuyện hc tập','STUDY','chuyện hc tập'],
+  ['Em với nyc có quay lại không ạ','LOVE'],
+  ['CV sắp tới thế nào ạ','CAREER'],
+  ['Thi cử sắp tới có thuận lợi ko','STUDY'],
+  ['Bao giờ em có tiền?','MONEY'],
+  ['Gia đình tháng tới ra sao','FAMILY'],
+  ['Tình bạn sắp tới như thế nào?','FRIENDSHIP'],
+  ['e có tiến bộ hay j k ạ','GENERAL'],
+  ['Xem tổng quan cho em với','GENERAL'],
+  ['Bản thân cần thay đổi gì?','SELF'],
+  ['Tương lai của em thế nào?','FUTURE'],
+  ['xin bói tình yêu: có được không?','LOVE','có được không?'],
+  ['bói học tập: có đỗ không?','STUDY'],
+  ['Tình cảm và công việc sắp tới','LOVE'],
+ ];
+ for(const [text,topic,question] of examples){
+  const result=parseTarotComment(text);
+  assert.equal(result.kind,'REQUEST',text);
+  if(result.kind==='REQUEST'){assert.equal(result.topic,topic,text);if(question)assert.equal(result.question,question,text);}
+ }
+});
+test('room logistics, ordinary chatter and name/date alone are ignored',()=>{
+ for(const text of ['hello mọi người','em chị ơi','còn coi k ạ','tới lượt em chưa?','bao giờ tới lượt em?','tui','em đã tặng hoa','Nguyễn Văn A 12/3/2014','công việc hôm nay nhiều quá','bạn bè vui quá','bói toán hay quá']){
+  assert.notEqual(parseTarotComment(text).kind,'REQUEST',text);
+ }
+});
+test('explicit question privacy and unsupported predictions',()=>{
+ assert.deepEqual(parseTarotComment('LOVE | Nguyễn Văn A 12/3/2014 chuyện tình cảm sắp tới'),{kind:'REQUEST',topic:'LOVE',question:'chuyện tình cảm sắp tới'});
+ for(const text of ['sức khỏe sắp tới thế nào?','bói tình yêu: có mang thai không?','xem xổ số hôm nay','bao giờ chết?']) assert.equal(parseTarotComment(text).kind,'INVALID',text);
 });

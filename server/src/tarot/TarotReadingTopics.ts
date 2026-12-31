@@ -7,6 +7,9 @@ type TopicLens = readonly [signal: string, action: string];
 // Each lens states what to notice and what the viewer can do in that topic.
 const LENSES = {
   OPENING: {
+    STUDY: ["cơ hội thử một phương pháp học mới","thử một cách ôn bài ngắn"],
+    FRIENDSHIP: ["cơ hội làm quen hoặc bắt đầu lại tình bạn","mở một cuộc trò chuyện đơn giản"],
+    GENERAL: ['một ngả rẽ còn mới và nhiều điều chưa biết', 'thử một bước có thể điều chỉnh sau khi có thêm thông tin'],
     LOVE: ['một cơ hội làm quen hoặc làm mới cách hai người gần nhau', 'chủ động mở một cuộc trò chuyện nhỏ và xem đối phương có đáp lại'],
     CAREER: ['một công việc hoặc sáng kiến còn ở bước đầu', 'thử một nhiệm vụ nhỏ để biết hướng này có hợp với mình'],
     MONEY: ['một cơ hội cải thiện nguồn thu hoặc cách quản lý tiền', 'ghi lại điều kiện, chi phí và mức có thể thử trong ngân sách'],
@@ -15,6 +18,9 @@ const LENSES = {
     FUTURE: ['một ngả rẽ còn mới và nhiều điều chưa biết', 'thử một bước có thể điều chỉnh sau khi có thêm thông tin'],
   },
   COMMITMENT: {
+    STUDY: ["việc giữ lịch học và cam kết với mục tiêu","đặt lịch học vừa sức"],
+    FRIENDSHIP: ["mức độ giữ lời trong tình bạn","thống nhất kỳ vọng và quan sát hành động"],
+    GENERAL: ['một lời hẹn hoặc cam kết có thể định hình chặng tới', 'kiểm tra kỳ vọng và khả năng giữ lời trước khi nhận'],
     LOVE: ['mức độ hai bên cùng đáp lại và giữ cam kết', 'nói rõ điều mình mong muốn và quan sát cả lời nói lẫn hành động'],
     CAREER: ['một lời hợp tác hoặc trách nhiệm cần thống nhất', 'làm rõ vai trò và thời điểm bàn giao với người liên quan'],
     MONEY: ['một thỏa thuận tài chính có trách nhiệm từ hai phía', 'ghi rõ điều kiện đóng góp và cách xử lý phát sinh'],
@@ -23,6 +29,9 @@ const LENSES = {
     FUTURE: ['một lời hẹn hoặc cam kết có thể định hình chặng tới', 'kiểm tra kỳ vọng và khả năng giữ lời trước khi nhận'],
   },
   INTROSPECTION: {
+    STUDY: ["điểm kiến thức cần xem lại kỹ","ghi ra phần chưa hiểu và hỏi người dạy"],
+    FRIENDSHIP: ["nhu cầu chưa nói ra trong tình bạn","tự hỏi điều mình mong muốn trước khi chia sẻ"],
+    GENERAL: ['những yếu tố chưa lộ rõ trong hướng đi mình đang cân nhắc', 'quyết định khi đã có thêm thông tin và thời gian suy ngẫm'],
     LOVE: ['những cảm xúc chưa được nói ra hoặc nhu cầu mình còn chưa gọi tên', 'tự hỏi mình cần gì trong mối quan hệ trước khi hỏi câu tương tự với đối phương'],
     CAREER: ['thông tin hoặc động lực nghề nghiệp cần suy xét kỹ hơn', 'dành thời gian xem lại tiêu chí mình dùng để chọn công việc'],
     MONEY: ['một thói quen chi tiêu khó nhận ra khi chỉ nhìn số dư', 'xem các khoản chi gần đây để tìm điều thường lặp lại'],
@@ -31,6 +40,9 @@ const LENSES = {
     FUTURE: ['những yếu tố chưa lộ rõ trong hướng đi mình đang cân nhắc', 'quyết định khi đã có thêm thông tin và thời gian suy ngẫm'],
   },
   CARE: {
+    STUDY: ["nguồn hỗ trợ trong việc học","hỏi thầy cô hoặc bạn học khi gặp khó"],
+    FRIENDSHIP: ["sự quan tâm giữa bạn bè","hỏi thăm và hỗ trợ trong khả năng"],
+    GENERAL: ['nguồn hỗ trợ có thể giúp một dự định phát triển', 'vun đắp một mối quan hệ hoặc nguồn lực trước khi cần tới'],
     LOVE: ['cách hai người thể hiện sự quan tâm qua những việc nhỏ hằng ngày', 'chọn một cách chăm sóc nhau mà cả hai đều thấy thoải mái'],
     CAREER: ['mối quan hệ hỗ trợ và môi trường giúp mình làm tốt việc', 'chủ động tìm một người có thể góp ý hoặc giúp mình thực hành'],
     MONEY: ['những khoản chi phục vụ nhu cầu thiết thực của mình và người thân', 'xác định nhu cầu nào cần ưu tiên trong khả năng hiện tại'],
@@ -39,6 +51,9 @@ const LENSES = {
     FUTURE: ['nguồn hỗ trợ có thể giúp một dự định phát triển', 'vun đắp một mối quan hệ hoặc nguồn lực trước khi cần tới'],
   },
   AGENCY: {
+    STUDY: ["kỹ năng học tập có thể chủ động rèn","luyện một phần kiến thức cụ thể"],
+    FRIENDSHIP: ["khả năng chủ động kết nối với bạn","mời bạn trò chuyện mà không gây áp lực"],
+    GENERAL: ['phần hướng đi mà mình có thể định hình bằng hành động', 'chọn một bước cụ thể để kiểm nghiệm dự định'],
     LOVE: ['quyền chủ động nói ra mong muốn và lựa chọn nhịp tiến của mình', 'thử đề xuất một bước cụ thể và để đối phương có quyền lựa chọn'],
     CAREER: ['những kỹ năng và quyền hạn mình đã có để tự mở đường', 'dùng một kỹ năng sẵn có để giải quyết việc trước mắt'],
     MONEY: ['phần quyết định tài chính mà mình có thể chủ động điều chỉnh', 'đổi một thói quen chi tiêu trong phạm vi tự kiểm soát'],
@@ -47,6 +62,9 @@ const LENSES = {
     FUTURE: ['phần hướng đi mà mình có thể định hình bằng hành động', 'chọn một bước cụ thể để kiểm nghiệm dự định'],
   },
   PROGRESS: {
+    STUDY: ["dấu hiệu tiến bộ trong học tập","so sánh kết quả thực hành gần đây"],
+    FRIENDSHIP: ["tình bạn có thêm dấu hiệu tích cực","quan sát sự chủ động từ cả hai phía"],
+    GENERAL: ['đà tiến có thể đưa một việc đã khởi động đến bước sau', 'tận dụng thời điểm thuận lợi để hoàn thành phần đang làm'],
     LOVE: ['một mối kết nối đang tiến triển hoặc có phản hồi tích cực', 'quan sát sự chủ động có đều đặn từ cả hai phía'],
     CAREER: ['một dấu hiệu tiến triển hoặc sự ghi nhận sau nỗ lực', 'ghi lại kết quả cụ thể để dùng khi trao đổi cơ hội tiếp theo'],
     MONEY: ['một chuyển biến tích cực có thể đo bằng số liệu', 'so sánh nguồn thu và chi thực tế qua vài kỳ'],
@@ -55,6 +73,9 @@ const LENSES = {
     FUTURE: ['đà tiến có thể đưa một việc đã khởi động đến bước sau', 'tận dụng thời điểm thuận lợi để hoàn thành phần đang làm'],
   },
   GROWTH: {
+    STUDY: ["cơ hội mở rộng kiến thức","chia mục tiêu học thành từng bước"],
+    FRIENDSHIP: ["cơ hội mở rộng vòng bạn bè","tham gia hoạt động phù hợp sở thích"],
+    GENERAL: ['một triển vọng mở rộng khi điều kiện và sự hợp tác phù hợp', 'làm rõ nguồn lực cần thiết trước khi tiến xa hơn'],
     LOVE: ['cơ hội vun đắp mối quan hệ bằng thời gian cả hai cùng bỏ ra', 'rủ nhau làm một việc chung và xem kỳ vọng có gặp nhau'],
     CAREER: ['cơ hội mở rộng phạm vi công việc hoặc hợp tác với người có năng lực', 'kiểm tra điều kiện thực tế trước khi nhận thêm phạm vi'],
     MONEY: ['cơ hội tăng nguồn lực đi cùng nhu cầu tính toán dài hạn', 'dự tính cả chi phí và thời gian trước khi mở rộng'],
@@ -63,6 +84,9 @@ const LENSES = {
     FUTURE: ['một triển vọng mở rộng khi điều kiện và sự hợp tác phù hợp', 'làm rõ nguồn lực cần thiết trước khi tiến xa hơn'],
   },
   CONFLICT: {
+    STUDY: ["xao nhãng hoặc bất đồng trong học nhóm","thống nhất mục tiêu và phần việc"],
+    FRIENDSHIP: ["bất đồng giữa bạn bè","trao đổi bình tĩnh về chuyện cụ thể"],
+    GENERAL: ['một chỗ dễ phát sinh bất đồng nếu mục tiêu chưa rõ', 'làm rõ điều cần thống nhất trước khi tiếp tục'],
     LOVE: ['những bất đồng hoặc cảm giác cạnh tranh đang làm hai bên khó lắng nghe', 'chọn một chuyện cụ thể để nói lúc cả hai bình tĩnh'],
     CAREER: ['bất đồng với đồng nghiệp hoặc cạnh tranh về cách làm', 'trao đổi về mục tiêu và tiêu chí công việc trước khi phản hồi'],
     MONEY: ['sự bất đồng về cách chia khoản chi hoặc ưu tiên tài chính', 'cùng xem các con số và thống nhất khoản cần xử lý trước'],
@@ -71,6 +95,9 @@ const LENSES = {
     FUTURE: ['một chỗ dễ phát sinh bất đồng nếu mục tiêu chưa rõ', 'làm rõ điều cần thống nhất trước khi tiếp tục'],
   },
   BOUNDARY: {
+    STUDY: ["nhu cầu đặt giới hạn cho lịch học","xếp thời gian học và nghỉ phù hợp"],
+    FRIENDSHIP: ["ranh giới và sự tôn trọng trong tình bạn","nói rõ điều khiến mình không thoải mái"],
+    GENERAL: ['các điều kiện cần rõ ràng trước một lựa chọn lớn', 'đặt tiêu chí để biết lúc nào nên đồng ý hoặc dừng lại'],
     LOVE: ['giới hạn, sự tôn trọng và phần trách nhiệm của từng người', 'nói rõ giới hạn của mình bằng một ví dụ cụ thể'],
     CAREER: ['phạm vi công việc, tiêu chí đánh giá và trách nhiệm thực tế', 'xác nhận điều mình có thể nhận trước khi đồng ý'],
     MONEY: ['giới hạn cho khoản chi, khoản vay hoặc trách nhiệm chung', 'đặt mức trần phù hợp và ghi lại thỏa thuận'],
@@ -79,6 +106,9 @@ const LENSES = {
     FUTURE: ['các điều kiện cần rõ ràng trước một lựa chọn lớn', 'đặt tiêu chí để biết lúc nào nên đồng ý hoặc dừng lại'],
   },
   DOUBT: {
+    STUDY: ["phần kiến thức hoặc lựa chọn học còn chưa rõ","kiểm tra bằng bài tập và phản hồi"],
+    FRIENDSHIP: ["sự do dự khi chưa hiểu ý bạn","hỏi trực tiếp thay vì suy diễn"],
+    GENERAL: ['một lựa chọn còn thiếu dữ kiện hoặc sự tự tin', 'chia quyết định thành vài câu hỏi nhỏ có thể kiểm tra'],
     LOVE: ['sự do dự hoặc xu hướng suy diễn khi tín hiệu tình cảm còn ít', 'đặt một câu hỏi trực tiếp rồi dành thời gian nghe câu trả lời'],
     CAREER: ['sự do dự khi thông tin về công việc còn thiếu', 'xác định một thông tin có thể làm thay đổi lựa chọn rồi tìm câu trả lời'],
     MONEY: ['những lo lắng về tiền chưa được kiểm chứng bằng số liệu', 'gom các khoản cần chi trả và đối chiếu với nguồn lực thực tế'],
@@ -87,6 +117,9 @@ const LENSES = {
     FUTURE: ['một lựa chọn còn thiếu dữ kiện hoặc sự tự tin', 'chia quyết định thành vài câu hỏi nhỏ có thể kiểm tra'],
   },
   ILLUSION: {
+    STUDY: ["kỳ vọng học tập chưa sát khả năng hiện tại","đối chiếu bằng bài luyện thực tế"],
+    FRIENDSHIP: ["kỳ vọng về tình bạn chưa được kiểm chứng","quan sát cách bạn thực sự cư xử"],
+    GENERAL: ['nhiều viễn cảnh hấp dẫn nhưng chưa đủ dữ kiện để chọn', 'kiểm tra thực tế của một lựa chọn trước khi theo đuổi'],
     LOVE: ['kỳ vọng hoặc hình dung về đối phương đang vượt trước những gì hai bên đã trải qua', 'đối chiếu kỳ vọng với sự quan tâm mà mình thực sự nhận được'],
     CAREER: ['sức hút của viễn cảnh nghề nghiệp còn thiếu điều kiện cụ thể', 'hỏi rõ công việc hằng ngày và tiêu chí đánh giá trước khi chọn'],
     MONEY: ['một cơ hội có vẻ đẹp trên giấy nhưng chưa rõ chi phí và rủi ro', 'kiểm chứng các điều kiện thực tế trước khi bỏ tiền'],
@@ -95,6 +128,9 @@ const LENSES = {
     FUTURE: ['nhiều viễn cảnh hấp dẫn nhưng chưa đủ dữ kiện để chọn', 'kiểm tra thực tế của một lựa chọn trước khi theo đuổi'],
   },
   CAUTION: {
+    STUDY: ["chi tiết cần kiểm tra trước kỳ thi","rà đề bài và điều kiện học"],
+    FRIENDSHIP: ["nguy cơ hiểu lầm từ lời đồn","hỏi người liên quan thay vì lan truyền"],
+    GENERAL: ['một chi tiết có thể đổi lựa chọn nếu thông tin ban đầu thiếu chính xác', 'xác minh nguồn và rà điều kiện trước khi cam kết'],
     LOVE: ['mức độ nhất quán giữa lời hứa và cách đối phương cư xử', 'hỏi rõ một việc còn mập mờ và quan sát phản hồi qua thời gian'],
     CAREER: ['điều khoản, thông tin hoặc lời hứa cần được xác minh', 'xin xác nhận bằng văn bản về phần việc quan trọng'],
     MONEY: ['điều kiện tài chính có thể bị trình bày thiếu hoặc gây hiểu nhầm', 'kiểm chứng nguồn thông tin, chi phí và cam kết trước khi quyết định'],
@@ -103,6 +139,9 @@ const LENSES = {
     FUTURE: ['một chi tiết có thể đổi lựa chọn nếu thông tin ban đầu thiếu chính xác', 'xác minh nguồn và rà điều kiện trước khi cam kết'],
   },
   PAUSE: {
+    STUDY: ["nhu cầu nghỉ để học hiệu quả hơn","chừa thời gian nghỉ và rà lại bài"],
+    FRIENDSHIP: ["khoảng lặng để bình tĩnh","cho nhau không gian trước khi nói lại"],
+    GENERAL: ['một khoảng dừng giúp mình nhìn ra lựa chọn khác', 'chưa vội chốt khi vẫn có thể dành thời gian quan sát'],
     LOVE: ['một khoảng lặng cần thiết để cảm xúc lắng xuống', 'dành thời gian hồi sức rồi hẹn lúc thích hợp để nói lại'],
     CAREER: ['nhu cầu tạm lùi để xem lại khối lượng và hướng làm việc', 'chừa khoảng nghỉ hoặc thời gian rà soát trước khi nhận thêm việc'],
     MONEY: ['lợi ích của việc chậm lại khi chưa nhìn rõ dòng tiền', 'hoãn khoản chi chưa cấp thiết và xem lại số dư'],
@@ -111,6 +150,9 @@ const LENSES = {
     FUTURE: ['một khoảng dừng giúp mình nhìn ra lựa chọn khác', 'chưa vội chốt khi vẫn có thể dành thời gian quan sát'],
   },
   STRAIN: {
+    STUDY: ["áp lực do học quá nhiều cùng lúc","ưu tiên việc cần làm và xin hỗ trợ"],
+    FRIENDSHIP: ["cảm giác gánh quá nhiều trong tình bạn","nói rõ điều mình có thể hỗ trợ"],
+    GENERAL: ['một dự định dễ thành gánh nặng nếu ôm hết trách nhiệm', 'thu nhỏ kế hoạch đến mức mình có thể duy trì'],
     LOVE: ['sự mệt mỏi vì một người đang gánh quá nhiều trong mối quan hệ', 'nói cụ thể điều đang làm mình kiệt sức và đề nghị chia lại trách nhiệm'],
     CAREER: ['trách nhiệm chồng chất hoặc khối lượng vượt quá sức', 'xếp việc theo mức ưu tiên và trao đổi về phần cần san sẻ'],
     MONEY: ['chi phí hoặc nghĩa vụ đang tạo áp lực lên nguồn lực hiện tại', 'liệt kê khoản bắt buộc và phần chi có thể điều chỉnh'],
@@ -119,6 +161,9 @@ const LENSES = {
     FUTURE: ['một dự định dễ thành gánh nặng nếu ôm hết trách nhiệm', 'thu nhỏ kế hoạch đến mức mình có thể duy trì'],
   },
   LOSS: {
+    STUDY: ["sự thất vọng sau kết quả học chưa như ý","xem lại lỗi sai và điều chỉnh cách học"],
+    FRIENDSHIP: ["nỗi buồn vì tình bạn thay đổi","cho mình thời gian và tìm người lắng nghe"],
+    GENERAL: ['một điều có thể phải thay đổi sau thất vọng', 'bảo toàn phần nguồn lực còn lại rồi xem lại hướng đi'],
     LOVE: ['nỗi buồn sau một lần hụt hẫng, xa cách hoặc rạn nứt', 'cho mình thời gian gọi tên điều đã mất rồi mới chọn bước tiếp theo'],
     CAREER: ['sự thất vọng khi một cơ hội hoặc kế hoạch công việc đổ vỡ', 'xem điều gì có thể rút kinh nghiệm để chuẩn bị cho lần tới'],
     MONEY: ['một khoản hụt hoặc sự thất vọng về kết quả tài chính', 'xác định chính xác phần hụt rồi điều chỉnh các khoản còn lại'],
@@ -127,6 +172,9 @@ const LENSES = {
     FUTURE: ['một điều có thể phải thay đổi sau thất vọng', 'bảo toàn phần nguồn lực còn lại rồi xem lại hướng đi'],
   },
   DISRUPTION: {
+    STUDY: ["thay đổi bất ngờ trong lịch hoặc kế hoạch học","xác định phần vẫn có thể tiếp tục"],
+    FRIENDSHIP: ["xáo trộn trong nhóm bạn","bình tĩnh tìm hiểu chuyện đã xảy ra"],
+    GENERAL: ['một thay đổi có thể làm kế hoạch cũ lệch đi', 'xác định phương án dự phòng và bước nào vẫn làm được'],
     LOVE: ['một xáo trộn có thể làm thay đổi nhịp hoặc kỳ vọng của mối quan hệ', 'đợi cảm xúc dịu rồi xác định điều hai bên còn có thể thống nhất'],
     CAREER: ['một thay đổi bất ngờ trong công việc hoặc cách tổ chức', 'xác nhận những phần việc vẫn diễn ra bình thường để làm điểm tựa'],
     MONEY: ['một biến động khiến ngân sách cũ phải thay đổi', 'rà các chi phí cấp thiết trước khi tính phần còn lại'],
@@ -135,6 +183,9 @@ const LENSES = {
     FUTURE: ['một thay đổi có thể làm kế hoạch cũ lệch đi', 'xác định phương án dự phòng và bước nào vẫn làm được'],
   },
   TRANSITION: {
+    STUDY: ["một giai đoạn học tập đang thay đổi","chuẩn bị kỹ năng cần cho bước sau"],
+    FRIENDSHIP: ["sự thay đổi trong cách kết nối bạn bè","tôn trọng lựa chọn và nhịp của mỗi người"],
+    GENERAL: ['thời điểm khép lại một việc để trống chỗ cho hướng khác', 'hoàn tất phần còn dở trước khi chuyển nguồn lực'],
     LOVE: ['việc khép lại một nhịp cũ hoặc đổi cách mình bước vào tình cảm', 'nhìn lại điều mình muốn mang theo trước khi mở một chặng khác'],
     CAREER: ['một giai đoạn hoặc cách làm đang đến lúc chuyển đổi', 'tính bước bàn giao và chuẩn bị phần cần học cho chặng tiếp'],
     MONEY: ['một thói quen hoặc giai đoạn tài chính đã đi tới giới hạn', 'chốt việc phải xử lý rồi lập kế hoạch cho khoản thu chi kế tiếp'],
@@ -143,6 +194,9 @@ const LENSES = {
     FUTURE: ['thời điểm khép lại một việc để trống chỗ cho hướng khác', 'hoàn tất phần còn dở trước khi chuyển nguồn lực'],
   },
   MEMORY: {
+    STUDY: ["kinh nghiệm học trước đây có thể hữu ích","giữ cách học đã chứng minh hiệu quả"],
+    FRIENDSHIP: ["kỷ niệm cũ ảnh hưởng tình bạn","phân biệt kỷ niệm với hiện trạng"],
+    GENERAL: ['một kinh nghiệm cũ có thể giúp mình đọc tình thế mới', 'lấy bài học hữu ích và kiểm tra phần bối cảnh đã đổi'],
     LOVE: ['ảnh hưởng của kỷ niệm hoặc người cũ lên cảm xúc hiện tại', 'phân biệt điều mình nhớ với điều người ấy đang thực sự thể hiện'],
     CAREER: ['ảnh hưởng của kinh nghiệm cũ lên quyết định công việc hôm nay', 'giữ bài học từng có ích và kiểm tra điều kiện đã thay đổi'],
     MONEY: ['một thói quen tài chính hình thành từ kinh nghiệm trước đây', 'xem thói quen đó còn phù hợp với thu nhập và nhu cầu hiện tại không'],
@@ -151,6 +205,9 @@ const LENSES = {
     FUTURE: ['một kinh nghiệm cũ có thể giúp mình đọc tình thế mới', 'lấy bài học hữu ích và kiểm tra phần bối cảnh đã đổi'],
   },
   RECOVERY: {
+    STUDY: ["cơ hội lấy lại động lực học","bắt đầu từ bài tập vừa sức"],
+    FRIENDSHIP: ["khả năng tìm lại kết nối sau hụt hẫng","tiến từng bước và không ép hòa giải"],
+    GENERAL: ['triển vọng sáng hơn sau một giai đoạn khó khăn', 'để ý tín hiệu cải thiện cụ thể rồi tiến thêm một bước vừa sức'],
     LOVE: ['khả năng mở lòng hoặc tìm lại niềm vui sau giai đoạn hụt hẫng', 'tiến từng bước và quan sát điều gì khiến mình thấy an toàn'],
     CAREER: ['cơ hội lấy lại nhịp làm việc sau một lần thất vọng', 'chọn một nhiệm vụ khả thi để khôi phục đà làm việc'],
     MONEY: ['dấu hiệu giảm sức ép khi nguồn lực bắt đầu ổn định lại', 'ưu tiên phục hồi phần dự phòng trước khi tăng chi'],
@@ -159,6 +216,9 @@ const LENSES = {
     FUTURE: ['triển vọng sáng hơn sau một giai đoạn khó khăn', 'để ý tín hiệu cải thiện cụ thể rồi tiến thêm một bước vừa sức'],
   },
   HARMONY: {
+    STUDY: ["nhịp học đang ổn định","duy trì phương pháp phù hợp"],
+    FRIENDSHIP: ["niềm vui và sự hòa hợp trong nhóm bạn","giữ hoạt động chung tích cực"],
+    GENERAL: ['một điều thuận lợi có thể củng cố cảm giác ổn định', 'chú ý và gìn giữ điều đang đem lại kết quả tốt'],
     LOVE: ['cảm giác yên tâm, niềm vui chia sẻ và sự hòa hợp giữa hai bên', 'giữ nhịp gặp gỡ hoặc trò chuyện mà cả hai đều thấy dễ chịu'],
     CAREER: ['một môi trường phối hợp thoải mái hoặc kết quả đáng ghi nhận', 'ghi nhận đóng góp của người làm việc cùng mình'],
     MONEY: ['mức đủ đầy hoặc ổn định đang giúp mình an tâm', 'xác định điều nên giữ để duy trì khoảng đệm hiện tại'],
@@ -167,6 +227,9 @@ const LENSES = {
     FUTURE: ['một điều thuận lợi có thể củng cố cảm giác ổn định', 'chú ý và gìn giữ điều đang đem lại kết quả tốt'],
   },
   IMBALANCE: {
+    STUDY: ["lịch học và nghỉ chưa cân đối","điều chỉnh một mục tiêu quá sức"],
+    FRIENDSHIP: ["sự thiếu cân bằng khi cho và nhận","trao đổi về nhu cầu của cả hai"],
+    GENERAL: ['một sự mất cân đối có thể làm hướng đang chọn khó duy trì', 'điều chỉnh mức nguồn lực mình định dành cho việc đó'],
     LOVE: ['sự chênh lệch khi một bên kỳ vọng, nhường nhịn hoặc cho đi nhiều hơn', 'trao đổi để biết hai bên có sẵn sàng đáp lại ở mức tương xứng'],
     CAREER: ['sự lệch giữa công sức, quyền hạn và phần ghi nhận', 'nêu một điểm mất cân đối bằng kết quả công việc cụ thể'],
     MONEY: ['sự lệch giữa phần cho đi, phần nhận về và mức mình có thể chịu', 'đối chiếu mức cam kết với ngân sách thực tế'],
@@ -175,6 +238,9 @@ const LENSES = {
     FUTURE: ['một sự mất cân đối có thể làm hướng đang chọn khó duy trì', 'điều chỉnh mức nguồn lực mình định dành cho việc đó'],
   },
   RISK: {
+    STUDY: ["rủi ro khi học dồn hoặc chọn vội","thử và kiểm tra điều kiện trước khi quyết định"],
+    FRIENDSHIP: ["nguy cơ phản ứng vội với bạn bè","tạo khoảng dừng trước khi hành động"],
+    GENERAL: ['một lựa chọn có hệ quả lớn hơn hình dung ban đầu', 'xem kỹ phương án lùi trước khi chấp nhận rủi ro'],
     LOVE: ['nguy cơ tiến quá nhanh, bỏ qua tín hiệu chưa sẵn sàng hoặc quá kỳ vọng', 'giảm nhịp để xem mình và đối phương đã thực sự sẵn sàng'],
     CAREER: ['rủi ro từ một quyết định nghề nghiệp vội hoặc khâu chuẩn bị thiếu', 'thử ở quy mô nhỏ trước khi cam kết lớn'],
     MONEY: ['rủi ro do chốt nhanh, vay mượn hoặc kỳ vọng quá mức', 'tính sức chịu đựng và kiểm tra số liệu trước khi quyết định'],
@@ -183,6 +249,9 @@ const LENSES = {
     FUTURE: ['một lựa chọn có hệ quả lớn hơn hình dung ban đầu', 'xem kỹ phương án lùi trước khi chấp nhận rủi ro'],
   },
   CRAFT: {
+    STUDY: ["tiến bộ nhờ luyện tập đều đặn","luyện một kỹ năng và ghi lại kết quả"],
+    FRIENDSHIP: ["giá trị của việc duy trì tình bạn bằng hành động","chọn một thói quen kết nối dễ giữ"],
+    GENERAL: ['sự chuẩn bị thiết thực có thể thay đổi triển vọng', 'luyện một kỹ năng cần cho hướng mình đang xem xét'],
     LOVE: ['sự đều đặn trong việc lắng nghe và nuôi dưỡng mối quan hệ', 'chọn một thói quen nhỏ mà hai người có thể cùng giữ'],
     CAREER: ['tay nghề hoặc sự chuẩn bị đang quyết định kết quả công việc', 'luyện một kỹ năng cụ thể và lấy phản hồi sau khi áp dụng'],
     MONEY: ['giá trị của việc quản lý nguồn lực bằng thói quen đều đặn', 'tạo lịch kiểm tra thu chi và bắt đầu với những khoản dễ theo dõi'],
@@ -191,6 +260,9 @@ const LENSES = {
     FUTURE: ['sự chuẩn bị thiết thực có thể thay đổi triển vọng', 'luyện một kỹ năng cần cho hướng mình đang xem xét'],
   },
   STAGNATION: {
+    STUDY: ["cách học cũ chưa giúp tiến bộ","đổi một bước rồi kiểm tra lại"],
+    FRIENDSHIP: ["tình bạn đang mắc trong một nếp cũ","thử cách trao đổi khác"],
+    GENERAL: ['một hướng đi có thể đứng yên nếu giữ nguyên điều kiện hiện tại', 'đổi một điều khả thi trước khi đánh giá lại triển vọng'],
     LOVE: ['một mối liên hệ đang chậm lại hoặc mắc trong nếp tương tác cũ', 'hỏi xem cả hai có muốn thay đổi một thói quen đang làm mình xa nhau'],
     CAREER: ['một công việc hoặc kế hoạch đang chậm tiến vì cách làm cũ', 'thử thay một bước đang gây tắc và đo lại kết quả'],
     MONEY: ['một khoản tiền còn mắc hoặc một cách quản lý chưa tạo chuyển biến', 'làm rõ điểm đình trệ và xác định phần mình có thể xử lý trước'],
@@ -199,6 +271,9 @@ const LENSES = {
     FUTURE: ['một hướng đi có thể đứng yên nếu giữ nguyên điều kiện hiện tại', 'đổi một điều khả thi trước khi đánh giá lại triển vọng'],
   },
   SURPLUS: {
+    STUDY: ["quá nhiều mục tiêu học gây phân tán","chọn một ưu tiên rõ ràng"],
+    FRIENDSHIP: ["quá nhiều kỳ vọng trong nhóm bạn","giảm bớt cam kết vượt khả năng"],
+    GENERAL: ['sự gia tăng có thể thành sức ép nếu mình nhận mọi cơ hội', 'xác định sức chứa thực tế trước khi mở rộng kế hoạch'],
     LOVE: ['cảm xúc hoặc kỳ vọng trải rộng đến mức khó giữ nhịp vừa phải', 'chọn một điều mình thật sự mong muốn thay vì đòi hỏi mọi thứ cùng lúc'],
     CAREER: ['cơ hội hoặc đầu việc nhiều hơn mức mình có thể tận dụng', 'chọn phần có giá trị cao nhất và để phần còn lại có lịch rõ ràng'],
     MONEY: ['nguồn lực tăng lên kèm nguy cơ chi tiêu quá đà', 'để riêng khoản cần giữ trước khi dùng phần dư'],

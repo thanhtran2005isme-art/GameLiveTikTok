@@ -5,12 +5,16 @@ export const TAROT_TOPICS = [
   'FAMILY',
   'SELF',
   'FUTURE',
+  'STUDY',
+  'FRIENDSHIP',
+  'GENERAL',
 ] as const;
 
 export type TarotTopic = (typeof TAROT_TOPICS)[number];
 export const TAROT_TOPIC_LABELS: Record<TarotTopic, string> = {
   LOVE: 'Tình yêu', CAREER: 'Sự nghiệp', MONEY: 'Tài chính',
   FAMILY: 'Gia đình', SELF: 'Bản thân', FUTURE: 'Tương lai',
+  STUDY: 'Học tập', FRIENDSHIP: 'Bạn bè', GENERAL: 'Tổng quan',
 };
 export type TarotTier = 'FREE' | 'PRIORITY' | 'PREMIUM';
 export type TarotInterpretationDepth = 'STANDARD' | 'DETAILED';

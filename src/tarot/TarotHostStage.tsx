@@ -208,7 +208,7 @@ export default function TarotHostStage({ reading, active, revealedCardCount, con
            ) : (
              <div className="tarot-overlay-join">
                <h1>Chờ lượt trải bài</h1>
-               <p>Gửi chủ đề và câu hỏi để tham gia hàng chờ.</p>
+               <p>Bình luận câu hỏi: tình yêu, học tập, công việc, tài chính, bạn bè… Không cần ngày sinh.</p>
                <span>{waitingCount} lượt đang chờ</span>
              </div>
            )}

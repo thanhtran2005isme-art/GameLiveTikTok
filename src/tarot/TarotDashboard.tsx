@@ -292,8 +292,8 @@ export default function TarotDashboard() {
             ? <div className="tarot-empty">Chưa có sự kiện trong bộ lọc này. Chọn TẤT CẢ để xem JOIN, LIKE và các tương tác khác.</div>
             : feedEvents.map(item => <TikTokActivityRow key={item.id} item={item} />)}
         </div>
-        <div className="tarot-comment-examples"><strong>Đã xếp hàng: {tiktokSnapshot.status.requestsQueued} · Chat thường: {tiktokSnapshot.status.commentsIgnored} · Không hợp lệ / từ chối: {tiktokSnapshot.status.requestsRejected} · Quà đã cộng: {tiktokSnapshot.status.giftsApplied} · Quà lỗi: {tiktokSnapshot.status.giftsRejected}</strong><code>bói tình yêu: Người ấy có thật lòng?</code><code>CAREER | Có nên đổi công việc?</code><code>bói tài chính: Tháng tới thế nào?</code></div>
-        <p className="tarot-simulator-note">Bình luận hợp lệ tự tạo ticket FREE hoặc dùng xu đã tặng trước đó. Sáu chủ đề: tình yêu, sự nghiệp, tài chính, gia đình, bản thân, tương lai. Chống spam 5 giây mỗi người; không giới hạn tổng số lượt. Quà thật nâng cấp ticket cũ nhất: 1–9 xu = PRIORITY (3 lá), từ 10 xu = PREMIUM (5 lá). Nếu chưa có câu hỏi, giữ xu chờ lượt sau.</p>
+        <div className="tarot-comment-examples"><strong>Đã xếp hàng: {tiktokSnapshot.status.requestsQueued} · Chat thường: {tiktokSnapshot.status.commentsIgnored} · Không hợp lệ / từ chối: {tiktokSnapshot.status.requestsRejected} · Quà đã cộng: {tiktokSnapshot.status.giftsApplied} · Quà lỗi: {tiktokSnapshot.status.giftsRejected}</strong><code>Người ấy có thật lòng không ạ?</code><code>Công việc sắp tới thế nào?</code><code>Chuyện học tập sắp tới</code></div>
+        <p className="tarot-simulator-note">Bình luận hợp lệ tự tạo ticket FREE hoặc dùng xu đã tặng trước đó. Tự nhận diện 9 chủ đề từ câu hỏi tự nhiên. Không cần họ tên hoặc ngày sinh. Chống spam 5 giây mỗi người; không giới hạn tổng số lượt. Quà thật nâng cấp ticket cũ nhất: 1–9 xu = PRIORITY (3 lá), từ 10 xu = PREMIUM (5 lá). Nếu chưa có câu hỏi, giữ xu chờ lượt sau.</p>
       </section>
 
       <section className="tarot-panel tarot-tiktok-panel">

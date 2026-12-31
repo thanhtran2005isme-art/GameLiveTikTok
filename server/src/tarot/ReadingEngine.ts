@@ -9,6 +9,9 @@ const SPREADS:Record<TarotTopic,TopicSpread>={
  MONEY:{label:'Tài chính',three:['Bức tranh tài chính hiện tại','Thói quen hoặc rủi ro cần chú ý','Hành động thận trọng tiếp theo'],five:['Dòng tiền hiện tại','Nguồn lực hoặc thói quen ẩn','Rủi ro cần cân nhắc','Cơ hội cải thiện','Bước quản lý tiếp theo']},
  FAMILY:{label:'Gia đình',three:['Không khí gia đình hiện tại','Nhu cầu hoặc điểm căng thẳng','Cách tiếp cận nên thử'],five:['Bức tranh gia đình','Điều chưa được chia sẻ','Nguồn gốc bất đồng','Cơ hội kết nối','Cách ứng xử tiếp theo']},
  SELF:{label:'Bản thân',three:['Trạng thái nội tâm','Mẫu hình đang ảnh hưởng','Bước phát triển tiếp theo'],five:['Năng lượng hiện tại','Điểm mạnh chưa nhận ra','Mẫu hình cản trở','Cơ hội trưởng thành','Thực hành nên bắt đầu']},
+ STUDY:{label:'Học tập',three:['Tình hình học tập','Khó khăn cần chú ý','Bước học tập tiếp theo'],five:['Nền tảng hiện tại','Điểm mạnh học tập','Trở ngại học tập','Hướng cải thiện','Kế hoạch học tiếp']},
+ FRIENDSHIP:{label:'Bạn bè',three:['Kết nối bạn bè hiện tại','Điều cần hiểu trong tình bạn','Cách ứng xử tiếp theo'],five:['Không khí tình bạn','Điều chưa chia sẻ','Thử thách','Cơ hội kết nối','Cách ứng xử']},
+ GENERAL:{label:'Tổng quan',three:['Hiện trạng','Điều cần chú ý','Bước tiếp theo'],five:['Hiện trạng','Nguồn lực','Thử thách','Hướng phát triển','Bước tiếp theo']},
  FUTURE:{label:'Định hướng tương lai',three:['Xu hướng hiện tại','Yếu tố cần quan sát','Lời khuyên cho chặng tới'],five:['Dòng chảy hiện tại','Yếu tố chưa rõ','Thử thách có thể gặp','Cơ hội có thể mở ra','Lời khuyên cho chặng tới']},
 };
 const TOPIC_REFLECTION: Record<TarotTopic, string> = {
@@ -17,6 +20,9 @@ const TOPIC_REFLECTION: Record<TarotTopic, string> = {
  MONEY: 'Hãy kiểm lại ngân sách, khoản cần trả và các con số thực tế trước khi quyết định.',
  FAMILY: 'Hãy chọn cách ứng xử phù hợp với ranh giới và nhu cầu thực tế của mọi người trong nhà.',
  SELF: 'Hãy bắt đầu với một việc nhỏ và quan sát xem nó thay đổi cảm giác của mình ra sao.',
+ STUDY: 'Hãy đối chiếu với kết quả học thực tế, chia nhỏ mục tiêu và nhờ thầy cô góp ý.',
+ FRIENDSHIP: 'Hãy quan sát cách bạn bè đối xử trong thực tế, nói rõ ranh giới và tôn trọng lựa chọn của nhau.',
+ GENERAL: 'Hãy chọn một việc thiết thực mình có thể làm, dựa trên tình hình thực tế thay vì dự đoán.',
  FUTURE: 'Hãy chọn bước mình có thể làm trước, rồi điều chỉnh khi hoàn cảnh thay đổi.',
 };
 const LOVE_OUTLOOK = {
@@ -26,11 +32,11 @@ const LOVE_OUTLOOK = {
 
 const QUESTION_INTENTS = {
  LOVE: [
-  [/\b(nguoi cu|tinh cu|quay lai|tai hop|noi lai)\b/, 'khả năng kết nối lại với người cũ',
+  [/\b(nguoi cu|nguoi yeu cu|tinh cu|quay lai|tai hop|noi lai)\b/, 'khả năng kết nối lại với người cũ',
    'Hãy nhìn xem nguyên nhân từng khiến hai người xa nhau đã thực sự thay đổi chưa.'],
   [/\b(doc than|nguoi moi|gap ai|moi quen|lam quen|mo long|chua co nguoi yeu|chua yeu)\b/, 'cơ hội mở lòng với người mới',
    'Khi có dịp làm quen, hãy quan sát xem người mới có đáp lại sự chủ động và tôn trọng nhịp của mình.'],
-  [/\b(that long|chan thanh|co yeu|co thich|co tinh cam|nghi gi ve)\b/, 'mức độ chân thành trong mối quan hệ',
+  [/\b(that long|chan thanh|co yeu|yeu nhau|co thich|co tinh cam|nghi gi ve)\b/, 'mức độ chân thành trong mối quan hệ',
    'Hãy nhìn vào những gì người ấy tự nguyện chia sẻ và việc họ làm đều đặn. Một cuộc trò chuyện thẳng thắn sẽ cho mình thêm dữ kiện.'],
   [/\b(gian nhau|cai nhau|mau thuan|bat dong|lam hoa|gian doi)\b/, 'cách hàn gắn sau bất đồng',
    'Chọn lúc cả hai bình tĩnh và nói về một chuyện cụ thể, rồi nghe xem bên kia cần gì.'],
@@ -57,6 +63,14 @@ const QUESTION_INTENTS = {
   [/\b(thoi quen|ky luat|dong luc|tri hoan|tap trung)\b/, 'việc xây lại nhịp sinh hoạt và động lực',
    'Thử một thay đổi nhỏ trong vài ngày và xem khi nào mình dễ duy trì nhất.'],
  ],
+ STUDY: [
+  [/\b(thi cu|thi vao|on thi|diem thi|thi lai|tuyen sinh|dau dai hoc|do dai hoc)\b/, 'việc chuẩn bị thi cử', 'Hãy luyện theo đề, ghi lại phần còn yếu và hỏi giáo viên cách cải thiện.'],
+  [/\b(chon nganh|du hoc|chuyen truong)\b/, 'lựa chọn hướng học tập', 'Hãy so sánh yêu cầu, sở thích và điều kiện thực tế của từng lựa chọn.'],
+ ],
+ FRIENDSHIP: [
+  [/\b(nghi choi|cai nhau|mau thuan|gian nhau|co lap)\b/, 'cách xử lý bất đồng với bạn bè', 'Hãy nói chuyện khi bình tĩnh và tìm người lớn tin cậy nếu bị bắt nạt.'],
+ ],
+ GENERAL: [],
  FUTURE: [],
 } satisfies Record<TarotTopic, readonly (readonly [RegExp, string, string])[]>;
 
