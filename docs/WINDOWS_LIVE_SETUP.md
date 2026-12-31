@@ -8,7 +8,7 @@ Primary operator platform: Windows + TikTok LIVE Studio. Linux remains supported
 - Node.js 24 LTS (recommended) or Node 22.13+ (22.x): https://nodejs.org/
 - Chrome or Edge, with hardware acceleration available.
 - TikTok LIVE Studio from TikTok: https://www.tiktok.com/studio/download
-- Windows tar.exe for the local voice setup. Check with `where.exe tar`.
+- Git for Windows supplies GNU tar and bzip2. The voice installer prefers these tools automatically and passes relative paths; no manual TAR_OPTIONS is required.
 
 Use a native Windows terminal, not WSL. Do not copy Linux node_modules.
 
@@ -24,7 +24,7 @@ npm.cmd run setup:luna-voice
 .\run.bat
 ```
 
-Voice setup is a one-time download; it is not automatically run by the launcher. If it fails, inspect the terminal output and verify tar.exe, network access and the native Sherpa-ONNX dependency. Subsequent launches can double-click run.bat. After pulling updates, run npm.cmd install to refresh dependencies. The existing dependency lock still needs full synchronization, so use npm install, not npm ci.
+Voice setup is a one-time download; it is not automatically run by the launcher. If it fails, inspect the terminal output and verify Git for Windows tar/bzip2, network access and the native Sherpa-ONNX dependency. Subsequent launches can double-click run.bat. After pulling updates, run npm.cmd install to refresh dependencies. The existing dependency lock still needs full synchronization, so use npm install, not npm ci.
 
 - Dashboard: http://127.0.0.1:5173/
 - Portrait overlay: http://127.0.0.1:5173/tarot-live

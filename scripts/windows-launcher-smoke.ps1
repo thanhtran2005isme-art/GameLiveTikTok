@@ -1,5 +1,8 @@
 $ErrorActionPreference = 'Stop'
 
+node --test scripts/voice-archive.test.mjs
+if ($LASTEXITCODE -ne 0) { throw 'Windows bzip2 voice archive test failed.' }
+
 $stdout = Join-Path $env:RUNNER_TEMP 'tarot-run-stdout.log'
 $stderr = Join-Path $env:RUNNER_TEMP 'tarot-run-stderr.log'
 $launcher = Start-Process -FilePath $env:ComSpec -ArgumentList '/d', '/c', 'run.bat' -WorkingDirectory (Get-Location).Path -RedirectStandardOutput $stdout -RedirectStandardError $stderr -PassThru -WindowStyle Hidden

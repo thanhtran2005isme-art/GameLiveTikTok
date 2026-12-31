@@ -1,12 +1,11 @@
 import { createHash } from 'node:crypto';
 import { createReadStream, createWriteStream } from 'node:fs';
 import { access, mkdir, mkdtemp, rename, rm } from 'node:fs/promises';
-import { execFile } from 'node:child_process';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
-import { promisify } from 'node:util';
+import { extractVoiceArchive } from './voice-archive.mjs';
 
 const root = fileURLToPath(new URL('../.luna-voice/', import.meta.url));
 const installed = join(root, 'vais1000');
@@ -16,7 +15,6 @@ const downloads = [
   ['lexicon-vi.txt', 'c9ba2697952d3bc68d3edb4faa83e6ba93d1d7ec799ee18db1c7b89d4163cddb'],
   ['vietnamese-tn.tar.bz2', '64c95ca7fe1f1f2800bc0c03aac0c70e268f53f314ea00bc9bf6e74cf8361737'],
 ];
-const extract = promisify(execFile);
 
 async function install() {
   if (await access(installed).then(() => true, () => false)) {
@@ -37,7 +35,7 @@ async function install() {
       for await (const chunk of createReadStream(archive)) hash.update(chunk);
       if (hash.digest('hex') !== expected) throw new Error(`File tải về không khớp bản đã xác minh: ${name}`);
       if (name.endsWith('.tar.bz2')) {
-        await extract('tar', ['-xf', archive, '-C', files]);
+        await extractVoiceArchive(archive, files);
       } else {
         await rename(archive, join(files, name));
       }

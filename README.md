@@ -149,3 +149,7 @@ P4.5 local persistence: Node 22.13+ (22.x) or 24+ built-in node:sqlite. Runtime 
 Run `npm install` and `npm run dev` as usual. For a clean isolated simulation use a separate `TAROT_DB_PATH` outside public assets; never delete the production database to reset a test.
 
 P4.5 CI: [run 52978750832](https://github.com/thanhtran2005isme-art/GameLiveTikTok/actions/runs/52978750832) on `38e81bc` passed 150/150 tests, TypeScript, production build, Linux development startup and Windows launcher smoke. Tests reopen actual SQLite files and verify persistence, rollback, concurrent stale writer rejection, fairness, history API and paused AUTO recovery. Node 22 emits an experimental SQLite feature warning. Abrupt power-loss durability, long-duration load, browser UI, real TikTok LIVE and remote authentication remain unverified or outstanding.
+
+### Windows VAIS1000 installer fix
+
+Use Git for Windows tar and bzip2 when available. Pass archive basename and relative output directory to tar with the temporary directory as the native working directory, avoiding Windows drive-letter/backslash interpretation. Ignore inherited TAR_OPTIONS. SHA-256 verification and cleanup remain unchanged. Added an actual small tar.bz2 extraction test to Linux tests and Windows launcher smoke; full VAIS1000 installation on the operator machine remains to be verified.
