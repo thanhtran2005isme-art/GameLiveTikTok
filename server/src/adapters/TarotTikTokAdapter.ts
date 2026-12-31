@@ -200,12 +200,14 @@ export class TarotTikTokAdapter {
   }
 
   private async openConnection(generation: number): Promise<void> {
-    if (!this.active || generation !== this.generation || !this.status.username) return;
+    if (!this.active || generation !== this.generation) return;
+    const username = this.status.username;
+    if (!username) return;
     this.status = { ...this.status, state: this.status.reconnectAttempt > 0 ? 'RECONNECTING' : 'CONNECTING', nextReconnectAt: null };
     this.emitSnapshot();
     let connection: TikTokLiveConnection | undefined;
     try {
-      connection = await this.connectionFactory(this.status.username);
+      connection = await this.connectionFactory(username);
       if (!this.active || generation !== this.generation) {
         await connection.disconnect().catch(() => undefined);
         return;
